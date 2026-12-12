@@ -18,6 +18,12 @@ const PROXY_KOEPFE: [&str; 6] = ["X-Forwarded-For", "X-Forwarded-Host", "X-Forwa
 /// GitHub-Anmeldung (oauth.rs), ohne Anmeldung erreichbar
 const GITHUB_START: &str = "/auth/github";
 const GITHUB_RUECKRUF: &str = "/auth/github/zurueck";
+
+/// Anmeldung aus der iPhone-App (`/?app=1&tab=…`): das Gerät gehört einem allein, also angemeldet bleiben.
+fn aus_der_app(ziel: &str) -> bool {
+    ziel.starts_with("/?app=1")
+}
+
 /// lokaler API-Schlüssel für Skripte, Inhalt von api-schluessel.txt
 const SCHLUESSEL_KOPF: &str = "X-Stellwerk-Schluessel";
 
@@ -324,6 +330,7 @@ impl Anfrage<'_> {
             ("email", if reg { "" } else { "hidden" }),
             ("csrf", &vor),
             ("zurueck", &ziel),
+            ("haken", if aus_der_app(&ziel) { "checked" } else { "" }),
             ("fehler", &fehler),
             ("fehler_aus", if fehler.is_empty() { "hidden" } else { "" }),
         ];
@@ -440,7 +447,7 @@ impl Anfrage<'_> {
         let wer = self.sitzung.as_ref().and_then(|s| s["nutzer"].as_str());
         let holen = || oauth::nutzer_holen(self.l.curl, &id, &secret, code, &v.verifier, &rueckruf);
         match self.l.anm.github_anmelden(holen, &self.l.github_erlaubt(), wer, &self.echte_ip(), anm::jetzt()) {
-            Ok(n) => self.angekommen(&n, "github", false, &v.zurueck),
+            Ok(n) => self.angekommen(&n, "github", aus_der_app(&v.zurueck), &v.zurueck),
             Err(e) => self.abgelehnt(&v.zurueck, e),
         }
     }
@@ -777,6 +784,14 @@ pub mod tests {
         assert!(seite.contains("<meta name=\"nutzer\" content=\"L &lt;b&gt;&quot;x&quot;\" data-quelle=\"github\" \
             data-avatar=\"https://avatars.githubusercontent.com/u/7?v=4\">"));
         assert!(seite.contains("img-src 'self' data: https://avatars.githubusercontent.com;"));
+
+        assert!(!r.contains("Max-Age=2592000"), "im Browser nur bis zum Schließen");
+        // aus der iPhone-App: angemeldet bleiben, der Haken im Formular ist gesetzt
+        let s = start("/%3Fapp=1%26tab=mehr");
+        let r = zurueck(&s, "code=gut", &format!("sw_github={s}"));
+        assert!(r.contains("Location: /?app=1&tab=mehr\r\n") && r.contains("Max-Age=2592000"), "{r}");
+        assert!(holen("/anmelden?zurueck=/%3Fapp=1", "").contains("value=\"1\" checked>"));
+        assert!(!holen("/anmelden", "").contains("value=\"1\" checked>"));
 
         // zweite App fürs Netz: öffentlich ihre Kennung, am PC weiter die erste; ohne ihr Secret gar nichts
         let zweite = format!("{env}STELLWERK_OEFFENTLICHE_URL=https://ls.example.de/\nSTELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH=netz\n");
