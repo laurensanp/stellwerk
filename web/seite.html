@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1918">
 <title>Stellwerk</title>
 <script>if (localStorage.getItem('leiste-zu')) document.documentElement.classList.add('tafel-zu');</script>
 <style>
@@ -57,7 +58,7 @@
   .tabelle .befehl { display: block; max-width: 52ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Planung: eine Karte (Map) zum Herumziehen, darauf ein Baum pro Projekt: Wurzel als Gravurschild, Striche zu vier farbigen Spaltenköpfen */
-  #a-planung { display: flex; flex-direction: column; height: calc(100% - 4px); padding-bottom: 20px; }
+  #a-planung { position: relative; display: flex; flex-direction: column; height: calc(100% - 4px); padding-bottom: 20px; }
   #a-planung[hidden] { display: none; }
   #a-planung .hinweis { margin-bottom: 12px; }
   #a-planung .ansicht-kopf button[data-x] { margin-left: 0; }
@@ -253,6 +254,7 @@
   .planung-zeile b { font-weight: 600; }
 
   /* @dran-css: Dran-Liste */
+  #a-planung > .dran, #a-planung > .tasten-hilfe { top: 84px; right: 32px; bottom: auto; max-height: 70vh; }
   .dran { position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 5; width: 260px; display: flex; flex-direction: column; cursor: default; user-select: text; }
   .dran h3 { margin: 0; padding: 10px 14px 8px; font: 600 15px/1.2 var(--schrift); font-stretch: condensed; border-bottom: 1px solid #dde3ec; }
   .dran-liste { flex: 1; overflow-y: auto; padding: 6px 8px 10px; scrollbar-color: #5b6780 transparent; }
@@ -503,7 +505,7 @@
   .leiste-knopf { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin: -4px -8px -4px -10px; padding: 0;
     background: none; border: 0; border-radius: 5px; box-shadow: none; color: #17233d; }
   .leiste-knopf:hover, .leiste-knopf:active { top: 0; background: #dde3ec; color: var(--gravur); }
-  .leiste-knopf .ico, .tafel-oben .ico { width: 20px; height: 20px; color: inherit; }
+  .leiste-knopf .ico { width: 20px; height: 20px; color: inherit; }
   /* Einklappen: nur die Leiste gleitet. Die Spalte springt einmal (auf vor dem Hereingleiten, zu nach dem Hinausgleiten),
      denn eine mitwachsende Spalte quetscht die Projektfelder zwischendurch in zu schmale Reihen.
      Raus etwas schneller als rein, danach visibility: hidden, damit die Tasten nicht mehr per Tab erreichbar sind. */
@@ -515,17 +517,8 @@
   html.tafel-zu .tafel { transform: translateX(-100%); visibility: hidden; transition: transform var(--leiste-raus), visibility 0s .14s; }
   html.tafel-zu .terminal { left: 0; transition: left 0s .14s; }
   .kopf .leiste-knopf:hover:not(:disabled), .kopf .leiste-knopf:active:not(:disabled) { top: 0; box-shadow: none; }
-  .tafel-oben { display: none; }
-  .tafel-oben + section { border-top: 0; }
   @media (max-width: 860px) {
     .rahmen, html.tafel-zu .rahmen { grid-template-columns: minmax(0, 1fr); transition: none; }
-    /* schmal: die Leiste fährt als Blatt über die ganze Seite herein und wieder hinaus */
-    .tafel, html.tafel-zu .tafel { position: fixed; inset: 0; z-index: 40; width: auto; height: auto; border-right: 0; overscroll-behavior: contain;
-      transform: translateX(-100%); visibility: hidden; transition: transform var(--leiste-raus), visibility 0s .22s; }
-    html.tafel-offen .tafel { transform: none; visibility: visible; transition: transform var(--leiste-rein), visibility 0s; box-shadow: 8px 0 24px rgba(15,27,51,0.17); }
-    html.tafel-offen body { overflow: hidden; }
-    .tafel-oben { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 10px 10px; }
-    .tafel .tafel-oben button { width: auto; padding: 8px; }
   }
   @media (max-width: 560px) {
     main { grid-template-columns: 1fr; }
@@ -539,10 +532,6 @@
     html.tafel-zu .terminal { transition: left 0s .12s; }
     .tafel, html.tafel-zu .tafel, html.tafel-offen .tafel { transform: none; transition: opacity .15s linear, visibility 0s; }
     html.tafel-zu .tafel { opacity: 0; transition: opacity .12s linear, visibility 0s .12s; }
-    @media (max-width: 860px) {
-      .tafel { opacity: 0; transition: opacity .12s linear, visibility 0s .12s; }
-      html.tafel-offen .tafel { opacity: 1; transition: opacity .15s linear, visibility 0s; }
-    }
   }
   /* @dunkel: schlichtes dunkles Dashboard. 60 % Grund, 30 % Fläche (Leiste, Zeilen, Bäume), 10 % Akzent Orange.
      Grund und Fläche liegen dicht beieinander und haben je 4 % Akzent eingemischt; getrennt wird mit feinen Rändern.
@@ -599,7 +588,7 @@
   .tafel { background: var(--flaeche); color: var(--text); border-right: 1px solid var(--rand); }
   .tafel > section, .tafel > nav { border-top-color: var(--rand); }
   .tafel h2 { text-transform: none; letter-spacing: 0; font: 500 12px/1.3 var(--text-schrift); color: var(--text-3); }
-  .tafel button, .tafel .proj-neu, .tafel-oben, .tafel-oben button { color: var(--text-2); border: 0; background: none; font: 400 14px/1.2 var(--text-schrift); }
+  .tafel button, .tafel .proj-neu { color: var(--text-2); border: 0; background: none; font: 400 14px/1.2 var(--text-schrift); }
   .tafel button:hover:not(:disabled), .tafel .proj-neu:hover { background: var(--flaeche-2); color: var(--text); }
   .tafel button:active:not(:disabled) { background: var(--flaeche-2); color: var(--text); }
   .tafel button[aria-pressed="true"], .tafel button[aria-current="page"] { background: color-mix(in oklab, var(--akzent) 12%, var(--flaeche)); color: var(--text); font-weight: 500; }
@@ -837,7 +826,7 @@
   @media (max-width: 760px) { .mon-raster { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { main#liste .feld .tasten { position: static; margin-top: 16px; flex-wrap: wrap; } main#liste .feld .schild { padding-right: 0; } }
   /* @mobil: schmal ist die Leiste die Projektliste (Liste → Detail), Tippziele mindestens 44 px */
-  .zur-liste { display: none; }
+  .zurueck, .ort, .reiter { display: none; }
   /* @profil: unten in der Seitenleiste rundes Bild, Name, Anmeldeweg, Pfeil; Menü klappt nach oben */
   .profil { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 8px; background: var(--flaeche); border-top: 1px solid var(--rand); }
   .profil > summary, .profil-anmelden { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px;
@@ -859,20 +848,10 @@
     color: var(--text); font: 400 14px/1 var(--text-schrift); }
   .profil-menue button:hover:not(:disabled) { background: var(--flaeche-3); border: 0; }
   @media (max-width: 860px) {
-    .zur-liste { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 6px 16px; padding: 0 8px;
-      background: none; border: 0; box-shadow: none; color: var(--text-2); font: 500 15px/1 var(--schrift); }
-    .zur-liste:hover:not(:disabled) { top: 0; color: var(--text); background: none; box-shadow: none; }
-    .inhalt:has(> #liste[hidden]) .zur-liste { display: none; }
-    .leiste-knopf { min-width: 44px; height: 44px; }
     .profil-menue button { height: 44px; }
-    .tafel button, .tafel .tafel-oben button { min-height: 44px; }
     .tafel .proj-neu { min-width: 44px; height: 44px; margin: 0 0 0 auto; }
-    main#liste > .feld > .pult { padding: 20px 16px 18px; }
-    main#liste .feld .schild h2 { font-size: 26px; overflow-wrap: anywhere; }
     main#liste .feld .tasten button, main#liste .feld .planung-zeile, .ansicht-kopf button, .ansicht-kopf select, .ansicht-kopf summary,
       .ansicht td button, .mehr-menue button, .tasten-hilfe header button, .terminal button { min-height: 44px; }
-    .graphen { grid-template-columns: minmax(0, 1fr); }
-    .mon-kenn { gap: 10px 28px; }
     .mon-flaeche { min-width: 0; }
     .mon-zeile { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
   }
@@ -883,15 +862,6 @@
     .tabelle-rahmen { overflow-x: visible; }
     .tabelle, .tabelle tbody, .tabelle tr, .tabelle td { display: block; }
     .tabelle thead { display: none; }
-    .tabelle tr { padding: 12px 0; border-bottom: 1px solid var(--rand); }
-    .tabelle td, .tabelle .trenner td { padding: 3px 0; border: 0; overflow-wrap: anywhere; }
-    .tabelle tr:not(.trenner) td:not(:first-child) { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 12px; }
-    .tabelle td:not(:first-child) > * { grid-column: 2; justify-self: start; }
-    .tabelle tr:not(.trenner) td:not(:first-child)::before { content: attr(data-kopf); grid-column: 1; grid-row: 1; color: var(--text-3); }
-    .tabelle tr:not(.trenner) td:first-child { font-weight: 600; }
-    .tabelle td:first-child .klein { font-weight: 400; }
-    .tabelle .befehl { max-width: 100%; white-space: normal; }
-    .tabelle .stand-zelle { flex-wrap: wrap; }
     .mon-tab th, .mon-tab td { padding-right: 8px; overflow-wrap: anywhere; }
     .plan-sicht { overflow-x: hidden; }
     .zl { width: auto; }
@@ -901,21 +871,127 @@
     .zl-kopf > div { display: flex; overflow: hidden; }
     .zl-kopf span { flex: none; overflow: hidden; white-space: nowrap; }
   }
-  /* sehr schmal steht der Kopf fest über allem: Lastwerte in zwei Spalten, Uhrzeit weg */
-  @media (max-width: 560px) {
-    .kopf { gap: 10px 12px; padding: 10px 16px; }
-    .kopf .suche { flex: 1 1 0; }
-    .kopf .last { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px; }
-    .kopf .ablesung small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* @handy: Kopf mit einer Zeile, Reiter unten, 16 px Rand, je Eintrag das Wichtigste links und der Zustand rechts */
+  @media (max-width: 860px) {
+    .nur-breit, .kopf h1, .kopf .uhr, .kopf .leiste-knopf { display: none; }
+    .ansicht-kopf h2, main#liste .feld .schild h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }   /* steht schon im Kopf */
+    .kopf { flex-wrap: wrap; gap: 0 12px; padding: max(6px, env(safe-area-inset-top)) 16px 6px; }
+    .ort { display: block; flex: 1; min-width: 0; font: 600 20px/44px var(--schrift); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zurueck, .zurueck:hover:not(:disabled), .zurueck:active:not(:disabled) { display: grid; place-items: center; flex: none; top: 0; width: 44px; height: 44px; margin: 0 -12px 0 -14px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); }
+    .zurueck .ico { width: 24px; height: 24px; color: inherit; }
+    .kopf .suche { flex: 0 1 150px; min-width: 0; height: 38px; border-radius: 10px; }
+    .kopf .last, html.tafel-offen .kopf .suche { display: none; }
+    html.tafel-offen .kopf:has(~ .rahmen .tafel[data-teil="projekte"]) .last { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; padding: 2px 0 8px; }
     .kopf .ablesung b { flex: none; font-size: 13px; }
-    .kopf .uhr { display: none; }
+    .kopf .ablesung small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .reiter { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px env(safe-area-inset-bottom); background: var(--flaeche); border-top: 1px solid var(--rand); }
+    .reiter button, .reiter button:hover:not(:disabled), .reiter button:active:not(:disabled) { position: relative; top: 0; display: grid; justify-items: center; align-content: center; gap: 4px; height: 56px; padding: 0;
+      border: 0; background: none; box-shadow: none; color: var(--text-2); font: 500 11px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
+    .reiter .ico { width: 22px; height: 22px; color: inherit; }
+    .reiter button[aria-current="page"], .reiter button[aria-current="page"]:hover:not(:disabled) { color: var(--akzent); }
+    .reiter button:focus-visible { outline-offset: -3px; }
+    body:has(#n-updates.neu) .reiter [data-tab="updates"]::after { content: ""; position: absolute; top: 8px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--gelb); }
+    body:has(input:focus, textarea:focus) .reiter { display: none; }   /* Tastatur offen: Platz für das Feld */
+
+    .rahmen { position: relative; }
+    .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; transform: none; opacity: 1; visibility: hidden; transition: none; }
+    html.tafel-offen .tafel { visibility: visible; }
+    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] > nav, .tafel[data-teil="mehr"] :is([data-ansicht="planung"], [data-ansicht="verlauf"], [data-ansicht="updates"]) { display: none; }
+    .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
+    .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
+    .tafel .wert { font-size: 14px; }
+    .tafel #tafel-liste button[aria-current="true"]:not(:hover) { background: none; }   /* hier ist noch nichts gewählt */
+    .tafel > nav { display: flex; flex-direction: column; } .tafel[data-teil="projekte"] .tafel-kopf { order: 1; } .tafel-kopf h2 { display: none; }
+    .tafel .proj-neu, .tafel .proj-neu:hover { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; margin: 0; padding: 0 12px; gap: 14px; font-size: 16px; color: var(--text-3); }
+    .proj-neu::after { content: "Projekt hinzufügen"; }
+    .profil { background: var(--grund); padding: 8px 4px; }
+
+    .inhalt { scrollbar-gutter: auto; }
+    .monitor button, #a-stellwerk button, .ls-roh summary { min-height: 44px; } .ls-roh summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ansicht { padding: 12px 16px 24px; }
+    .ansicht-kopf { gap: 10px; margin-bottom: 12px; } #a-autostart .ansicht-kopf, #a-ports .ansicht-kopf { margin: 0; }
+    #a-autostart > .hinweis, #a-updates > .hinweis, #a-verlauf .hinweis { display: none; }
+    #a-ports > .hinweis { margin: 0 0 4px; font-size: 13px; color: var(--text-3); }
+
+    /* Umschalter: gleich breite Felder über die ganze Zeile */
+    #a-planung .sicht-wahl, #a-verlauf .ansicht-kopf .gruppe { display: flex; flex: 1 0 100%; gap: 0; margin: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--flaeche); }
+    #a-planung .sicht-wahl button, #a-verlauf .ansicht-kopf .gruppe button { flex: 1; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
+    #a-verlauf .ansicht-kopf .gruppe button[aria-pressed="true"] { background: var(--flaeche-3); color: var(--text); }
+
+    /* Projekt: Zustand, große Tasten, zwei kleine Verläufe, Werte */
+    main#liste { margin: 0; }
+    main#liste > .feld, main#liste > .feld:hover { border: 0; border-radius: 0; background: none; }
+    main#liste > .feld > .pult { display: flex !important; flex-direction: column; padding: 4px 16px 24px; }
+    main#liste .feld .pult > * { order: 5; }
+    main#liste .feld .pult > .schild { order: 1; padding: 0; } main#liste .feld .pult > .anzeige { order: 0; padding: 10px 0 0; }
+    main#liste .feld .pult > .tasten { order: 2; position: static; display: grid; gap: 8px; margin: 16px 0 0; }
+    main#liste .feld .pult > .meldung { order: 3; }
+    main#liste .feld .tasten .gruppe { display: flex; gap: 8px; order: 0; }
+    main#liste .feld .tasten .gruppe[aria-label="Ansehen"] { order: 3; }
+    main#liste .feld .tasten button { flex: 1; min-height: 46px; border-radius: 10px; font-size: 15px; }
+    main#liste .feld .tasten [data-a="ordner"] { display: none; }   /* öffnet den Explorer am PC */
+    .graphen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    .graph { padding: 12px 12px 0; }
+    .graph-kopf { flex-direction: column; gap: 6px; }
+    .graph-kopf b { font-size: 21px; }
+    .graph svg { width: calc(100% + 24px); height: 52px; margin: 8px -12px 0; }
+    .mon-kenn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; margin-top: 16px; } .mon-kenn b { font-size: 16px; }
+
+    /* Planung: Liste und Zeitleiste scrollen mit der Seite, nicht in einem Kasten */
+    #a-planung:has(> .map[hidden]) { height: auto; }
+    #a-planung:has(> .map[hidden]) .plan-sicht { flex: none; min-height: 0; overflow: visible; }
+    #a-planung .projekt-filter { flex: 1; min-width: 0; max-width: none; border-radius: 10px; }
+    #a-planung .projekt-filter { order: 1; flex: 1 1 120px; }
+    #a-planung .kopf-gruppe.werkzeuge { display: contents; } #a-planung .mehr { order: 2; }
+    #a-planung [data-x="ordnen"], #a-planung .mehr.springen { display: none !important; }   /* der Filter springt schmal selbst zum Projekt */
+    #a-planung .planung-kopf .zoom-wert { min-width: 60px; height: 40px; min-height: 40px; }
+    .minimap { display: none; }
+    #a-planung .planung-meldung, #a-planung .rueck-angebot { bottom: calc(72px + env(safe-area-inset-bottom)); }   /* über den Reitern */
+    #a-planung .planung-meldung:empty, #a-planung .neue-projekte:empty, #a-planung .baum-neu { display: none; }
+    #a-planung .dran, #a-planung .tasten-hilfe { position: fixed; inset: auto 0 calc(57px + env(safe-area-inset-bottom)); z-index: 30; width: auto; max-height: 65vh; padding: 16px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
+    .dran h3, .dran-liste { padding: 0 0 8px; } .dran-liste button, .woche li button { min-height: 44px; font-size: 15px; }
+    .plan-sicht .p-zeile:not(.leise) { min-height: 48px; }
+    .p-plus { width: 100%; min-height: 44px; text-align: left; font-size: 15px; }
+    .plan-sicht .zettel-form :is(input, select) { min-height: 44px; } .plan-sicht .zettel-form .knoepfe button { min-height: 44px; padding: 0 14px; }
+    #a-planung .mehr-menue button { padding-top: 8px; padding-bottom: 8px; }
+    .mehr-menue kbd, .mehr-menue section[aria-label="Hilfe"] { display: none; }   /* Tastenkürzel ohne Tastatur */
+
+    /* Tabellen als Liste */
+    .tabelle tr:not(.trenner) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rand); }
+    .tabelle td, .tabelle .trenner td { padding: 0; border: 0; overflow-wrap: anywhere; }
+    .tabelle .trenner td { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 4px; }
+    .tabelle tr:not(.trenner) td:first-child { font-size: 16px; font-weight: 600; }
+    .tabelle td:first-child .klein { font-weight: 400; }
+    .tabelle td:not(:first-child) { font-size: 13px; color: var(--text-2); }
+    #a-autostart .befehl, #a-autostart td:nth-child(3), #a-ports td .klein, #a-updates td:nth-child(2) .klein, #a-updates td:nth-child(3) .klein { display: none; }
+    #a-autostart td:nth-child(4) { grid-area: 1 / 2 / span 2; }
+    #a-autostart .schalter { display: grid; place-items: center; min-width: 52px; min-height: 44px; font-size: 0; }
+    #a-autostart .hebel { width: 46px; height: 26px; border-radius: 13px; }
+    #a-autostart .hebel::after { width: 22px; height: 22px; }
+    #a-autostart .schalter[aria-checked="true"] .hebel::after { left: 22px; }
+    #a-ports tr:not(.trenner) { grid-template-columns: 62px minmax(0, 1fr) auto; }
+    #a-ports tr:not(.trenner) td:first-child { grid-row: 1 / span 2; }
+    #a-ports td:nth-child(2) { grid-area: 1 / 3 / span 2; }
+    #a-ports td:nth-child(3) { grid-area: 1 / 2; font-size: 15px; color: var(--text); }
+    #a-ports td:nth-child(4) { grid-area: 2 / 2; }
+    #a-updates td:nth-child(4) { grid-area: 1 / 2; }
+    #a-updates td:nth-child(2), #a-updates td:nth-child(3) { grid-column: 1 / -1; }
+    #a-updates td:nth-child(2)::before { content: "Installiert: "; color: var(--text-3); } #a-updates td:nth-child(3)::before { content: "GitHub: "; color: var(--text-3); }
+    #a-updates .stand-zelle { gap: 10px; }
+
+    .chronik { --zeit: 42px; }
+    .chronik .tag { padding-left: 0; margin: 22px 0 4px; }
+    .chronik .e { align-items: start; } .chronik .art { margin-top: 6px; } .chronik time { line-height: 22px; }
   }
 </style>
 </head>
 <body>
 <header class="kopf">
   <button type="button" class="leiste-knopf" id="leiste-knopf" aria-controls="tafel" aria-expanded="true" title="Seitenleiste ein- und ausklappen"><svg class="ico"><use href="#i-leiste"/></svg></button>
+  <button type="button" class="zurueck" id="zurueck" aria-label="Zurück" hidden><svg class="ico"><use href="#i-zurueck"/></svg></button>
   <h1>Stellwerk</h1>
+  <strong class="ort" id="ort"></strong>
   <input type="search" class="suche" id="suche" placeholder="Suchen  /" aria-label="Aktuelle Ansicht durchsuchen" autocomplete="off">
   <div class="last" aria-live="off">
     <span class="ablesung" id="l-p-cpu" title="CPU aller Projekte zusammen"><small>Projekte CPU</small><b>–</b></span>
@@ -928,7 +1004,6 @@
 <div class="rahmen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
-  <symbol id="i-zu" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-einst" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-ports" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
   <symbol id="i-verlauf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
@@ -937,10 +1012,12 @@
   <symbol id="i-autostart" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-hochrunter" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-projekte" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-ordner" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 </svg>
 <aside class="tafel" id="tafel" aria-label="Übersicht">
-  <div class="tafel-oben">Stellwerk<button type="button" aria-label="Seitenleiste schließen"><svg class="ico"><use href="#i-zu"/></svg></button></div>
   <section>
     <h2 id="t-system">System</h2>
     <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-system">
@@ -955,7 +1032,7 @@
     <div class="tafel-kopf"><h2 id="t-projekte">Projekte</h2><button type="button" class="proj-neu" title="Projektordner hinzufügen, den das Stellwerk nicht von selbst findet" aria-label="Projektordner hinzufügen">+</button></div>
     <ol id="tafel-liste"></ol>
   </nav>
-  <section>
+  <section class="nur-breit">
     <h2 id="t-ordner">Ordner</h2>
     <div class="tasten-leiste schnellordner" role="group" aria-labelledby="t-ordner">
       <button data-oeffnen="autostart" title="Öffnet den Autostart-Ordner im Explorer"><svg class="ico"><use href="#i-ordner"/></svg><span class="name">Autostart-Ordner</span></button>
@@ -979,7 +1056,6 @@
   <div class="profil" id="profil-gast" hidden><a class="profil-anmelden" href="/anmelden"><span class="profil-bild" aria-hidden="true"><svg class="ico"><use href="#i-person"/></svg></span><span class="profil-name">Anmelden</span></a></div>
 </aside>
 <div class="inhalt">
-<button type="button" class="zur-liste" id="zur-liste" aria-controls="tafel">‹ Alle Projekte</button>
 <main id="liste"></main>
 
 <section class="ansicht" id="a-planung" hidden aria-labelledby="h-planung">
@@ -1086,6 +1162,13 @@
 </section>
 </div>
 </div>
+<nav class="reiter" id="reiter" aria-label="Hauptmenü">
+  <button type="button" data-tab="projekte"><svg class="ico"><use href="#i-projekte"/></svg>Projekte</button>
+  <button type="button" data-tab="planung"><svg class="ico"><use href="#i-planung"/></svg>Planung</button>
+  <button type="button" data-tab="verlauf"><svg class="ico"><use href="#i-verlauf"/></svg>Verlauf</button>
+  <button type="button" data-tab="updates"><svg class="ico"><use href="#i-updates"/></svg>Updates</button>
+  <button type="button" data-tab="mehr"><svg class="ico"><use href="#i-mehr"/></svg>Mehr</button>
+</nav>
 
 <template id="vorlage">
   <section class="feld">
@@ -1178,6 +1261,7 @@
 <script>
 const karten = {};   // name -> { el, daten, datei }
 const $ = (el, s) => el.querySelector(s);
+const schmal = matchMedia('(max-width: 860px)');
 const kurz = pfad => (pfad || '').split('\\').pop();
 
 let pc = {};   // Gesamtlast des PCs aus der letzten Abfrage
@@ -1513,7 +1597,7 @@ function monitoringZeichnen(k, an) {
 let gewaehlt = localStorage.getItem('gewaehlt');
 function waehlen(k) {
   gewaehlt = k.daten.name; localStorage.setItem('gewaehlt', gewaehlt);
-  filtern();
+  filtern(); ortZeigen();
   if (!k.offen && k.daten.log) zeigen(k, 'log', true);
 }
 
@@ -1697,8 +1781,10 @@ function ansehen(was) {
   if (!proj) {
     for (const k of Object.values(karten)) if (k.offen) zeigen(k, null, true);
     document.querySelector('.inhalt').scrollTo(0, 0);
+    ortZeigen();
     return ansichtLaden();
   }
+  ortZeigen();
 }
 document.querySelector('.ansichten').addEventListener('click', ev => {
   const b = ev.target.closest('[data-ansicht]');
@@ -1725,7 +1811,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
-    else if (ansicht === 'planung') { planung = await (await fetch('/api/planung')).json(); brettZeichnen(); }
+    else if (ansicht === 'planung') { planung = await (await fetch('/api/planung')).json(); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
     else if (ansicht === 'updates') updatesZeigen(await (await fetch('/api/updates' + (neu ? '?neu=1' : ''))).json());
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
 }
@@ -2099,8 +2185,25 @@ function zuBaum(k) {
   blickSetzen(Math.max(24, (flaeche.clientWidth - el.offsetWidth * z) / 2) - lage.x * z, Math.max(24, (flaeche.clientHeight - el.offsetHeight * z) / 2) - lage.y * z);
 }
 
+// schmal: den gefilterten (sonst ersten) Baum auf volle Breite holen, alle zusammen wären unlesbar klein
+function baumEinpassen() {
+  const el = !flaeche.hidden && welt.querySelector('.baum:not(.p-weg)');
+  if (!el) return;
+  blick.z = Math.min(1, Math.max(ZOOM_MIN, (flaeche.clientWidth - 16) / el.offsetWidth));
+  const l = planung.baeume[el.dataset.k];
+  blickSetzen((flaeche.clientWidth - el.offsetWidth * blick.z) / 2 - l.x * blick.z, 12 - l.y * blick.z);
+}
+
 // Karte mit dieser id in die Mitte holen, bei mindestens 100 % Zoom, und auswählen (für Dran-Liste und Suche)
 function zuKarte(id) {
+  if (flaeche.hidden) {   // Liste oder Zeitleiste: zur Zeile, ein Filter darf sie nicht verstecken
+    if (projektFilter.value) { projektFilter.value = ''; sichtZeichnen(); }
+    const row = planA.querySelector(`.plan-sicht:not([hidden]) [data-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.closest('details')?.setAttribute('open', '');
+    row.scrollIntoView({ block: 'center' });
+    return row.click();
+  }
   if (blick.z < 1) zoomen(1);
   const el = welt.querySelector(`.zettel[data-id="${CSS.escape(id)}"]`);
   if (!el) return;
@@ -2351,6 +2454,11 @@ function zettelForm(z, s, k) {
   }
   const wieder = knoten('select'); wieder.setAttribute('aria-label', 'Wiederholen'); wieder.append(new Option('Wiederholen: nie', ''), ...Object.entries(WIEDER).map(([w, t]) => new Option(t, w, false, z?.wieder === w)));   // @wieder-js
   f.append(titel, projekt, notiz, bis, wieder, knoepfe);
+  const spalte = z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, deshalb hier
+  if (spalte) {
+    spalte.setAttribute('aria-label', 'Spalte'); spalte.append(...planung.spalten.map((n, i) => new Option(n, i, false, i === z.spalte)));
+    projekt.before(spalte);
+  }
   f.addEventListener('submit', ev => {
     ev.preventDefault();
     if (!titel.value.trim()) return titel.focus();
@@ -2358,13 +2466,13 @@ function zettelForm(z, s, k) {
     // der alte Baum bleibt stehen, auch wenn seine letzte Karte das Projekt wechselt
     const alt = z ? z.projekt || '' : k || '';
     if (planung.baeume[alt] === undefined) planung.baeume[alt] = null;
-    if (z) Object.assign(z, daten);
+    if (z) { Object.assign(z, daten); if (spalte && +spalte.value !== z.spalte) verschieben(z, +spalte.value); }
     else { z = { id: zettelNummer(), spalte: s, ...daten }; planung.karten.push(z); verschieben(z, s); }   // erst rein, dann ans Spaltenende
     brettZeichnen(z.id); planungSpeichern();
   });
   ab.addEventListener('click', () => brettZeichnen(z?.id));
   f.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); brettZeichnen(z?.id); } });
-  requestAnimationFrame(() => titel.focus({ preventScroll: true }));
+  if (!spalte) requestAnimationFrame(() => titel.focus({ preventScroll: true }));   // schmal klappte sonst bei jedem Antippen die Tastatur auf
   return f;
 }
 
@@ -2380,6 +2488,24 @@ flaeche.addEventListener('pointerdown', ev => {
   flaeche.onpointermove = e => blickSetzen(start.x + e.clientX - start.cx, start.y + e.clientY - start.cy);
   flaeche.onpointerup = flaeche.onpointercancel = () => { flaeche.onpointermove = flaeche.onpointerup = flaeche.onpointercancel = null; flaeche.classList.remove('zieht'); };
 });
+// Zwei Finger: zoomen um ihre Mitte. Steht nach dem Ziehen oben, damit der zweite Finger es ablöst
+const finger = new Map();
+let spreiz = null;
+const fingerMass = () => {
+  const [a, b] = [...finger.values()], r = flaeche.getBoundingClientRect();
+  return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+};
+flaeche.addEventListener('pointerdown', ev => {
+  if (ev.pointerType !== 'touch') return;
+  finger.set(ev.pointerId, ev);
+  if (finger.size === 2) { flaeche.onpointermove = null; spreiz = { z: blick.z, d: fingerMass().d }; }
+});
+flaeche.addEventListener('pointermove', ev => {
+  if (!finger.has(ev.pointerId)) return;
+  finger.set(ev.pointerId, ev);
+  if (finger.size === 2 && spreiz) { const m = fingerMass(); zoomen(spreiz.z * m.d / spreiz.d, m.x, m.y); }
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => { finger.delete(ev.pointerId); spreiz = null; }, true);
 flaeche.addEventListener('wheel', ev => {
   if (ev.target.closest('.zettel-form textarea')) return;
   ev.preventDefault();
@@ -2656,6 +2782,8 @@ async function archivZeichnen() {
     inhalt.append(knoten('h4', '', k), ul);
   }
 }
+// Dran, Woche und Archiv liegen über der Karte; ist sie ausgeblendet, zeigt die Planung sie selbst
+function uebersichtHeim() { for (const el of [archivEl, woche, dranPanel]) { const heim = flaeche.hidden ? planA : flaeche; if (el.parentElement !== heim) heim.append(el); } }
 function archivZeigen(an) {
   archivEl.hidden = !an; archivKnopfKopf.setAttribute('aria-expanded', String(an));
   if (an) { if (!woche.hidden) wocheZeigen(false); archivZeichnen(); $(archivEl, 'button').focus(); }   // beide liegen oben rechts
@@ -2691,7 +2819,7 @@ function wocheZeichnen() {
       b.type = 'button';
       b.title = 'Fertig ' + new Date(z.fertig * 1000).toLocaleString('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
       b.append(knoten('span', 'wann', new Date(z.fertig * 1000).toLocaleDateString('de-DE', { weekday: 'short' })), knoten('span', '', z.titel));
-      b.addEventListener('click', () => zuKarte(z.id));
+      b.addEventListener('click', () => { if (schmal.matches) wocheZeigen(false); zuKarte(z.id); });
       const li = knoten('li', ''); li.append(b); ul.append(li);
     }
     inhalt.append(knoten('h4', '', k), ul);
@@ -2726,7 +2854,7 @@ function dranZeichnen() {
     liste.append(knoten('h4', '', k));
     for (const z of karten) {
       const b = knoten('button', '', z.titel);
-      b.type = 'button'; b.addEventListener('click', () => zuKarte(z.id));
+      b.type = 'button'; b.addEventListener('click', () => { if (schmal.matches) dranZeigen(false); zuKarte(z.id); });
       const bis = bisKnoten(z);
       if (bis) b.append(' ', bis);
       const seit = dranSeitKnoten(z); if (seit) b.append(' ', seit);   // @dranseit-js
@@ -2743,7 +2871,12 @@ dranKnopf.addEventListener('click', () => dranZeigen(dranPanel.hidden));
 dranPanel.addEventListener('pointerdown', ev => ev.stopPropagation());   // sonst zieht die Karte mit
 dranPanel.addEventListener('wheel', ev => ev.stopPropagation());         // Rad scrollt die Liste, nicht die Karte
 planA.addEventListener('karte-neu', dranZeichnen);
-dranZeigen(localStorage.getItem('stellwerk-dran') === '1');
+document.addEventListener('click', ev => {   // schmal sind sie ein Blatt von unten: daneben tippen schließt
+  if (!schmal.matches || ev.target.closest('.mehr')) return;
+  if (!dranPanel.hidden && !dranPanel.contains(ev.target)) dranZeigen(false);
+  if (!archivEl.hidden && !archivEl.contains(ev.target)) archivZeigen(false);
+});
+dranZeigen(!schmal.matches && localStorage.getItem('stellwerk-dran') === '1');
 
 // @export-js: Planung als Markdown kopieren, zum Einfügen anderswo
 function planungMarkdown() {
@@ -3144,25 +3277,51 @@ tEl('t-zu').addEventListener('click', () => {
 });
 
 // Seitenleiste: breit per Knopf ein- und ausklappen (gemerkt), schmal immer zu und offen als Overlay
-const schmal = matchMedia('(max-width: 860px)'), wurzel = document.documentElement, leisteKnopf = document.getElementById('leiste-knopf');
+const wurzel = document.documentElement, leisteKnopf = document.getElementById('leiste-knopf');
 const leisteOffen = () => schmal.matches ? wurzel.classList.contains('tafel-offen') : !wurzel.classList.contains('tafel-zu');
 function leisteSetzen(offen) {
   if (schmal.matches) wurzel.classList.toggle('tafel-offen', offen);
   else { wurzel.classList.toggle('tafel-zu', !offen); offen ? localStorage.removeItem('leiste-zu') : localStorage.setItem('leiste-zu', '1'); }
   leisteKnopf.setAttribute('aria-expanded', String(leisteOffen()));
-  if (offen && schmal.matches) $(document.getElementById('tafel'), '.tafel-oben button').focus();
+  ortZeigen();
 }
 leisteKnopf.addEventListener('click', () => leisteSetzen(!leisteOffen()));
-// schmal: jede Wahl in der Leiste (Ansicht, Filter, Projekt, Schließen) macht das Overlay wieder zu
-document.getElementById('tafel').addEventListener('click', ev => {
-  if (schmal.matches && ev.target.closest('button')) { leisteSetzen(false); leisteKnopf.focus(); }
+
+// @reiter-js: schmal ersetzen fünf Reiter unten die Seitenleiste. Sie wird zur Seite „Projekte“ oder „Mehr“, jede Wahl darin öffnet das Detail
+const tafel = document.getElementById('tafel'), zurueck = document.getElementById('zurueck');
+const TITEL = { projekte: 'Projekte', mehr: 'Mehr', planung: 'Planung', verlauf: 'Verlauf', updates: 'Updates', autostart: 'Autostart', ports: 'Ports', stellwerk: 'Einstellungen' };
+const reiterVon = a => ['autostart', 'ports', 'stellwerk'].includes(a) ? 'mehr' : a;
+function ortZeigen() {
+  const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
+  const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');
+  document.getElementById('ort').textContent = name ? name.textContent : TITEL[liste ? reiter : ansicht];
+  zurueck.hidden = liste || !['projekte', 'mehr'].includes(reiter);
+  for (const b of document.querySelectorAll('#reiter button'))
+    b.dataset.tab === reiter ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+}
+function teilZeigen(teil) { tafel.dataset.teil = teil; tafel.scrollTop = 0; leisteSetzen(true); }
+document.getElementById('reiter').addEventListener('click', ev => {
+  const t = ev.target.closest('button')?.dataset.tab;
+  if (!t) return;
+  if (t === 'projekte' || t === 'mehr') return teilZeigen(t);
+  leisteSetzen(false); ansehen(t);
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && schmal.matches && leisteOffen()) { leisteSetzen(false); leisteKnopf.focus(); } });
-schmal.addEventListener('change', () => { wurzel.classList.remove('tafel-offen'); leisteKnopf.setAttribute('aria-expanded', String(leisteOffen())); });
-leisteKnopf.setAttribute('aria-expanded', String(leisteOffen()));
-// schmal: Liste → Detail. Beim Öffnen steht zuerst die Projektliste da, „Alle Projekte“ führt aus dem Detail zurück
-document.getElementById('zur-liste').addEventListener('click', () => leisteSetzen(true));
-if (schmal.matches && ansicht === 'projekte') leisteSetzen(true);
+tafel.addEventListener('click', ev => {
+  if (!schmal.matches || !ev.target.closest('#tafel-liste button, [data-ansicht]')) return;
+  history.pushState({ detail: true }, '');   // damit die Zurück-Geste in die Liste führt statt aus der Seite
+  leisteSetzen(false); document.querySelector('.inhalt').scrollTo(0, 0);
+});
+const zurListe = () => teilZeigen(reiterVon(ansicht) === 'mehr' ? 'mehr' : 'projekte');
+zurueck.addEventListener('click', () => history.state?.detail ? history.back() : zurListe());
+addEventListener('popstate', () => { if (schmal.matches) zurListe(); });
+function breiteWechseln() {
+  wurzel.classList.remove('tafel-offen');
+  suche.placeholder = schmal.matches ? 'Suchen' : 'Suchen  /';
+  if (schmal.matches && ansicht === 'projekte') teilZeigen('projekte');
+  else leisteSetzen(leisteOffen());
+}
+schmal.addEventListener('change', breiteWechseln);
+breiteWechseln();
 
 // @sichten-js: Planung als Karte, Liste oder Zeitleiste; gleiche Daten, die Wahl bleibt in localStorage
 const sichtEl = { liste: $(planA, '#plan-liste'), zeit: $(planA, '#plan-zeit') }, projektFilter = $(planA, '.projekt-filter');
@@ -3273,10 +3432,12 @@ function sichtZeigen(s) {
   // Zoom, Anordnen und „Zu Projekt“ gelten nur für die Karte
   $(planA, '.kopf-gruppe[aria-label="Ansicht"]').hidden = s !== 'karte';
   $(planA, 'details.springen').style.display = s === 'karte' ? '' : 'none';
+  uebersichtHeim();
   sichtZeichnen();
+  if (planung && schmal.matches) baumEinpassen();
 }
 $(planA, '.sicht-wahl').addEventListener('click', ev => { const b = ev.target.closest('[data-sicht]'); if (b) sichtZeigen(b.dataset.sicht); });
-projektFilter.addEventListener('change', sichtZeichnen);
+projektFilter.addEventListener('change', () => { sichtZeichnen(); if (schmal.matches) baumEinpassen(); });
 planA.addEventListener('karte-neu', sichtZeichnen);
 let sichtBreite = innerWidth;   // am Handy meldet schon die ein- und ausfahrende Adressleiste resize
 addEventListener('resize', () => { if (sichtBreite === innerWidth) return; sichtBreite = innerWidth; if (sicht === 'zeit' && ansicht === 'planung' && !planA.querySelector('.plan-sicht .zettel-form')) sichtZeichnen(); });
@@ -3286,7 +3447,7 @@ sichtZeigen(sicht);
 // Ziehen verschiebt (Liste: Spalte und Reihenfolge, Zeitleiste: Fälligkeit), Tasten wie auf dem Zettel.
 let sichtWahl = null;   // id der gewählten Zeile, überlebt das Neuzeichnen
 function sichtAendern(z, text) { sichtWahl = z?.id ?? sichtWahl; brettZeichnen(); planungSpeichern(); if (text) pMeldung(text); }
-function zeileBearbeiten(row, z) { row.replaceChildren(zettelForm(z, z.spalte)); $(row, 'input')?.focus(); }
+function zeileBearbeiten(row, z) { row.replaceChildren(zettelForm(z, z.spalte)); if (!schmal.matches) $(row, 'input')?.focus(); }
 function teileAufklappen(row, z) {
   const alt = $(row, '.p-teile'); if (alt) return alt.remove();
   const ul = knoten('ul', 'p-teile'), zeilen = (z.notiz || '').split('\n');
@@ -3301,7 +3462,7 @@ function teileAufklappen(row, z) {
 }
 function zeileBedienbar(row, z) {
   row.tabIndex = 0;
-  row.addEventListener('click', ev => { if (ev.target.closest('.zettel-form, button, .p-teile')) return; sichtWahl = z.id; row.focus(); });
+  row.addEventListener('click', ev => { if (ev.target.closest('.zettel-form, button, .p-teile')) return; sichtWahl = z.id; if (schmal.matches) return zeileBearbeiten(row, z); row.focus(); });
   row.addEventListener('focus', () => { sichtWahl = z.id; });
   row.addEventListener('dblclick', ev => { if (!ev.target.closest('.zettel-form, .p-teile')) zeileBearbeiten(row, z); });
   const tz = $(row, '.teil-zahl');
