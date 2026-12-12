@@ -1,7 +1,33 @@
+<div align="center">
+
 # Stellwerk
 
-Lokales Dashboard für Windows: zeigt die eigenen Projekte, die unter `%LOCALAPPDATA%\<Name>` installiert sind,
-und stellt ihnen die Weichen. Eine einzige exe, erreichbar unter `http://localhost:8090`, nur von diesem PC aus.
+**Lokales Dashboard für Windows: zeigt die eigenen Projekte, startet, stoppt und plant sie.**
+
+<img src="https://skillicons.dev/icons?i=rust,html,css,js,powershell,windows,github&theme=dark" alt="Gebaut mit Rust, HTML, CSS, JavaScript, PowerShell, Windows und GitHub">
+
+<a href="https://github.com/laurensanp/stellwerk/releases/latest"><img alt="Neuestes Release" src="https://img.shields.io/github/v/release/laurensanp/stellwerk?style=flat-square&label=Release&color=ff6a1f"></a>
+<a href="LICENSE"><img alt="Lizenz MIT" src="https://img.shields.io/github/license/laurensanp/stellwerk?style=flat-square&label=Lizenz&color=ff6a1f"></a>
+<a href="https://crates.io/crates/windows"><img alt="Windows-API windows-rs" src="https://img.shields.io/badge/Windows--API-windows--rs-0078D4?style=flat-square&logo=rust&logoColor=white"></a>
+<a href="https://crates.io/crates/tiny_http"><img alt="Server tiny_http" src="https://img.shields.io/badge/Server-tiny_http-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
+<a href="https://crates.io/crates/serde"><img alt="JSON serde" src="https://img.shields.io/badge/JSON-serde-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
+<a href="https://crates.io/crates/scrypt"><img alt="Passwörter scrypt" src="https://img.shields.io/badge/Passwörter-scrypt-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
+<a href="#1-github-oauth-app-anlegen"><img alt="Anmeldung GitHub OAuth" src="https://img.shields.io/badge/Anmeldung-GitHub_OAuth-24292f?style=flat-square&logo=github&logoColor=white"></a>
+<a href="#zugriff-über-tailscale-funnel"><img alt="Unterwegs Tailscale Funnel" src="https://img.shields.io/badge/Unterwegs-Tailscale_Funnel-242424?style=flat-square&logo=tailscale&logoColor=white"></a>
+<a href="#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional Caddy" src="https://img.shields.io/badge/Optional-Caddy-1F88C0?style=flat-square&logo=caddy&logoColor=white"></a>
+<a href="#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional cloudflared" src="https://img.shields.io/badge/Optional-cloudflared-F38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
+<a href="#claude-code"><img alt="Karten an Claude Code" src="https://img.shields.io/badge/Karten_an-Claude_Code-D97757?style=flat-square&logo=claude&logoColor=white"></a>
+
+[Installieren](#installieren-aktualisieren-einstellungen-deinstallieren) ·
+[Funktionen](#was-es-kann) ·
+[Projekte einbinden](#neue-projekte-einbinden) ·
+[Claude Code](#claude-code) ·
+[Unterwegs](#zugriff-über-tailscale-funnel) ·
+[Entwicklung](#entwicklung)
+
+</div>
+
+Eine einzige exe, erreichbar unter `http://localhost:8090`, ab Werk nur von diesem PC aus.
 Ins Netz geht es nur zu GitHub: Updates, Issues und, wenn eingerichtet, die Anmeldung.
 
 Hat nichts mit anderen Projekten namens Stellwerk zu tun.
@@ -23,16 +49,17 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 
 ## Was es kann
 
-Pro Projekt:
-
-- läuft es (Prozesse mit Laufzeit, lauschende Ports, `/api/status`, Tunnel-Adresse aus dem Log)
-- wie viel CPU und RAM es zieht; oben die Summe aller Projekte und die Last des ganzen PCs
-- Start, Stop, Neustart
-- Autostart an/aus
-- letzte Logzeilen (neueste `*.log` im Installordner)
-- Einstellungsdatei (`einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml) im Browser bearbeiten, JSON wird vor dem Speichern geprüft
-- Installordner und Repo unter `~\git\<Name>` öffnen
-- Update über den eigenen Installer des Projekts (öffnet ihn in einer Konsole)
+| | Pro Projekt |
+|---|---|
+| 🟢 **Zustand** | läuft es: Prozesse mit Laufzeit, lauschende Ports, `/api/status`, Tunnel-Adresse aus dem Log |
+| 📊 **Last** | CPU und RAM; oben die Summe aller Projekte und die Last des ganzen PCs |
+| ⏯️ **Steuern** | Start, Stop, Neustart |
+| 🪟 **Autostart** | an und aus |
+| 📜 **Log** | letzte Zeilen der neuesten `*.log` im Installordner |
+| ⚙️ **Einstellungen** | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml im Browser bearbeiten, JSON wird vor dem Speichern geprüft |
+| 📁 **Ordner** | Installordner und Repo unter `~\git\<Name>` öffnen |
+| ⬆️ **Update** | über den eigenen Installer des Projekts, öffnet ihn in einer Konsole |
+| 📱 **Handy** | dieselbe Seite schmal, ohne seitliches Scrollen; nur die Karte der Planung lässt sich schieben |
 
 Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen sekündlich direkt aus der
 Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.

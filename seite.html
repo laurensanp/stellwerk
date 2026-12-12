@@ -366,10 +366,10 @@
   .zl { position: relative; width: max-content; min-width: 100%; background: #ffffff; border: 1px solid #f3f5f9; border-radius: 6px; }
   .zl-kopf, .zl .p-zeile { display: grid; grid-template-columns: 240px auto; gap: 0; padding: 0; flex-wrap: nowrap; }
   .zl-kopf { position: sticky; top: 0; z-index: 2; background: #ffffff; border-bottom: 1px solid #f3f5f9; font-size: 12px; color: var(--grau); }
-  .zl-kopf span { display: inline-block; width: 112px; padding: 6px; box-sizing: border-box; border-left: 1px solid #f3f5f9; }
+  .zl-kopf span { display: inline-block; width: var(--woche, 112px); padding: 6px; box-sizing: border-box; border-left: 1px solid #f3f5f9; }
   .zl-name { position: sticky; left: 0; z-index: 1; display: flex; flex-direction: column; padding: 6px 12px; background: inherit; background-color: #ffffff; overflow: hidden; }
   .zl-name .titel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
-  .zl-spur { position: relative; height: 40px; background: repeating-linear-gradient(90deg, #f3f5f9 0 1px, transparent 1px 112px); }
+  .zl-spur { position: relative; height: 40px; background: repeating-linear-gradient(90deg, #f3f5f9 0 1px, transparent 1px var(--woche, 112px)); }
   .zl-balken { position: absolute; top: 13px; height: 14px; min-width: 6px; border-radius: 7px; background: #d6dfeb; overflow: hidden; }
   .zl-balken.vorbei { background: #ebd7d6; }
   .zl-balken > span { display: block; height: 100%; background: var(--blau); }
@@ -909,7 +909,7 @@
   .ring { background: conic-gradient(var(--gruen) var(--p), var(--rand-stark) 0); }
   .zl-kopf { color: var(--text-3); }
   .zl-kopf span { border-left-color: var(--rand); }
-  .zl-spur { background: repeating-linear-gradient(90deg, var(--rand) 0 1px, transparent 1px 112px); }
+  .zl-spur { background: repeating-linear-gradient(90deg, var(--rand) 0 1px, transparent 1px var(--woche, 112px)); }
   .zl-balken { background: color-mix(in oklab, var(--blau) 25%, var(--flaeche-2)); } .zl-balken > span, .zl-punkt { background: var(--blau); }
   .zl-balken.vorbei { background: color-mix(in oklab, var(--rot) 25%, var(--flaeche-2)); } .zl-balken.vorbei > span { background: var(--rot); }
   .zl-heute { background: var(--text-3); }
@@ -980,7 +980,7 @@
   .mon-tab td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--rand); color: var(--text); }
   @media (max-width: 760px) { .mon-raster { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { main#liste .feld .tasten { position: static; margin-top: 16px; flex-wrap: wrap; } main#liste .feld .schild { padding-right: 0; } }
-  /* @mobil: schmal ist die Leiste die Projektliste (Liste → Detail), Tippziele mindestens 44 px, Tabellen scrollen in sich */
+  /* @mobil: schmal ist die Leiste die Projektliste (Liste → Detail), Tippziele mindestens 44 px */
   .zur-liste { display: none; }
   /* @profil: unten in der Seitenleiste wie Claude/Linear: rundes Bild, Name, Anmeldeweg, Pfeil; Menü klappt nach oben */
   .profil { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 8px; background: var(--flaeche); border-top: 1px solid var(--rand); }
@@ -1017,15 +1017,41 @@
       .ansicht td button, .mehr-menue button, .tasten-hilfe header button, .terminal button { min-height: 44px; }
     .graphen { grid-template-columns: minmax(0, 1fr); }
     .mon-kenn { gap: 10px 28px; }
-    .mon-flaeche { min-width: 0; overflow-x: auto; }
+    .mon-flaeche { min-width: 0; }
     .mon-zeile { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
   }
-  /* sehr schmal steht der Kopf fest über allem: Lastwerte in einer Zeile, die in sich scrollt, Uhrzeit weg */
+  /* @schmal: nichts scrollt seitlich, außer der Karte der Planung. Tabellen werden Blöcke, die Zeitleiste passt sich der Breite an */
+  @media (max-width: 860px) {
+    html, body { overflow-x: clip; }
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }   /* darunter zoomt iOS beim Antippen hinein, und die Seite rutscht */
+    .tabelle-rahmen { overflow-x: visible; }
+    .tabelle, .tabelle tbody, .tabelle tr, .tabelle td { display: block; }
+    .tabelle thead { display: none; }
+    .tabelle tr { padding: 12px 0; border-bottom: 1px solid var(--rand); }
+    .tabelle td, .tabelle .trenner td { padding: 3px 0; border: 0; overflow-wrap: anywhere; }
+    .tabelle tr:not(.trenner) td:not(:first-child) { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 12px; }
+    .tabelle td:not(:first-child) > * { grid-column: 2; justify-self: start; }
+    .tabelle tr:not(.trenner) td:not(:first-child)::before { content: attr(data-kopf); grid-column: 1; grid-row: 1; color: var(--text-3); }
+    .tabelle tr:not(.trenner) td:first-child { font-weight: 600; }
+    .tabelle td:first-child .klein { font-weight: 400; }
+    .tabelle .befehl { max-width: 100%; white-space: normal; }
+    .tabelle .stand-zelle { flex-wrap: wrap; }
+    .mon-tab th, .mon-tab td { padding-right: 8px; overflow-wrap: anywhere; }
+    .plan-sicht { overflow-x: hidden; }
+    .zl { width: auto; }
+    .zl-heute { z-index: 0; }   /* hinter den Titeln, die hier über der Spur stehen */
+    .zl-kopf, .zl .p-zeile { grid-template-columns: minmax(0, 1fr); }
+    .zl-kopf > span { display: none; }
+    .zl-kopf > div { display: flex; overflow: hidden; }
+    .zl-kopf span { flex: none; overflow: hidden; white-space: nowrap; }
+  }
+  /* sehr schmal steht der Kopf fest über allem: Lastwerte in zwei Spalten, Uhrzeit weg */
   @media (max-width: 560px) {
     .kopf { gap: 10px 12px; padding: 10px 16px; }
     .kopf .suche { flex: 1 1 0; }
-    .kopf .last { order: 9; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .kopf .ablesung { flex: none; }
+    .kopf .last { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px; }
+    .kopf .ablesung small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kopf .ablesung b { flex: none; font-size: 13px; }
     .kopf .uhr { display: none; }
   }
 </style>
@@ -1881,8 +1907,8 @@ function knoten(tag, klasse, text) {
   return n;
 }
 function zeile(tbody, zellen, klasse) {
-  const tr = knoten('tr', klasse);
-  for (const z of zellen) { const td = knoten('td'); td.append(...[].concat(z)); tr.append(td); }
+  const tr = knoten('tr', klasse), koepfe = tbody.parentElement.tHead.rows[0].cells;
+  zellen.forEach((z, i) => { const td = knoten('td'); td.dataset.kopf = koepfe[i].textContent; td.append(...[].concat(z)); tr.append(td); });
   tbody.append(tr);
 }
 
@@ -3353,8 +3379,11 @@ if (schmal.matches && ansicht === 'projekte') leisteSetzen(true);
 
 // @sichten-js: Planung als Karte, Liste oder Zeitleiste; gleiche Daten, die Wahl bleibt in localStorage
 const sichtEl = { liste: $(planA, '#plan-liste'), zeit: $(planA, '#plan-zeit') }, projektFilter = $(planA, '.projekt-filter');
-let sicht = localStorage.getItem('planung-sicht') || 'karte';
-const WOCHE_PX = 112, WOCHE_MS = 7 * 864e5;   // Spaltenbreite wie im CSS (.zl-kopf span, .zl-spur)
+// Schmal beginnt mit der Liste, die Karte lässt sich nur seitlich schieben; die Wahl dort ist eine eigene
+const SICHT_WAHL = schmal.matches ? 'planung-sicht-schmal' : 'planung-sicht';
+let sicht = localStorage.getItem(SICHT_WAHL) || (schmal.matches ? 'liste' : 'karte');
+const WOCHE_MS = 7 * 864e5;
+let WOCHE_PX = 112;   // Spaltenbreite, steht als --woche im CSS; schmal teilt zeitZeichnen() die Breite auf alle Wochen auf
 // Angelegt steckt in der id: im Browser 'k' + ms (Basis 36) + 4 Zufallszeichen, vom Server 'k' + µs (hex)
 function angelegtAm(z) {   // eigener Name: angelegt(id) gehört zur Woche
   const ok = t => t > 1.5e12 && t < 4e12 ? t : null;
@@ -3411,9 +3440,15 @@ function zeitZeichnen() {
   const montag = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
   const t0 = montag(Math.max(heute - 12 * WOCHE_MS, Math.min(heute, ...zeilen.map(r => r.start))));
   const wochen = Math.max(8, Math.ceil((Math.max(heute, ...zeilen.map(r => r.ende || 0)) - t0) / WOCHE_MS) + 3);
+  WOCHE_PX = schmal.matches ? ((sichtEl.zeit.clientWidth || innerWidth - 64) - 2) / wochen : 112;
+  const jede = Math.ceil(52 / WOCHE_PX);   // so viele Wochen teilen sich ein Datum, damit es lesbar bleibt
   const x = t => Math.max(0, (t - t0) / WOCHE_MS * WOCHE_PX);
   const zl = knoten('div', 'zl'), kopf = knoten('div', 'zl-kopf'), tage = knoten('div');
-  for (let w = 0; w < wochen; w++) tage.append(knoten('span', '', new Date(t0 + w * WOCHE_MS).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })));
+  zl.style.setProperty('--woche', WOCHE_PX + 'px');
+  for (let w = 0; w < wochen; w += jede) {
+    const s = knoten('span', '', new Date(t0 + w * WOCHE_MS).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }));
+    s.style.width = jede * WOCHE_PX + 'px'; tage.append(s);
+  }
   kopf.append(knoten('span', '', 'Karte'), tage); kopf.firstChild.style.border = '0';
   zl.append(kopf);
   for (const { z, start, ende } of zeilen) {
@@ -3432,7 +3467,7 @@ function zeitZeichnen() {
     zl.append(row);
   }
   if (!zeilen.length) zl.append(knoten('p', 'leise', 'Keine offenen Karten.'));
-  const linie = knoten('div', 'zl-heute'); linie.style.left = 240 + x(heute) + 'px'; linie.title = 'Heute';
+  const linie = knoten('div', 'zl-heute'); linie.style.left = (schmal.matches ? 0 : 240) + x(heute) + 'px'; linie.title = 'Heute';
   zl.append(linie);
   sichtEl.zeit.replaceChildren(zl);
   zeitBedienbar(t0);
@@ -3445,7 +3480,7 @@ function sichtZeichnen() {
   if (sicht === 'liste') listeZeichnen(); else if (sicht === 'zeit') zeitZeichnen();
 }
 function sichtZeigen(s) {
-  sicht = s; localStorage.setItem('planung-sicht', s);
+  sicht = s; localStorage.setItem(SICHT_WAHL, s);
   for (const b of planA.querySelectorAll('[data-sicht]')) b.setAttribute('aria-pressed', String(b.dataset.sicht === s));
   flaeche.hidden = s !== 'karte'; sichtEl.liste.hidden = s !== 'liste'; sichtEl.zeit.hidden = s !== 'zeit';
   // Zoom, Anordnen und „Zu Projekt“ gelten nur für die Karte
@@ -3456,6 +3491,8 @@ function sichtZeigen(s) {
 $(planA, '.sicht-wahl').addEventListener('click', ev => { const b = ev.target.closest('[data-sicht]'); if (b) sichtZeigen(b.dataset.sicht); });
 projektFilter.addEventListener('change', sichtZeichnen);
 planA.addEventListener('karte-neu', sichtZeichnen);
+let sichtBreite = innerWidth;   // am Handy meldet schon die ein- und ausfahrende Adressleiste resize
+addEventListener('resize', () => { if (sichtBreite === innerWidth) return; sichtBreite = innerWidth; if (sicht === 'zeit' && ansicht === 'planung' && !planA.querySelector('.plan-sicht .zettel-form')) sichtZeichnen(); });
 sichtZeigen(sicht);
 
 // @sicht-bearbeiten: Liste und Zeitleiste bearbeiten wie die Karte. Klick wählt, Doppelklick/Enter bearbeitet,
