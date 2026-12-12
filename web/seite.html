@@ -1392,9 +1392,18 @@ if (document.querySelector('meta[name=csrf]')) {
   }
 }
 
-async function post(pfad, daten) {
+async function post(pfad, daten, nochmal) {
   const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Stellwerk': '1', 'X-CSRF': document.querySelector('meta[name=csrf]')?.content || '' }, body: JSON.stringify(daten) });
   const j = await r.json();
+  // In einem anderen Reiter neu angemeldet: diese Seite hat noch das Token der alten Sitzung. Neues holen, einmal wiederholen.
+  if (r.status === 403 && !nochmal && j.fehler?.startsWith('CSRF')) {
+    const neu = new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelector('meta[name=csrf]');
+    if (neu) {
+      document.querySelector('meta[name=csrf]')?.remove();
+      document.head.append(neu);
+      return post(pfad, daten, true);
+    }
+  }
   if (!r.ok && j.neu_anmelden) {
     // zurück kommt die Seite neu geladen: ungespeicherten Einstellungstext so lange im Tab aufheben
     if (pfad === '/api/datei') sessionStorage.setItem('stellwerk-entwurf', JSON.stringify(daten));
