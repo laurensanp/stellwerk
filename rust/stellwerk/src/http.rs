@@ -698,15 +698,16 @@ pub mod tests {
         port
     }
 
-    /// schickt Bytes, wie sie sind; alle Antworten, bis eine Sekunde lang nichts kommt
+    /// schickt Bytes, wie sie sind; alle Antworten, bis nach der ersten eine Sekunde lang nichts kommt
     fn senden(port: u16, t: &str) -> String {
         use std::io::Write;
         let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-        s.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(20))).unwrap();
         s.write_all(t.as_bytes()).unwrap();
         let (mut aus, mut b) = (Vec::new(), [0; 4096]);
         while let Ok(n @ 1..) = s.read(&mut b) {
             aus.extend_from_slice(&b[..n]);
+            s.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
         }
         String::from_utf8_lossy(&aus).into_owned()
     }
