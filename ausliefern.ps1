@@ -22,6 +22,12 @@ function Set-Version($v) {
     }
 }
 
+# nur einmal zugleich: ein zweiter Klick öffnet sonst ein zweites Fenster, das dazwischenfunkt
+$sperre = [Threading.Mutex]::new($false, 'stellwerk-ausliefern')
+try { $frei = $sperre.WaitOne(0) } catch [Threading.AbandonedMutexException] { $frei = $true }
+trap { if ($frei) { $sperre.ReleaseMutex() }; break }   # das Fenster bleibt danach offen, die Sperre soll es nicht
+if (-not $frei) { throw 'Das Update läuft schon in einem anderen Fenster.' }
+
 Schritt 'Stand prüfen'
 $zweig = git branch --show-current
 if ($zweig -ne 'main') { throw "Der Zweig ist '$zweig', veröffentlicht wird nur 'main'." }
@@ -66,8 +72,10 @@ $ziel = "$env:LOCALAPPDATA\stellwerk"
 $gleich = { param($a, $b) (Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash }
 if ((& $gleich $bau "$ziel\stellwerk.exe") -and (& $gleich "$PSScriptRoot\install.ps1" "$ziel\install.ps1")) {
     Write-Host "Schon alles aktuell: $version."
+    $sperre.ReleaseMutex()
     exit 0
 }
 Write-Host 'Das Stellwerk startet gleich neu, die Seite verbindet sich von selbst wieder.'
-& "$PSScriptRoot\einspielen.ps1"   # zuletzt: danach liest niemand mehr diese Ausgabe
+& "$PSScriptRoot\einspielen.ps1"
+$sperre.ReleaseMutex()
 exit 0

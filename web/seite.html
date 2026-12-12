@@ -1981,7 +1981,8 @@ function updatesZeigen(d) {
       const k = knoten('button', '', 'Update');
       k.title = 'Testet und baut den Stand aus dem Repo, veröffentlicht ihn auf GitHub und spielt ihn hier ein';
       k.addEventListener('click', () => {
-        if (confirm('Den Stand aus dem Repo testen, bauen, öffentlich auf GitHub veröffentlichen und hier einspielen? Das Stellwerk startet dabei neu.')) terminalOeffnen(u.p, true);
+        if (confirm('Den Stand aus dem Repo testen, bauen, öffentlich auf GitHub veröffentlichen und hier einspielen? Am PC öffnet sich dafür ein Fenster. Das Stellwerk startet dabei neu.'))
+          terminalOeffnen(u.p, 'Läuft am PC in einem eigenen PowerShell-Fenster. Steht dort „Eingespielt“, diese Seite neu laden.');
       });
       stand = [u.neu ? knoten('span', 'marke neu', 'Update verfügbar') : knoten('span', 'marke ok', 'Wie auf GitHub'), k];
       if (u.fehler || u.neu == null) stand.shift();
@@ -3358,7 +3359,7 @@ async function takt() {
   setTimeout(takt, 1000);
 }
 // Update-Terminal: das Stellwerk startet den Installer mit vorgewähltem Update, hier laufen Ausgabe und Antworten
-const term = { id: null, ab: 0, uhr: null, p: null, selbst: false, versuche: 0 };
+const term = { id: null, ab: 0, uhr: null, p: null, versuche: 0 };
 const tEl = id => document.getElementById(id);
 function terminalZustand(art, text) {
   tEl('terminal').className = 'terminal ' + art;
@@ -3367,8 +3368,8 @@ function terminalZustand(art, text) {
   tEl('t-stopp').hidden = !laeuft;
   for (const x of tEl('t-form').elements) x.disabled = !laeuft;
 }
-async function terminalOeffnen(p, selbst = false) {
-  term.selbst = selbst; term.versuche = 0;
+async function terminalOeffnen(p, fenster = 'Der Installer des Stellwerks läuft in einer eigenen Konsole, dort Update wählen.') {
+  term.versuche = 0;
   tEl('terminal').hidden = false; document.body.classList.add('mit-terminal');
   tEl('t-titel').textContent = p + ' aktualisieren';
   let id;
@@ -3376,10 +3377,10 @@ async function terminalOeffnen(p, selbst = false) {
   catch (e) { term.id = null; tEl('t-ausgabe').textContent = ''; return terminalZustand('fehler', 'Konnte den Installer nicht starten: ' + e.message); }
   if (id === null) {   // das Stellwerk selbst: sein Installer beendet es, darum eigene Konsole
     term.id = null; tEl('t-ausgabe').textContent = '';
-    return terminalZustand('an', 'Der Installer des Stellwerks läuft in einer eigenen Konsole, dort Update wählen.');
+    return terminalZustand('an', fenster);
   }
   if (term.id !== id) { term.id = id; term.ab = 0; term.p = p; tEl('t-ausgabe').textContent = ''; }
-  terminalZustand('arbeitet', selbst ? 'Läuft. Dauert ein paar Minuten.' : 'Läuft. Update ist schon gewählt.');
+  terminalZustand('arbeitet', 'Läuft. Update ist schon gewählt.');
   tEl('t-zeile').focus();
   terminalHolen();
 }
@@ -3389,10 +3390,6 @@ async function terminalHolen() {
   if (!id) return;
   try {
     const r = await fetch('/api/terminal?id=' + id + '&ab=' + term.ab), d = await r.json();
-    if (term.selbst && r.status === 400 && term.ab) {   // neu gestartet: der Nachfolger kennt dieses Terminal nicht mehr
-      terminalZustand('an', 'Fertig, der neue Stand läuft. Die Seite lädt neu.');
-      return void setTimeout(() => location.reload(), 2000);
-    }
     if (!r.ok) throw new Error(d.fehler || r.status);
     if (id !== term.id) return;
     term.versuche = 0;
@@ -3404,7 +3401,7 @@ async function terminalHolen() {
     laden();
     if (ansicht === 'updates') ansichtLaden(true);
   } catch (e) {
-    if (term.selbst && ++term.versuche < 60) {   // der Neustart am Ende, oder kurz kein Netz am Handy
+    if ((e instanceof TypeError || e instanceof SyntaxError) && ++term.versuche < 60) {   // kurz kein Netz, der Installer läuft weiter
       terminalZustand('arbeitet', 'Verbindet sich neu …'); term.uhr = setTimeout(terminalHolen, 1000); return;
     }
     terminalZustand('fehler', 'Verbindung zum Stellwerk verloren: ' + e.message); }

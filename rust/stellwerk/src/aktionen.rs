@@ -70,7 +70,7 @@ fn explorer(ordner: &str) -> Result<(), String> {
 }
 
 /// sichtbares PowerShell-Fenster, das offen bleibt; `befehl` darf kein " enthalten
-fn konsole(befehl: &str, ordner: &str) -> Result<(), String> {
+pub fn konsole(befehl: &str, ordner: &str) -> Result<(), String> {
     oeffnen("powershell.exe", &format!("-NoExit -Command \"{befehl}\""), ordner)
 }
 

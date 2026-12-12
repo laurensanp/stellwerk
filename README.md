@@ -178,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File install.test.ps1   # Installer und Umzu
 .\einspielen.ps1        # kopiert in die bestehende Installation und startet das laufende Stellwerk neu
 ```
 
-**Veröffentlichen:** unter Updates beim Stellwerk auf „Update“ klicken, oder von Hand:
+**Veröffentlichen:** unter Updates beim Stellwerk auf „Update“ klicken (öffnet ein PowerShell-Fenster am PC), oder von Hand:
 
 ```powershell
 .\ausliefern.ps1

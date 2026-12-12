@@ -95,12 +95,12 @@ pub fn starten(l: &Arc<Stellwerk>, name: &str) -> Result<Value, String> {
     if let Some((id, _)) = l.terminals.lock().unwrap().iter().find(|(_, t)| t.p == name && t.code.is_none()) {
         return Ok(json!(id));
     }
-    // liegt das Repo des Stellwerks hier, veröffentlicht „Update“ den Stand daraus und spielt ihn ein
+    // Liegt das Repo des Stellwerks hier, veröffentlicht „Update“ den Stand daraus und spielt ihn ein. Im sichtbaren Fenster:
+    // unsichtbar die eigene exe zu bauen und zu ersetzen hielt der Virenscanner für Schadsoftware.
     if let Some(skript) = ausliefern(p) {
-        let befehl = format!("& {}", ps_text(&skript.to_string_lossy()));
-        return ausfuehren(l, name, &befehl, &format!("{befehl}; exit $LASTEXITCODE"), "")
-            .map(Value::String)
-            .map_err(|_| "ausliefern.ps1 ließ sich nicht starten.".into());
+        crate::aktionen::konsole(&format!("& {}", ps_text(&skript.to_string_lossy())), p["git"].as_str().unwrap_or(""))?;
+        l.projekte.ereignis(name, "Update in eigenem Fenster gestartet", "info");
+        return Ok(Value::Null);
     }
     // nur auf einen neueren Stand; aus dem Zwischenspeicher, spart GitHub-Abfragen
     let u = l.projekte.updates(&projekte, false);
