@@ -1,0 +1,231 @@
+# Stellwerk
+
+Lokales Dashboard für Windows: zeigt die eigenen Projekte, die unter `%LOCALAPPDATA%\<Name>` installiert sind,
+und stellt ihnen die Weichen. Eine einzige exe, erreichbar unter `http://localhost:8090`, nur von diesem PC aus.
+Ins Netz geht es nur zu GitHub: Updates, Issues und, wenn eingerichtet, die Anmeldung.
+
+Hat nichts mit anderen Projekten namens Stellwerk zu tun.
+
+## Installieren, Aktualisieren, Einstellungen, Deinstallieren
+
+In einem PowerShell-Fenster, ohne Admin-Rechte:
+
+```powershell
+irm https://raw.githubusercontent.com/laurensanp/stellwerk/main/install.ps1 | iex
+```
+
+Der erste Aufruf installiert nach `%LOCALAPPDATA%\stellwerk`, startet das Stellwerk und trägt es in den Autostart ein.
+Jeder weitere zeigt ein Menü: Update, Settings, Uninstall.
+
+**Umzug vom Leitstand** (so hieß das Projekt früher): Derselbe Befehl übernimmt Einstellungen, Planung, Verlauf und Konten.
+Der alte Ordner `%LOCALAPPDATA%\leitstand` bleibt als Sicherung liegen. Klappt der Umzug nicht, läuft der Leitstand weiter.
+Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwerk` und `X-Stellwerk-Schluessel`.
+
+## Was es kann
+
+Pro Projekt:
+
+- läuft es (Prozesse mit Laufzeit, lauschende Ports, `/api/status`, Tunnel-Adresse aus dem Log)
+- wie viel CPU und RAM es zieht; oben die Summe aller Projekte und die Last des ganzen PCs
+- Start, Stop, Neustart
+- Autostart an/aus
+- letzte Logzeilen (neueste `*.log` im Installordner)
+- Einstellungsdatei (`einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml) im Browser bearbeiten, JSON wird vor dem Speichern geprüft
+- Installordner und Repo unter `~\git\<Name>` öffnen
+- Update über den eigenen Installer des Projekts (öffnet ihn in einer Konsole)
+
+Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen sekündlich direkt aus der
+Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.
+Beides läuft nur, solange die Seite sichtbar offen ist.
+
+## Neue Projekte einbinden
+
+Ein Projekt taucht von selbst auf, wenn eins davon zutrifft:
+
+- in `%LOCALAPPDATA%\<Name>` liegt ein `install.ps1`
+- ein Autostart-Eintrag (`.lnk`, `.vbs`, `.cmd` im Startup-Ordner) zeigt in einen Ordner unter `%LOCALAPPDATA%`
+- eine geplante Aufgabe zeigt nach `%ProgramFiles%` oder `%LOCALAPPDATA%` und es gibt ein passendes Repo unter `~\git`
+
+Alles andere fügt man über das „+“ neben PROJEKTE hinzu (Fenster „Projekt hinzufügen“: Ordner wählen oder neu anlegen, optional `git init`, Baum und erste Karte in der Planung). Das schreibt den Ordner in `einstellungen.json` im Installordner des Stellwerks; dort entfernt man ihn auch wieder (Stellwerk → „Datei direkt bearbeiten“). Umgebungsvariablen gehen:
+
+```json
+{ "port": 8090, "projekte": ["%USERPROFILE%\\tools\\mein-projekt", "D:\\server"] }
+```
+
+Was das Stellwerk pro Projekt findet, und woran:
+
+| Taste/Anzeige | braucht |
+|---|---|
+| Läuft, Stop, CPU/RAM | Prozesse, deren Befehlszeile oder Programmpfad im Projektordner liegt |
+| Start, Neustart | Autostart-Eintrag, sonst `start*.vbs/.cmd/.bat/.lnk` im Ordner, sonst eine geplante Aufgabe unter dem eigenen Konto |
+| Mit Windows starten | Autostart-Eintrag oder eine Startdatei, auf die er eine Verknüpfung anlegen kann |
+| Log | neueste `*.log` im Ordner oder im Datenordner (`%APPDATA%\<Name>`, wenn der Code ihn nennt) |
+| Einstellungen | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml |
+| Status | `GET /api/status` auf einem Port des Projekts, JSON |
+| Tunnel | `https://….trycloudflare.com` im Log, wenn ein `cloudflared` des Projekts läuft |
+| Repo | `~\git\<Name>`, sonst das Repo, dessen `origin` auf denselben GitHub-Namen zeigt |
+| Update | Zeile `raw.githubusercontent.com/<owner>/<repo>/main/install.ps1` im `install.ps1` |
+
+Was fehlt, bleibt ausgegraut; der Tooltip sagt, was fehlt. Nur Prozesse des Projekts werden beendet.
+
+**Wichtig bei Claude:** Die Claude-Desktop-App ist ein App-Paket. Was aus ihr heraus neu unter
+`%LOCALAPPDATA%` oder `%APPDATA%` angelegt wird, landet unsichtbar in
+`%LOCALAPPDATA%\Packages\Claude_…\LocalCache`. Explorer, Autostart und Stellwerk sehen es dann nicht.
+Installer deshalb immer in einem eigenen PowerShell-Fenster ausführen, nicht aus Claude.
+
+## Planung
+
+Eine Karte zum Verschieben und Zoomen, darauf ein Baum pro Projekt mit vier Spalten: Ideen, Geplant, Dran, Fertig.
+Gespeichert in `planung.json` im Installordner.
+
+- Freie Fläche ziehen oder Strg + Mausrad (hoch/runter) bzw. Umschalt + Mausrad (seitlich) bewegt die Karte, das Mausrad zoomt. Strg + Ziehen wählt mehrere Bäume aus, die man dann an einer Wurzel gemeinsam verschiebt. Einen Baum zieht man an seinem Namen, Karten zieht man in andere Spalten und Bäume.
+- **Fällig bis:** Eine Karte kann ein Datum haben (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
+- **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
+  Der Knopf `#` oben listet alle Etiketten mit der Zahl offener Karten.
+- **Fokus:** `F` stellt den Baum unter der Maus (oder den der gewählten Karte) scharf, die anderen treten zurück. Bleibt nach dem Neuladen bestehen.
+- **Verdoppeln:** `D` legt eine Kopie der gewählten Karte direkt darunter an, ohne Datum und Fertig-Vermerk.
+- **Rückgängig:** Strg + Z nimmt die letzten Änderungen an der Planung zurück, Strg + Y holt sie wieder. Nach dem Löschen einer Karte bietet die Meldung oben das auch direkt an.
+- **Dran seit:** Karten in „Dran“ zeigen, wie lange sie dort schon liegen („seit 3 T“), ab 7 Tagen gelb.
+- **Wiederholen:** Im Bearbeiten-Formular täglich, wöchentlich oder monatlich wählen (↻ auf der Karte). Kommt die Karte nach Fertig, steht eine neue in „Geplant“: Häkchen zurückgesetzt, Fälligkeit um einen Tag, eine Woche oder einen Monat weiter.
+- **Dran** klappt rechts eine Liste aller Karten in „Dran“ über alle Projekte auf. Ein Klick holt die Karte in die Mitte.
+- **Woche** zeigt, was in den letzten 7 Tagen fertig wurde, pro Projekt, und wie viel neu dazukam.
+- **Archiv:** „Archivieren“ verschiebt Karten, die seit über 14 Tagen fertig sind, nach `planung-archiv.json`. Der Knopf „Archiv“ zeigt sie, „Zurückholen“ stellt eine wieder nach Fertig.
+- **Als Text** kopiert alle offenen Karten als Markdown, pro Projekt und Spalte, zum Einfügen in Claude Code oder eine Notiz.
+
+| Taste | macht |
+|---|---|
+| Pfeile, `+` `−` `0`, `A` | Karte bewegen, zoomen, 100 %, alles zeigen |
+| `N` | neue Karte im Baum unter der Maus |
+| `Enter`, Doppelklick | Karte bearbeiten |
+| `1`–`4` | Karte in Spalte Ideen … Fertig |
+| Alt + Pfeile | Karte zwischen Spalten und in der Reihenfolge verschieben |
+| `C` | Karte an Claude Code geben |
+| `D` | Karte verdoppeln |
+| `F` | Fokus an/aus |
+| `/` | suchen, `Enter` nächster, Umschalt + `Enter` voriger Treffer |
+| Strg + Z / Strg + Y | rückgängig / wiederholen (auch Strg + Umschalt + Z) |
+| Strg + Umschalt + C | als Text kopieren |
+| `Esc` | schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter, Fokus |
+| `?` | alle Tasten |
+
+## Claude Code
+
+Der Claude-Knopf auf einer Karte öffnet eine PowerShell im Repo des Projekts und startet `claude` mit der Karte als Auftrag.
+Claude meldet sich danach selbst zurück, an dieselbe Karte:
+
+```powershell
+$karte = @{ id = '<karten-id>'; spalte = 3; notiz_dazu = 'Claude: erledigt, Test grün.' } | ConvertTo-Json
+$schluessel = "$(Get-Content "$env:LOCALAPPDATA/stellwerk/api-schluessel.txt" -ErrorAction SilentlyContinue)"
+Invoke-RestMethod http://localhost:8090/api/karte -Method Post -Headers @{ 'X-Stellwerk' = '1'; 'X-Stellwerk-Schluessel' = $schluessel } `
+  -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($karte))
+```
+
+Felder, alle wahlweise: `id`, `projekt`, `titel`, `notiz` (ersetzt), `notiz_dazu` (hängt an), `spalte` (0 Ideen … 3 Fertig), `bis` (Fälligkeit `YYYY-MM-DD`, `null` löscht sie). `wieder` (`tag`, `woche`, `monat` oder `null`). `dran_seit` setzt der Server selbst.
+Ohne `id` legt der Aufruf eine neue Karte an.
+
+Das Archiv geht genauso, alle POST mit Header `X-Stellwerk: 1`:
+
+| Aufruf | macht |
+|---|---|
+| `GET /api/archiv` | `{ "karten": [...] }`, zuletzt fertig gewordene zuerst |
+| `POST /api/archivieren` `{ "tage": 14 }` | archiviert Karten, die seit mehr als `tage` Tagen fertig sind (1 bis 3650, ohne Angabe 30), antwortet mit `zahl` |
+| `POST /api/archiv/zurueck` `{ "id": "<karten-id>" }` | holt die Karte zurück nach Fertig |
+
+## Anmeldung am PC
+
+Ab Werk braucht `localhost` keine Anmeldung. `"lokal_anmelden": true` in `einstellungen.json` verlangt sie auch direkt am PC.
+Das erste Konto legt man unter `http://localhost:8090/anmelden` an, das geht nur von diesem PC aus.
+
+Skripte und Claude kommen dann mit dem Header `X-Stellwerk-Schluessel` hinein: Inhalt von `api-schluessel.txt` im Installordner,
+beim ersten Start zufällig angelegt, gilt nur von `127.0.0.1` ohne Proxy. Die Datei nicht weitergeben.
+
+Für den Knopf „Mit GitHub anmelden“ braucht es eine OAuth-App, siehe unten. Am PC ist ihre Callback-URL
+`http://localhost:8090/auth/github/zurueck`.
+
+## Entwicklung
+
+Rust (`cargo`), Crate `rust/stellwerk`. `seite.html` und `anmelden.html` steckt der Bau in die exe.
+
+```powershell
+cargo test --workspace --manifest-path rust\Cargo.toml
+cargo build --release --workspace --manifest-path rust\Cargo.toml
+powershell -ExecutionPolicy Bypass -File install.test.ps1   # Installer und Umzug im Wegwerf-Ordner
+.\install.ps1           # installiert die gebaute exe statt der aus dem neuesten Release
+.\einspielen.ps1        # kopiert in die bestehende Installation und startet das laufende Stellwerk neu
+```
+
+Release: `$version` in `install.ps1` und `version` in `rust/stellwerk/Cargo.toml` gleich dem Tag setzen, `stellwerk.exe` als Asset
+anhängen. Vor dem Bau `$env:RUSTFLAGS = "--remap-path-prefix=$HOME=~"` setzen, sonst steht der eigene Benutzername in der exe.
+
+`einspielen.ps1` geht auch aus Claude heraus: Das laufende Stellwerk startet seinen Nachfolger selbst, so läuft der nicht im App-Paket.
+Solange unter `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\stellwerk` eine alte Kopie liegt, bricht es ab.
+
+Abgeschaltete Autostart-Einträge liegen in `autostart-aus\` im Installordner. Beim Deinstallieren wandern sie zurück in den Autostart.
+
+## Öffentlich betreiben
+
+> **Warnung:** Ein öffentliches Stellwerk ist volle Fernsteuerung dieses PCs: Prozesse starten und stoppen,
+> Claude starten, Einstellungen ändern. Eine Lücke in der Anmeldung reicht dafür.
+
+`oeffentlich` ist ab Werk aus, und so soll es bleiben, bis der Proxy davor alle Pflichten unten erfüllt. Mit echtem Proxy oder Tunnel
+ist das Ganze noch nicht getestet. Das Stellwerk selbst lauscht immer nur auf `127.0.0.1`, von außen geht es nur über einen
+Reverse-Proxy mit TLS.
+
+Einstellungen in `einstellungen.json`:
+
+| Feld | Bedeutung |
+|---|---|
+| `oeffentlich` | `true` lässt Anfragen über den Proxy zu, immer nur mit Anmeldung |
+| `hosts` | erlaubte Domains, z. B. `["stellwerk.example.org"]` |
+| `proxy` | IPs der vertrauten Proxys, sonst gilt `STELLWERK_PROXY_VERTRAUT` |
+| `github_erlaubt` | Zahlen-IDs der GitHub-Konten, die hineindürfen; leer heißt keins |
+
+Pflichten des Proxys:
+
+1. Anfragen mit großem Body (über 1 MiB) nach der angekündigten Länge abweisen, bevor sie das Stellwerk erreichen. Sonst bleibt je Anfrage eine Verbindung hängen.
+2. Ungültiges oder widersprüchliches `Content-Length` abweisen. Kein Proxy, der rohe TCP-Verbindungen durchreicht.
+3. Zeitgrenzen für Kopf und Body setzen, gleichzeitige Verbindungen begrenzen.
+4. `X-Forwarded-For` und `X-Forwarded-Proto` immer selbst setzen und fremde Werte ersetzen. Ohne sie kann eine Anfrage als lokal gelten.
+5. Keine chunked Bodys weiterreichen (das Stellwerk antwortet mit 411).
+
+Die [Caddyfile](Caddyfile) ist nur der Anfang: Grenzen für Größe, Zeit und Verbindungen (1 und 3) fehlen darin noch.
+
+### 1. GitHub-OAuth-App anlegen
+
+Auf GitHub unter Settings → Developer settings → OAuth Apps eine neue App anlegen:
+
+- Homepage URL: `https://<domain>`
+- Authorization callback URL: `https://<domain>/auth/github/zurueck`
+
+Die App fordert die Scopes `read:user` und `user:email` an. Client-ID und ein Client-Secret notieren.
+
+### 2. Umgebungsvariablen
+
+Die Vorlage liegt in [.env.example](.env.example). Die echte `.env` liegt im Installordner und gehört nicht ins Repo.
+
+| Variable | Bedeutung |
+|---|---|
+| `STELLWERK_PORT` | Port des Stellwerks (`8090`) |
+| `STELLWERK_PROXY_VERTRAUT` | IP des Proxys; nur deren `X-Forwarded-*`-Header werden angenommen |
+| `STELLWERK_OEFFENTLICHE_URL` | öffentliche Adresse, z. B. `https://<domain>` |
+| `STELLWERK_GITHUB_CLIENT_ID` | Client-ID der OAuth-App |
+| `STELLWERK_GITHUB_CLIENT_SECRET` | Client-Secret der OAuth-App |
+
+### 3. Proxy: Caddy oder cloudflared
+
+Eine der beiden Varianten reicht.
+
+**Caddy** (automatisches HTTPS über Let's Encrypt, Domain zeigt auf diesen PC):
+
+- Domain in der [Caddyfile](Caddyfile) eintragen
+- starten: `caddy run --config Caddyfile`
+
+**cloudflared** (benannter Tunnel, kein Port im Router nötig):
+
+- Tunnel anlegen: `cloudflared tunnel create <name>`
+- DNS-Eintrag setzen: `cloudflared tunnel route dns <name> <domain>`
+- Tunnel starten: `cloudflared tunnel run <name>`
+
+Die Konfiguration des Tunnels muss die Domain auf `http://127.0.0.1:8090` zeigen lassen.
+
+Erst wenn die Pflichten oben erfüllt und geprüft sind: Proxy starten und `oeffentlich` einschalten.

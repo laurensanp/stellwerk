@@ -1,0 +1,15 @@
+# Öffentlicher Zugang zum Stellwerk. Eigene Domain oben eintragen (statt stellwerk.example.org).
+# Caddy holt das TLS-Zertifikat selbst (Let's Encrypt) und leitet HTTP auf HTTPS um.
+# Starten: caddy run --config Caddyfile
+stellwerk.example.org {
+	# Das Stellwerk selbst lauscht nur auf 127.0.0.1:8090.
+	reverse_proxy 127.0.0.1:8090
+
+	# HSTS: Browser sprechen die Domain dauerhaft nur noch per HTTPS an.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Serverkennung nicht verraten.
+	header -Server
+
+	encode zstd gzip
+}
