@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a1918">
 <title>Stellwerk</title>
-<script>if (localStorage.getItem('leiste-zu')) document.documentElement.classList.add('tafel-zu');</script>
+<script>if (localStorage.getItem('leiste-zu')) document.documentElement.classList.add('tafel-zu');
+  // ?app=1: Seite steckt in der iPhone-App, deren Leiste ersetzt die Reiter. Bleibt nach Abmelden und Anmelden erhalten
+  if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('app', '1');
+  if (sessionStorage.getItem('app')) document.documentElement.classList.add('app');</script>
 <style>
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
   * { box-sizing: border-box; }
@@ -873,6 +876,7 @@
   }
   /* @handy: Kopf mit einer Zeile, Reiter unten, 16 px Rand, je Eintrag das Wichtigste links und der Zustand rechts */
   @media (max-width: 860px) {
+    :root { --leiste: calc(57px + env(safe-area-inset-bottom)); }
     .nur-breit, .kopf h1, .kopf .uhr, .kopf .leiste-knopf { display: none; }
     .ansicht-kopf h2, main#liste .feld .schild h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }   /* steht schon im Kopf */
     .kopf { flex-wrap: wrap; gap: 0 12px; padding: max(6px, env(safe-area-inset-top)) 16px 6px; }
@@ -947,9 +951,9 @@
     #a-planung [data-x="ordnen"], #a-planung .mehr.springen { display: none !important; }   /* der Filter springt schmal selbst zum Projekt */
     #a-planung .planung-kopf .zoom-wert { min-width: 60px; height: 40px; min-height: 40px; }
     .minimap { display: none; }
-    #a-planung .planung-meldung, #a-planung .rueck-angebot { bottom: calc(72px + env(safe-area-inset-bottom)); }   /* über den Reitern */
+    #a-planung .planung-meldung, #a-planung .rueck-angebot { bottom: calc(var(--leiste) + 15px); }   /* über den Reitern */
     #a-planung .planung-meldung:empty, #a-planung .neue-projekte:empty, #a-planung .baum-neu { display: none; }
-    #a-planung .dran, #a-planung .tasten-hilfe { position: fixed; inset: auto 0 calc(57px + env(safe-area-inset-bottom)); z-index: 30; width: auto; max-height: 65vh; padding: 16px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
+    #a-planung .dran, #a-planung .tasten-hilfe { position: fixed; inset: auto 0 var(--leiste); z-index: 30; width: auto; max-height: 65vh; padding: 16px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
     .dran h3, .dran-liste { padding: 0 0 8px; } .dran-liste button, .woche li button { min-height: 44px; font-size: 15px; }
     .plan-sicht .p-zeile:not(.leise) { min-height: 48px; }
     .p-plus { width: 100%; min-height: 44px; text-align: left; font-size: 15px; }
@@ -983,6 +987,12 @@
     .chronik { --zeit: 42px; }
     .chronik .tag { padding-left: 0; margin: 22px 0 4px; }
     .chronik .e { align-items: start; } .chronik .art { margin-top: 6px; } .chronik time { line-height: 22px; }
+
+    /* In der iPhone-App schwebt deren Glasleiste über dem Inhalt; er läuft darunter durch und endet mit Abstand */
+    html.app { --leiste: max(90px, env(safe-area-inset-bottom)); }
+    html.app .reiter { display: none; }
+    html.app :is(.inhalt, .tafel) { padding-bottom: var(--leiste); }
+    html.app #a-planung :is(.dran, .tasten-hilfe) { bottom: 0; padding-bottom: var(--leiste); background: color-mix(in srgb, var(--flaeche) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
   }
 </style>
 </head>
@@ -3557,6 +3567,7 @@ document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Ka
   $(d, '.p-plus-zeile')?.remove(); neuInSicht(s, $(d, '.p-liste'));
 }, true);
 
+document.querySelector(`#reiter [data-tab="${CSS.escape(new URLSearchParams(location.search).get('tab') || '')}"]`)?.click();   // /?app=1&tab=planung: je Reiter der App eine Adresse
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });

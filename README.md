@@ -57,7 +57,7 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 | ⚙️ **Einstellungen** | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml im Browser bearbeiten, JSON wird vor dem Speichern geprüft |
 | 📁 **Ordner** | Installordner und Repo unter `~\git\<Name>` öffnen |
 | ⬆️ **Update** | über den eigenen Installer des Projekts, öffnet ihn in einer Konsole |
-| 📱 **Handy** | eigene Ansicht mit fünf Reitern unten; Karten antippen, bearbeiten und verschieben, Planungskarte mit zwei Fingern zoomen |
+| 📱 **Handy** | eigene Ansicht mit fünf Reitern unten; Karten antippen, bearbeiten und verschieben, Planungskarte mit zwei Fingern zoomen; `/?app=1&tab=planung` zeigt die Seite ohne Reiter, für eine App-Hülle |
 
 Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen sekündlich direkt aus der
 Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.
