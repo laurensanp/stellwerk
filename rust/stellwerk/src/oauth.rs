@@ -1,7 +1,7 @@
 //! GitHub-Anmeldung: Authorization-Code-Flow mit `state` und PKCE.
 //! Wer hinein darf, entscheidet `Anmeldung::github_anmelden`. Das GitHub-Token lebt nur in `nutzer_holen`.
 
-use crate::anmeldung::{csrf_gleich, token};
+use crate::anmeldung::{csrf_gleich, netz, token};
 use crate::github::{Curl, antwort, api_anfrage};
 use crate::http::url_kodieren;
 use base64::Engine;
@@ -15,11 +15,14 @@ use std::sync::Mutex;
 pub const COOKIE: &str = "sw_github";
 pub const GUELTIG: f64 = 600.0;
 const OFFEN_MAX: usize = 1000;
+/// Davon je Netz: sonst verdrängt einer allein die Anmeldung, die der Besitzer gerade begonnen hat
+const OFFEN_JE_NETZ: usize = 10;
 
 pub struct Vorgang {
     pub verifier: String,
     pub zurueck: String,
     bis: f64,
+    netz: String,
 }
 
 /// Angefangene Anmeldungen nach `state`, nur im Speicher
@@ -28,18 +31,20 @@ pub struct Vorgaenge(Mutex<HashMap<String, Vorgang>>);
 
 impl Vorgaenge {
     /// (state, verifier)
-    pub fn neu(&self, zurueck: &str, jetzt: f64) -> (String, String) {
+    pub fn neu(&self, zurueck: &str, ip: &str, jetzt: f64) -> (String, String) {
         let (state, verifier) = (token(32), token(32));
         let mut m = self.0.lock().unwrap();
         m.retain(|_, v| jetzt <= v.bis);
-        // ohne Anmeldung erreichbar, deshalb begrenzt: der älteste weicht
-        if m.len() >= OFFEN_MAX
-            && let Some(k) = m.iter().min_by(|a, b| a.1.bis.total_cmp(&b.1.bis)).map(|(k, _)| k.clone())
+        // ohne Anmeldung erreichbar, deshalb begrenzt: der älteste weicht, zuerst aus demselben Netz
+        let netz = netz(ip);
+        let voll = m.values().filter(|v| v.netz == netz).count() >= OFFEN_JE_NETZ;
+        if (voll || m.len() >= OFFEN_MAX)
+            && let Some(k) = m.iter().filter(|(_, v)| !voll || v.netz == netz).min_by(|a, b| a.1.bis.total_cmp(&b.1.bis)).map(|(k, _)| k.clone())
         {
             m.remove(&k);
         }
         let zurueck = if zurueck.len() > 2000 { "/" } else { zurueck }.to_owned();
-        m.insert(state.clone(), Vorgang { verifier: verifier.clone(), zurueck, bis: jetzt + GUELTIG });
+        m.insert(state.clone(), Vorgang { verifier: verifier.clone(), zurueck, bis: jetzt + GUELTIG, netz });
         (state, verifier)
     }
 
@@ -112,17 +117,23 @@ pub mod tests {
     #[test]
     fn state_einmal_und_kurz() {
         let v = Vorgaenge::default();
-        let (s, _) = v.neu("/x", 100.0);
+        let (s, _) = v.neu("/x", "1.1.1.1", 100.0);
         assert!(v.einloesen(Some("falsch"), Some("falsch"), 101.0).is_none());
         assert!(v.einloesen(Some(&s), None, 101.0).is_none() && v.einloesen(Some(&s), Some("anderer"), 101.0).is_none(), "fremder Browser");
         assert!(v.einloesen(None, Some(&s), 101.0).is_none());
         assert_eq!(v.einloesen(Some(&s), Some(&s), 101.0).unwrap().zurueck, "/x");
         assert!(v.einloesen(Some(&s), Some(&s), 101.0).is_none(), "doppelt");
-        let (s, _) = v.neu("/", 100.0);
+        let (s, _) = v.neu("/", "1.1.1.1", 100.0);
         assert!(v.einloesen(Some(&s), Some(&s), 100.0 + GUELTIG + 1.0).is_none(), "abgelaufen");
-        let (erster, _) = v.neu("/", 100.0);
-        for _ in 0..OFFEN_MAX {
-            v.neu("/", 200.0);
+        let (meiner, _) = v.neu("/", "1.1.1.1", 100.0);
+        for i in 0..OFFEN_MAX {
+            v.neu("/", &format!("2001:db8::{i:x}"), 200.0);
+        }
+        assert_eq!(v.0.lock().unwrap().len(), OFFEN_JE_NETZ + 1, "ein Netz füllt die Liste nicht");
+        assert!(v.einloesen(Some(&meiner), Some(&meiner), 201.0).is_some(), "und verdrängt keinen anderen");
+        let (erster, _) = v.neu("/", "1.1.1.1", 100.0);
+        for i in 0..OFFEN_MAX {
+            v.neu("/", &format!("10.0.{}.{}", i / 256, i % 256), 200.0);
         }
         assert_eq!(v.0.lock().unwrap().len(), OFFEN_MAX);
         assert!(v.einloesen(Some(&erster), Some(&erster), 201.0).is_none());

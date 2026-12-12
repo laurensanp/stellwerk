@@ -18,6 +18,8 @@ pub const COOKIE: &str = "sw_sitzung";
 pub const VOR_COOKIE: &str = "sw_vor";
 const LEERLAUF: f64 = 12.0 * 3600.0;
 pub const BLEIBEN: f64 = 30.0 * 86400.0;
+/// Spätestens dann neu anmelden, auch wenn die Seite durchgehend offen ist: sonst gälte ein geklautes Cookie ewig
+const LAENGSTENS: f64 = 7.0 * 86400.0;
 const ROTIEREN: f64 = 86400.0;
 const GNADE: f64 = 30.0;
 const FREI_VERSUCHE: u32 = 5;
@@ -56,6 +58,17 @@ fn zufall(n: usize) -> Vec<u8> {
 
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// Wofür die Bremse zählt: bei IPv6 das /64, darin hat ein einzelner Anschluss beliebig viele Adressen
+pub fn netz(ip: &str) -> String {
+    match ip.parse::<std::net::Ipv6Addr>() {
+        Ok(v6) if v6.to_ipv4_mapped().is_none() => {
+            let s = v6.segments();
+            format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+        }
+        _ => ip.to_owned(),
+    }
 }
 
 /// Vergleich in konstanter Zeit (bei gleicher Länge), wie `hmac.compare_digest`.
@@ -104,6 +117,8 @@ pub struct Anmeldung {
     ordner: PathBuf,
     sperre: Mutex<()>,
     fehler: Mutex<HashMap<String, (u32, f64)>>,
+    /// (letzte Meldung, seitdem gezählt): Fehlversuche stehen höchstens einmal je Minute im Log
+    gemeldet: Mutex<(f64, u32)>,
     attrappe: OnceLock<String>,
     /// Je Weg (Passwort, GitHub) nur ein Versuch gleichzeitig: sonst kämen parallele Anfragen an der Bremse vorbei,
     /// und jeder Versuch kostet 32 MB oder ein curl
@@ -141,7 +156,7 @@ fn sha(t: &str) -> String {
 
 impl Anmeldung {
     pub fn neu(ordner: PathBuf) -> Self {
-        Anmeldung { ordner, sperre: Mutex::new(()), fehler: Mutex::new(HashMap::new()), attrappe: OnceLock::new(), reihe: Default::default() }
+        Anmeldung { ordner, sperre: Mutex::new(()), fehler: Mutex::new(HashMap::new()), gemeldet: Default::default(), attrappe: OnceLock::new(), reihe: Default::default() }
     }
 
     fn nutzer_datei(&self) -> PathBuf {
@@ -205,6 +220,14 @@ impl Anmeldung {
     }
 
     pub fn fehlversuch(&self, schluessel: &[String], jetzt: f64) {
+        {
+            let mut g = self.gemeldet.lock().unwrap();
+            g.1 += 1;
+            if jetzt - g.0 >= 60.0 {
+                crate::log(&format!("Anmeldung abgewiesen: {} seit der letzten Meldung, zuletzt {}", g.1, schluessel[0]));
+                *g = (jetzt, 0);
+            }
+        }
         let mut f = self.fehler.lock().unwrap();
         for s in schluessel {
             let e = f.entry(s.clone()).or_insert((0, 0.0));
@@ -239,7 +262,7 @@ impl Anmeldung {
 
     /// Gibt den Nutzer zurück; Fehlermeldung bei falschen Angaben immer gleich.
     pub fn anmelden(&self, name: &str, pw: &str, ip: &str, jetzt: f64) -> Result<Value, Fehler> {
-        let schluessel = [format!("ip:{ip}"), format!("konto:{}", name.trim().to_lowercase())];
+        let schluessel = [format!("ip:{}", netz(ip)), format!("konto:{}", sha(&name.trim().to_lowercase()))];
         let _r = self.reihe[0].lock().unwrap();
         self.bremse(&schluessel, jetzt)?;
         let n = self.finde_nutzer(name);
@@ -262,7 +285,7 @@ impl Anmeldung {
     /// `angemeldet`: Nutzer der laufenden Sitzung, sein Konto wird verknüpft.
     pub fn github_anmelden(&self, holen: impl FnOnce() -> Result<Value, u16>, erlaubt: &[Value], angemeldet: Option<&str>,
         ip: &str, jetzt: f64) -> Result<Value, Fehler> {
-        let schluessel = [format!("ip:{ip}")];
+        let schluessel = [format!("ip:{}", netz(ip))];
         let _r = self.reihe[1].lock().unwrap();
         self.bremse(&schluessel, jetzt)?;
         let r = holen()
@@ -392,7 +415,9 @@ impl Anmeldung {
 
 fn abgelaufen(s: &Value, jetzt: f64) -> bool {
     let zuletzt = s.get("zuletzt").and_then(Value::as_f64).unwrap_or(0.0);
-    jetzt - zuletzt > if s.get("bleiben") == Some(&Value::Bool(true)) { BLEIBEN } else { LEERLAUF }
+    let erstellt = s.get("erstellt").and_then(Value::as_f64).unwrap_or(0.0);
+    let (leerlauf, laengstens) = if s.get("bleiben") == Some(&Value::Bool(true)) { (BLEIBEN, BLEIBEN) } else { (LEERLAUF, LAENGSTENS) };
+    jetzt - zuletzt > leerlauf || jetzt - erstellt > laengstens
 }
 
 /// sicher = nur über https senden (hinter dem Proxy); auf http://localhost ohne.
@@ -533,6 +558,18 @@ mod tests {
     }
 
     #[test]
+    fn offene_seite_haelt_die_sitzung_nicht_ewig() {
+        let a = Anmeldung::neu(ordner("laengstens"));
+        let n = a.registrieren("n", "", "langes-passwort").unwrap();
+        let t0 = 1e9;
+        let (t, _) = a.sitzung_neu(n["id"].as_str().unwrap(), "github", false, t0);
+        for i in 1..=14 {
+            assert!(a.sitzung_pruefen(Some(&t), t0 + i as f64 * 43000.0).is_some(), "{i}");
+        }
+        assert!(a.sitzung_pruefen(Some(&t), t0 + LAENGSTENS + 1.0).is_none());
+    }
+
+    #[test]
     fn bremse() {
         let a = Anmeldung::neu(ordner("bremse"));
         a.registrieren("n", "", "langes-passwort").unwrap();
@@ -543,6 +580,9 @@ mod tests {
         assert!(matches!(a.anmelden("n", "langes-passwort", "9.9.9.9", t0), Err(Fehler::Warten(_))));
         assert!(a.anmelden("n", "langes-passwort", "9.9.9.9", t0 + 2.0).is_ok(), "nach 1 s frei, Erfolg setzt zurück");
         assert_eq!(a.gesperrt_fuer(&["ip:9.9.9.9".into()], t0 + 2.0), 0.0);
+
+        assert_eq!(netz("2001:db8:1:2:3::4"), netz("2001:db8:1:2:ffff::9"));
+        assert!(netz("2001:db8:1:2::1") != netz("2001:db8:1:3::1") && netz("1.2.3.4") == "1.2.3.4");
 
         // gleichzeitig geht es auch nicht öfter
         for _ in 0..4 {

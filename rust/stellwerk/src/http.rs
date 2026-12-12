@@ -32,10 +32,11 @@ pub struct Stellwerk {
 }
 
 impl Stellwerk {
-    /// einstellungen.json: Some({}) wenn es sie nicht gibt, None wenn sie kaputt ist (wie `einst()`).
+    /// einstellungen.json: Some({}) wenn es sie nicht gibt, None wenn sie kaputt oder nicht lesbar ist (wie `einst()`).
     pub fn einst(&self) -> Option<serde_json::Map<String, Value>> {
         match std::fs::read_to_string(self.ordner.join("einstellungen.json")) {
-            Err(_) => Some(Default::default()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(Default::default()),
+            Err(_) => None, // gerade gesperrt: nicht so tun, als wäre keine Anmeldung verlangt
             Ok(t) => match serde_json::from_str(t.trim_start_matches('\u{feff}')) {
                 Ok(Value::Object(m)) => Some(m),
                 _ => None,
@@ -271,13 +272,10 @@ impl Anfrage<'_> {
         k.push(("X-Frame-Options".into(), "DENY".into()));
         k.push(("Referrer-Policy".into(), "same-origin".into()));
         k.push(("Cache-Control".into(), "no-store".into()));
-        if !self.lokal() {
-            // lokal bleibt alles wie bisher; CSP nur für Zugriffe übers Netz
-            k.push(("Content-Security-Policy".into(), format!(
-                "default-src 'self'; script-src 'self' 'nonce-{}'; style-src 'self' 'unsafe-inline'; \
-                 img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self'; frame-ancestors 'none'; \
-                 base-uri 'none'; form-action 'self'; object-src 'none'", self.nonce)));
-        }
+        k.push(("Content-Security-Policy".into(), format!(
+            "default-src 'self'; script-src 'self' 'nonce-{}'; style-src 'self' 'unsafe-inline'; \
+             img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self'; frame-ancestors 'none'; \
+             base-uri 'none'; form-action 'self'; object-src 'none'", self.nonce)));
         if self.https() {
             k.push(("Strict-Transport-Security".into(), "max-age=31536000".into()));
         }
@@ -387,7 +385,9 @@ impl Anfrage<'_> {
     fn angekommen(mut self, n: &Value, quelle: &str, bleiben: bool, zurueck: &str) {
         self.l.anm.abmelden(self.keks(anm::COOKIE).as_deref()); // alte Sitzung weg, neue ID (keine Fixierung)
         let (t, _) = self.l.anm.sitzung_neu(n["id"].as_str().unwrap_or(""), quelle, bleiben, anm::jetzt());
-        crate::log(&format!("Anmeldung {}", n["name"].as_str().unwrap_or("")));
+        let text = format!("Anmeldung {} ({quelle}) von {}", n["name"].as_str().unwrap_or(""), self.echte_ip());
+        crate::log(&text);
+        self.l.projekte.ereignis("stellwerk", &text, "info"); // im Verlauf fällt eine fremde Anmeldung auf
         self.kekse.push(anm::cookie(&t, bleiben, self.https()));
         self.umleiten(zurueck, 303)
     }
@@ -418,7 +418,7 @@ impl Anfrage<'_> {
             let start = rueckruf.replace(GITHUB_RUECKRUF, GITHUB_START);
             return self.umleiten(&format!("{start}?zurueck={}", url_kodieren(&ziel)), 302);
         }
-        let (state, verifier) = self.l.vorgaenge.neu(&ziel, anm::jetzt());
+        let (state, verifier) = self.l.vorgaenge.neu(&ziel, &self.echte_ip(), anm::jetzt());
         // Lax: der Rückweg kommt von github.com, Strict ginge dabei verloren
         self.kekse.push(format!("{}={state}; HttpOnly;{} SameSite=Lax; Path=/; Max-Age={}", oauth::COOKIE,
             if self.https() { " Secure;" } else { "" }, oauth::GUELTIG));

@@ -338,6 +338,16 @@ Invoke-RestMethod http://localhost:{port}/api/karte -Method Post -Headers @{{'X-
     )
 }
 
+/// Ruft `programm` mit dem Inhalt von `datei` als genau einem Argument auf; für `konsole()`, deshalb steht `"` als `\"`.
+/// PowerShell 5 maskiert Anführungszeichen in Argumenten nicht: aus `" --option "` in einem Kartentext würde eine eigene
+/// Option. Also selbst maskieren und nach `--%` einsetzen, dort rührt PowerShell nichts mehr an.
+fn mit_auftrag(programm: &str, datei: &Path) -> String {
+    format!(
+        r#"$env:STELLWERK_AUFTRAG = (Get-Content -Raw -Encoding UTF8 -LiteralPath {}) -replace '(\\*)\x22', ('$1$1\' + [char]34); {programm} --% \"%STELLWERK_AUFTRAG%\""#,
+        ps_text(&datei.to_string_lossy())
+    )
+}
+
 /// `/api/claude`: öffnet ein PowerShell-Fenster im Repo des Projekts und startet Claude Code mit der Karte als Auftrag.
 /// Der Auftrag geht über eine Datei, nicht über die Befehlszeile: so kann kein Kartentext den Befehl verändern.
 pub fn claude(l: &Stellwerk, id: &str) -> Result<Value, String> {
@@ -350,8 +360,7 @@ pub fn claude(l: &Stellwerk, id: &str) -> Result<Value, String> {
     std::fs::create_dir_all(&auftraege)
         .and_then(|()| std::fs::write(&datei, auftrag(k, crate::PORT.load(Ordering::Relaxed), &l.ordner.join("api-schluessel.txt"))))
         .map_err(|_| "Die Auftragsdatei ließ sich nicht schreiben.")?;
-    let befehl = format!("claude (Get-Content -Raw -Encoding UTF8 -LiteralPath {})", ps_text(&datei.to_string_lossy()));
-    konsole(&befehl, &ordner.to_string_lossy())?;
+    konsole(&mit_auftrag("claude", &datei), &ordner.to_string_lossy())?;
     if k["spalte"].as_u64().is_some_and(|s| s < 2) {
         crate::planung::karte(&l.ordner, &json!({"id": id, "spalte": 2}))?;
     }
@@ -375,6 +384,20 @@ mod tests {
         (p.programme, p.git, p.startup) = (basis.join("pf"), basis.join("git"), basis.join("startup"));
         std::fs::write(basis.join(r"local\app\install.ps1"), "").unwrap();
         (basis, l)
+    }
+
+    #[test]
+    fn auftrag_bleibt_ein_argument() {
+        let o = std::env::temp_dir().join(format!("stellwerk-auftrag-{}", std::process::id()));
+        std::fs::create_dir_all(&o).unwrap();
+        let (text, echo) = ("Titel\" --gefaehrlich \"x\\\" y\n$(1) ende\n", o.join("echo.ps1"));
+        std::fs::write(o.join("a.md"), text).unwrap();
+        std::fs::write(&echo, "[Console]::Out.Write(\"$($args.Count)|\" + ($args -join '#'))").unwrap();
+        let programm = format!("powershell -NoProfile -ExecutionPolicy Bypass -File {}", ps_text(&echo.to_string_lossy()));
+        // wie in konsole(): der Befehl steht in Anführungszeichen
+        let aus = Command::new("powershell").raw_arg(format!("-NoProfile -Command \"{}\"", mit_auftrag(&programm, &o.join("a.md")))).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&aus.stdout).replace("\r\n", "\n").trim_end(), format!("1|{text}").trim_end());
+        let _ = std::fs::remove_dir_all(&o);
     }
 
     #[test]
