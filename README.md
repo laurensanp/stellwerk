@@ -9,7 +9,7 @@
 <a href="https://github.com/laurensanp/stellwerk/releases/latest"><img alt="Neuestes Release" src="https://img.shields.io/github/v/release/laurensanp/stellwerk?style=flat-square&label=Release&color=ff6a1f"></a>
 <a href="LICENSE"><img alt="Lizenz MIT" src="https://img.shields.io/github/license/laurensanp/stellwerk?style=flat-square&label=Lizenz&color=ff6a1f"></a>
 <a href="https://crates.io/crates/windows"><img alt="Windows-API windows-rs" src="https://img.shields.io/badge/Windows--API-windows--rs-0078D4?style=flat-square&logo=rust&logoColor=white"></a>
-<a href="https://crates.io/crates/tiny_http"><img alt="Server tiny_http" src="https://img.shields.io/badge/Server-tiny_http-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
+<a href="https://crates.io/crates/tiny_http"><img alt="Server tiny_http" src="https://img.shields.io/badge/Server-tiny__http-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
 <a href="https://crates.io/crates/serde"><img alt="JSON serde" src="https://img.shields.io/badge/JSON-serde-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
 <a href="https://crates.io/crates/scrypt"><img alt="Passwörter scrypt" src="https://img.shields.io/badge/Passwörter-scrypt-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
 <a href="#1-github-oauth-app-anlegen"><img alt="Anmeldung GitHub OAuth" src="https://img.shields.io/badge/Anmeldung-GitHub_OAuth-24292f?style=flat-square&logo=github&logoColor=white"></a>
