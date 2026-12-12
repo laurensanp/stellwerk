@@ -229,3 +229,7 @@ Eine der beiden Varianten reicht.
 Die Konfiguration des Tunnels muss die Domain auf `http://127.0.0.1:8090` zeigen lassen.
 
 Erst wenn die Pflichten oben erfüllt und geprüft sind: Proxy starten und `oeffentlich` einschalten.
+
+## Lizenz
+
+[MIT](LICENSE)
