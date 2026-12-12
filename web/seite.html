@@ -893,6 +893,10 @@
     .zurueck .ico { width: 24px; height: 24px; color: inherit; }
     .kopf .suche { flex: 0 1 150px; min-width: 0; height: 38px; border-radius: 10px; }
     .kopf .last, html.tafel-offen .kopf .suche { display: none; }
+    .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled) { position: relative; top: 0; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--flaeche-2); box-shadow: none; color: var(--text); font: 500 15px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
+    .kopf .anpassen:active:not(:disabled) { background: var(--flaeche-3); }
+    .kopf .anpassen::after { content: ""; position: absolute; inset: -5px -4px; }   /* 44 px zum Tippen */
+    html:not(.tafel-offen) .kopf .anpassen, .kopf:not(:has(~ .rahmen .tafel[data-teil="mehr"])) .anpassen { display: none !important; }
     html.tafel-offen .kopf:has(~ .rahmen .tafel[data-teil="projekte"]) .last { order: 9; flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; padding: 2px 0 8px; }
     .kopf .ablesung b { flex: none; font-size: 13px; }
     .kopf .ablesung small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -909,7 +913,7 @@
     .rahmen { position: relative; }
     .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; transform: none; opacity: 1; visibility: hidden; transition: none; }
     html.tafel-offen .tafel { visibility: visible; }
-    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
+    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste, .tafel[data-teil="mehr"] > section:not(:has(button:not(.in-leiste))) { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
     .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; }
     .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
     .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
@@ -1026,6 +1030,7 @@
   <h1>Stellwerk</h1>
   <strong class="ort" id="ort"></strong>
   <input type="search" class="suche" id="suche" placeholder="Suchen  /" aria-label="Aktuelle Ansicht durchsuchen" autocomplete="off">
+  <button type="button" class="anpassen" id="leiste-anpassen" aria-label="Leiste anpassen" hidden>Anpassen</button>
   <div class="last" aria-live="off">
     <span class="ablesung" id="l-p-cpu" title="CPU aller Projekte zusammen"><small>Projekte CPU</small><b>–</b></span>
     <span class="ablesung" id="l-p-ram" title="Arbeitsspeicher aller Projekte zusammen"><small>Projekte RAM</small><b>–</b></span>
@@ -1045,7 +1050,6 @@
   <symbol id="i-autostart" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-hochrunter" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></symbol>
-  <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15h16M9 15v5M15 15v5"/></symbol>
   <symbol id="i-geheim" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M15 8l3 3"/></symbol>
   <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-projekte" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
@@ -1080,7 +1084,6 @@
     <h2 id="t-stellwerk">Stellwerk</h2>
     <div class="tasten-leiste" role="group" aria-labelledby="t-stellwerk">
       <button data-ansicht="stellwerk" disabled><svg class="ico"><use href="#i-einst"/></svg><span class="name">Einstellungen</span></button>
-      <button id="leiste-anpassen" hidden><svg class="ico"><use href="#i-leiste"/></svg><span class="name">Leiste anpassen</span></button>
     </div>
   </section>
   <details class="profil" id="profil" hidden>
