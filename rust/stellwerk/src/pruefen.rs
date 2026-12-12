@@ -6,8 +6,8 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
-/// Obergrenze für jeden POST-Body (Planung mit vielen Karten passt weit darunter).
-pub const BODY_MAX: usize = 1 << 20;
+/// Obergrenze für jeden POST-Body (Planung mit vielen Karten passt weit darunter). Größere weist schon tiny_http ab.
+pub const BODY_MAX: usize = tiny_http::grenzen::BODY_MAX;
 
 /// Pfad nur, wenn er relativ ist, kein `..` enthält und so innerhalb von `basis` bleibt.
 pub fn im_ordner(basis: &Path, rel: &str) -> Option<PathBuf> {

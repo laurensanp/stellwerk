@@ -400,8 +400,12 @@ impl Anfrage<'_> {
         } else {
             self.l.umgebung("STELLWERK_OEFFENTLICHE_URL").filter(|u| u.starts_with("https://"))?
         };
-        Some((self.l.umgebung("STELLWERK_GITHUB_CLIENT_ID")?, self.l.umgebung("STELLWERK_GITHUB_CLIENT_SECRET")?,
-            format!("{}{GITHUB_RUECKRUF}", basis.trim_end_matches('/'))))
+        // eine OAuth-App kennt nur eine Rückruf-Adresse, deshalb fürs Netz wahlweise eine zweite App
+        let (id, secret) = match self.l.umgebung("STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH").filter(|_| !self.lokal()) {
+            Some(id) => (id, self.l.umgebung("STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH")?),
+            None => (self.l.umgebung("STELLWERK_GITHUB_CLIENT_ID")?, self.l.umgebung("STELLWERK_GITHUB_CLIENT_SECRET")?),
+        };
+        Some((id, secret, format!("{}{GITHUB_RUECKRUF}", basis.trim_end_matches('/'))))
     }
 
     fn github_start(mut self, q: &[(String, String)]) {
@@ -625,20 +629,8 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
     .map(Some)
 }
 
-pub fn bearbeiten(l: &Arc<Stellwerk>, mut rq: Request) {
-    // Kein chunked: was vom Body ungelesen bleibt, liest tiny_http als nächste Anfrage, und ohne Proxy-Kopf gälte die
-    // als lokal. Darum ganz auslesen; geht das nicht, darf auf dieser Verbindung nichts mehr kommen.
-    if kopf_von(&rq, "Transfer-Encoding").is_some() {
-        return match std::io::copy(rq.as_reader(), &mut std::io::sink()) {
-            Ok(_) => drop(rq.respond(Response::empty(411))),
-            Err(_) => std::mem::forget(rq),
-        };
-    }
-    if rq.body_length().unwrap_or(0) > crate::pruefen::BODY_MAX {
-        // tiny_http belegt beim Wegräumen so viel Speicher, wie Content-Length ankündigt, und reißt damit den ganzen Prozess mit.
-        // shortcut: je Versuch bleiben eine Verbindung und ein Thread hängen, der Proxy davor muss solche Anfragen abweisen
-        return std::mem::forget(rq.upgrade("close", Response::empty(413)));
-    }
+/// chunked, zu große und uneindeutige Bodys kommen hier nicht an, die weist tiny_http/src/grenzen.rs ab
+pub fn bearbeiten(l: &Arc<Stellwerk>, rq: Request) {
     let ip = rq.remote_addr().map(|a| match a.ip() {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(v6.to_string(), |v4| v4.to_string()),
         v4 => v4.to_string(),
@@ -785,6 +777,15 @@ pub mod tests {
         assert!(seite.contains("<meta name=\"nutzer\" content=\"L &lt;b&gt;&quot;x&quot;\" data-quelle=\"github\" \
             data-avatar=\"https://avatars.githubusercontent.com/u/7?v=4\">"));
         assert!(seite.contains("img-src 'self' data: https://avatars.githubusercontent.com;"));
+
+        // zweite App fürs Netz: öffentlich ihre Kennung, am PC weiter die erste; ohne ihr Secret gar nichts
+        let zweite = format!("{env}STELLWERK_OEFFENTLICHE_URL=https://ls.example.de/\nSTELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH=netz\n");
+        std::fs::write(l.ordner.join(".env"), &zweite).unwrap();
+        assert!(holen("/auth/github", "").starts_with("HTTP/1.1 404"));
+        std::fs::write(l.ordner.join(".env"), format!("{zweite}STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH=geh&eim\n")).unwrap();
+        assert!(holen("/auth/github", "").contains("client_id=netz&redirect_uri=https%3A%2F%2Fls.example.de%2F"));
+        let r = senden(port, &format!("GET /auth/github HTTP/1.1\r\nHost: localhost:{port}\r\n\r\n"));
+        assert!(r.contains("client_id=kennung&redirect_uri=http%3A%2F%2Flocalhost%3A"), "{r}");
 
         // fremdes Konto, Abbruch, falscher Code; kein Ziel außerhalb
         let s = start("//boese.de");

@@ -144,7 +144,7 @@ Für den Knopf „Mit GitHub anmelden“ braucht es eine OAuth-App, siehe unten.
 
 ## Entwicklung
 
-Rust (`cargo`), Crate `rust/stellwerk`. `seite.html` und `anmelden.html` steckt der Bau in die exe.
+Rust (`cargo`), Crate `rust/stellwerk`. `rust/tiny_http` ist eine Kopie von tiny_http 0.12.0 mit Grenzen für Größe, Zeit und Verbindungen (`src/grenzen.rs`). `seite.html` und `anmelden.html` steckt der Bau in die exe.
 
 ```powershell
 cargo test --workspace --manifest-path rust\Cargo.toml
@@ -167,9 +167,9 @@ Abgeschaltete Autostart-Einträge liegen in `autostart-aus\` im Installordner. B
 > **Warnung:** Ein öffentliches Stellwerk ist volle Fernsteuerung dieses PCs: Prozesse starten und stoppen,
 > Claude starten, Einstellungen ändern. Eine Lücke in der Anmeldung reicht dafür.
 
-`oeffentlich` ist ab Werk aus, und so soll es bleiben, bis der Proxy davor alle Pflichten unten erfüllt. Mit echtem Proxy oder Tunnel
-ist das Ganze noch nicht getestet. Das Stellwerk selbst lauscht immer nur auf `127.0.0.1`, von außen geht es nur über einen
-Reverse-Proxy mit TLS.
+`oeffentlich` ist ab Werk aus. Das Stellwerk selbst lauscht immer nur auf `127.0.0.1`, von außen geht es nur über einen
+Reverse-Proxy mit TLS. Am einfachsten ist Tailscale Funnel, siehe unten. Dazu immer `"lokal_anmelden": true` setzen:
+Dann verlangt das Stellwerk auch dann eine Anmeldung, wenn ein falsch eingestellter Proxy Anfragen wie lokale aussehen lässt.
 
 Einstellungen in `einstellungen.json`:
 
@@ -180,24 +180,73 @@ Einstellungen in `einstellungen.json`:
 | `proxy` | IPs der vertrauten Proxys, sonst gilt `STELLWERK_PROXY_VERTRAUT` |
 | `github_erlaubt` | Zahlen-IDs der GitHub-Konten, die hineindürfen; leer heißt keins |
 
+Das Stellwerk begrenzt selbst: Body bis 1 MiB, Kopfzeilen bis 64 KiB, 30 s je Anfrage, 256 Verbindungen, davon 64 Anfragen über den Proxy.
+Chunked Bodys und ein ungültiges oder doppeltes `Content-Length` weist es ab.
+
 Pflichten des Proxys:
 
-1. Anfragen mit großem Body (über 1 MiB) nach der angekündigten Länge abweisen, bevor sie das Stellwerk erreichen. Sonst bleibt je Anfrage eine Verbindung hängen.
-2. Ungültiges oder widersprüchliches `Content-Length` abweisen. Kein Proxy, der rohe TCP-Verbindungen durchreicht.
-3. Zeitgrenzen für Kopf und Body setzen, gleichzeitige Verbindungen begrenzen.
-4. `X-Forwarded-For` und `X-Forwarded-Proto` immer selbst setzen und fremde Werte ersetzen. Ohne sie kann eine Anfrage als lokal gelten.
-5. Keine chunked Bodys weiterreichen (das Stellwerk antwortet mit 411).
+1. `X-Forwarded-For` und `X-Forwarded-Proto` immer selbst setzen und fremde Werte ersetzen. Ohne sie kann eine Anfrage als lokal gelten.
+2. Anfragen als HTTP verstehen und neu schreiben. Kein Proxy, der rohe TCP-Verbindungen durchreicht.
 
-Die [Caddyfile](Caddyfile) ist nur der Anfang: Grenzen für Größe, Zeit und Verbindungen (1 und 3) fehlen darin noch.
+`tailscale serve` erfüllt beides (geprüft mit 1.106.5), Funnel nutzt denselben Proxy. Caddy und cloudflared sind hier nicht getestet.
+
+### Zugriff über Tailscale Funnel
+
+Im Browser von überall, ohne App auf dem Handy und ohne eigene Domain. Die Adresse `https://<pc>.<tailnet>.ts.net` ist für
+jeden im Internet erreichbar und steht in öffentlichen Zertifikatslisten. Davor steht nur die Anmeldung.
+
+1. Am PC unter `http://localhost:8090/anmelden` das erste Konto anlegen. Bei GitHub Zwei-Faktor einschalten.
+2. Eine eigene OAuth-App für die öffentliche Adresse anlegen (Abschnitt 1 unten), die für `localhost` bleibt, wie sie ist.
+3. In die `.env` im Installordner:
+
+   ```
+   STELLWERK_OEFFENTLICHE_URL=https://<pc>.<tailnet>.ts.net
+   STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH=<Client-ID>
+   STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH=<Client-Secret>
+   ```
+
+4. In `einstellungen.json` ergänzen. `proxy` bleibt weg, dann zählt nur dieser PC als Proxy:
+
+   ```json
+   "oeffentlich": true, "lokal_anmelden": true, "hosts": ["<pc>.<tailnet>.ts.net"], "github_erlaubt": [<eigene GitHub-ID>]
+   ```
+
+5. Zuerst nur im eigenen Tailnet ausprobieren, dann wieder ausschalten:
+
+   ```powershell
+   tailscale serve --bg 8090
+   ```
+
+   ```powershell
+   tailscale serve reset
+   ```
+
+6. Einschalten. Beim ersten Mal nennt der Befehl einen Link, der Funnel im Tailnet freigibt. Er bleibt auch nach einem Neustart des PCs an:
+
+   ```powershell
+   tailscale funnel --bg 8090
+   ```
+
+**Sofort ausschalten** (löscht alle Funnel- und Serve-Regeln dieses PCs):
+
+```powershell
+tailscale funnel reset
+```
+
+Danach zeigt `tailscale funnel status` „No serve config“. Auf Dauer zusätzlich `"oeffentlich": false` setzen. Nie `--tcp` oder
+`--tls-terminated-tcp` benutzen: Dann fehlen die Kopfzeilen, und Anfragen aus dem Internet können als lokal gelten.
 
 ### 1. GitHub-OAuth-App anlegen
+
+Eine OAuth-App kennt nur eine Callback-URL. Wer sich am PC und übers Netz mit GitHub anmelden will, braucht zwei Apps:
+eine für `localhost` in `STELLWERK_GITHUB_CLIENT_ID` und eine für die öffentliche Adresse in `STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH`.
 
 Auf GitHub unter Settings → Developer settings → OAuth Apps eine neue App anlegen:
 
 - Homepage URL: `https://<domain>`
 - Authorization callback URL: `https://<domain>/auth/github/zurueck`
 
-Die App fordert die Scopes `read:user` und `user:email` an. Client-ID und ein Client-Secret notieren.
+Die App fordert den Scope `user:email` an. Client-ID und ein Client-Secret notieren.
 
 ### 2. Umgebungsvariablen
 
@@ -210,8 +259,10 @@ Die Vorlage liegt in [.env.example](.env.example). Die echte `.env` liegt im Ins
 | `STELLWERK_OEFFENTLICHE_URL` | öffentliche Adresse, z. B. `https://<domain>` |
 | `STELLWERK_GITHUB_CLIENT_ID` | Client-ID der OAuth-App |
 | `STELLWERK_GITHUB_CLIENT_SECRET` | Client-Secret der OAuth-App |
+| `STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH` | Client-ID der zweiten App für die öffentliche Adresse; leer: die erste gilt überall |
+| `STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH` | Client-Secret der zweiten App |
 
-### 3. Proxy: Caddy oder cloudflared
+### 3. Statt Funnel: Caddy oder cloudflared
 
 Eine der beiden Varianten reicht.
 
