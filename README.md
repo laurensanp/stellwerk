@@ -53,6 +53,7 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 | 📊 **Last** | CPU und RAM; oben die Summe aller Projekte und die Last des ganzen PCs |
 | ⏯️ **Steuern** | Start, Stop, Neustart |
 | 🪟 **Autostart** | an und aus |
+| 🔑 **Geheimnisse** | API-Schlüssel, Tokens und Passwörter in Projekten und Umgebungsvariablen finden, ersetzen, löschen; zeigt nur die ersten sechs Zeichen, nur direkt am PC |
 | 📜 **Log** | letzte Zeilen der neuesten `*.log` im Installordner |
 | ⚙️ **Einstellungen** | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml im Browser bearbeiten, JSON wird vor dem Speichern geprüft |
 | 📁 **Ordner** | Installordner und Repo unter `~\git\<Name>` öffnen |

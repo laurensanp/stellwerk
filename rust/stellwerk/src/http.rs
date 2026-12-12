@@ -496,6 +496,10 @@ impl Anfrage<'_> {
             }),
             "/api/terminal" => wert(q, "ab").unwrap_or("0").parse().map_err(|_| "ab muss eine Zahl sein.".into())
                 .and_then(|ab| crate::terminal::stand(l, wert(q, "id").unwrap_or(""), ab)),
+            "/api/geheimnisse" if self.lokal() => match l.projekte.liste(&einst) {
+                Ok(p) => Ok(crate::geheim::finden(l, &p)),
+                Err(_) => Err("Projekte nicht lesbar.".into()),
+            },
             "/api/log" | "/api/datei" | "/api/ports" | "/api/verlauf" | "/api/updates" | "/api/issues" | "/api/autostart" => {
                 let Ok(projekte) = l.projekte.liste(&einst) else {
                     return self.json(400, json!({"fehler": "Projekte nicht lesbar."}));
@@ -570,7 +574,7 @@ impl Anfrage<'_> {
         let d = if b.is_empty() { Ok(json!({})) } else { serde_json::from_slice(&b) };
         let Some(d) = d.ok().filter(Value::is_object) else { return self.json(400, json!({"fehler": "Kein gültiges JSON."})) };
         // Eine geklaute Sitzung allein soll hier nicht reichen. Die Anmeldeseite fragt immer nach Passwort oder GitHub.
-        let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu"].contains(&pfad)
+        let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu", "/api/geheimnis"].contains(&pfad)
             || pfad == "/api/aktion" && d["was"] == "update";
         if heikel && self.sitzung.as_ref().is_some_and(|s| anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) > FRISCH) {
             return self.json(403, json!({"fehler": "Dafür bitte neu anmelden (Seite /anmelden), danach geht es 10 Minuten lang.",
@@ -585,7 +589,7 @@ impl Anfrage<'_> {
 }
 
 /// Die POST-Endpunkte unter /api/; None: gibt es nicht
-fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<Option<Value>, String> {
+pub fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<Option<Value>, String> {
     let s = |k: &str| d[k].as_str().ok_or_else(|| format!("{k} fehlt."));
     let planung_ereignis = |k: &Value, text: &str| l.projekte.ereignis(k["projekt"].as_str().unwrap_or("Planung"), text, "info");
     let ok = |()| json!({"ok": true});
@@ -623,6 +627,11 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
             l.projekte.ereignis(id.split_once(':').map_or("", |x| x.1), if an { "Autostart an" } else { "Autostart aus" }, "info");
             Ok(json!({"ok": true, "an": an}))
         }
+        // übers Netz gibt es die Seite „Geheimnisse“ nicht, auch nicht angemeldet
+        "/api/geheimnis" if lokal => match &d["wert"] {
+            Value::Null => crate::geheim::aendern(l, s("id")?, None).map(ok),
+            _ => crate::geheim::aendern(l, s("id")?, Some(s("wert")?)).map(ok),
+        },
         "/api/projekt-neu" => aktionen::projekt_neu(l, d, lokal),
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
         "/api/ordner-waehlen" => aktionen::ordner_waehlen().map(|o| json!({"ordner": o})),

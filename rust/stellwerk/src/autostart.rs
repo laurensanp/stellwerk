@@ -19,7 +19,7 @@ const RUN32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run"
 const GENEHMIGT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
 
 /// Werte eines Schlüssels als (Name, Typ, Rohdaten); leer, wenn es ihn nicht gibt
-fn reg_werte(wurzel: HKEY, pfad: &str) -> Vec<(String, u32, Vec<u8>)> {
+pub fn reg_werte(wurzel: HKEY, pfad: &str) -> Vec<(String, u32, Vec<u8>)> {
     let mut aus = vec![];
     let mut k = HKEY::default();
     if unsafe { RegOpenKeyExW(wurzel, &HSTRING::from(pfad), None, KEY_READ, &mut k) } != ERROR_SUCCESS {
@@ -43,7 +43,7 @@ fn reg_werte(wurzel: HKEY, pfad: &str) -> Vec<(String, u32, Vec<u8>)> {
     aus
 }
 
-fn reg_text(typ: u32, d: &[u8]) -> String {
+pub fn reg_text(typ: u32, d: &[u8]) -> String {
     if typ != REG_SZ.0 && typ != REG_EXPAND_SZ.0 {
         return String::new();
     }

@@ -52,6 +52,10 @@
   .tabelle .klein { display: block; margin-top: 2px; font-size: 13px; }
   /* Meldeleuchte mit Beschriftung statt Pille: dieselbe Sprache wie die Lampen auf den Feldern */
   .marke { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+  #a-geheim code { font: 13px Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+  #a-geheim .befehl { max-width: 30ch; } #geheim-neu .pn-kopf p { overflow-wrap: anywhere; }
+  #a-geheim td:last-child { white-space: nowrap; }
+  #a-geheim td:last-child button + button { margin-left: 8px; }
   .marke::before { content: ""; flex: none; border-radius: 50%; }
   .tabelle .stand-zelle { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
   .tabelle button { padding: 6px 10px; font-size: 13px; }
@@ -378,7 +382,7 @@
   .ls-text { min-height: 200px; flex: none; }
 
   /* Fenster „Projekt hinzufügen“: Schild oben wie der Seitenkopf, darunter Pultfläche wie die Formulare */
-  #projekt-neu { width: min(560px, calc(100% - 32px)); padding: 0; }
+  #projekt-neu, #geheim-neu { width: min(560px, calc(100% - 32px)); padding: 0; }
   .pn-kopf h2 { margin: 0; }
   .pn-kopf p { margin: 4px 0 0; font-size: 14px; }
   .pn-inhalt { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 6px; }
@@ -389,9 +393,9 @@
   .pn-zeile input { flex: 1; min-width: 0; }
   .pn-klein { margin: 0; font-size: 13px; }
   .pn-klein code, .pn-haken code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
-  #projekt-neu input:not([type]) { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
+  #projekt-neu input:not([type]), #geheim-neu input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   #projekt-neu .pn-zeile input { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; }
-  #projekt-neu input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+  #projekt-neu input:focus-visible, #geheim-neu input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   #projekt-neu input[aria-invalid="true"] { border-color: var(--rot); }
   .pn-haken { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 12px 14px; border-radius: 5px; }
   .pn-haken legend { float: left; margin-bottom: 2px; padding: 0; }
@@ -558,7 +562,7 @@
   * { scrollbar-color: var(--rand-stark) transparent; }
   :focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: 2px; }
   a, .ts-daten a { color: var(--akzent-text); }
-  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), .schnell input, .baum-neu select, .suche {
+  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), #geheim-neu input, .schnell input, .baum-neu select, .suche {
     background: var(--grund); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 6px; box-shadow: none; accent-color: var(--akzent); caret-color: var(--akzent); }
   ::placeholder, .suche::placeholder, .terminal-eingabe input::placeholder { color: var(--text-3); }
 
@@ -674,8 +678,8 @@
   .chronik .an .art { background: var(--gruen); } .chronik .aus .art { background: var(--rand-stark); } .chronik .fehler .art { background: var(--rot); }
   .chronik time, .chronik .tag small, .chronik .dauer { color: var(--text-3); }
   .chronik .anzahl { background: var(--flaeche-2); color: var(--text-2); }
-  #projekt-neu { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
-  #projekt-neu::backdrop { background: rgba(0,0,0,.6); }
+  #projekt-neu, #geheim-neu { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+  #projekt-neu::backdrop, #geheim-neu::backdrop { background: rgba(0,0,0,.6); }
   .pn-kopf { background: none; color: var(--text); padding: 22px 24px 4px; }
   .pn-kopf h2 { font: 600 20px/1.2 var(--schrift); }
   .pn-kopf p, .pn-klein { color: var(--text-2); }
@@ -1022,6 +1026,7 @@
   <symbol id="i-autostart" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-hochrunter" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></symbol>
+  <symbol id="i-geheim" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M15 8l3 3"/></symbol>
   <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-projekte" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -1034,6 +1039,7 @@
       <button data-ansicht="planung"><svg class="ico"><use href="#i-planung"/></svg><span class="name">Planung</span><b class="wert" id="n-planung"></b></button>
       <button data-ansicht="autostart"><svg class="ico"><use href="#i-autostart"/></svg><span class="name">Autostart</span><b class="wert" id="n-autostart"></b></button>
       <button data-ansicht="ports"><svg class="ico"><use href="#i-ports"/></svg><span class="name">Ports</span><b class="wert" id="n-ports"></b></button>
+      <button data-ansicht="geheim" hidden><svg class="ico"><use href="#i-geheim"/></svg><span class="name">Geheimnisse</span></button>
       <button data-ansicht="verlauf"><svg class="ico"><use href="#i-verlauf"/></svg><span class="name">Verlauf und Logs</span></button>
       <button data-ansicht="updates"><svg class="ico"><use href="#i-updates"/></svg><span class="name">Updates</span><b class="wert" id="n-updates"></b></button>
     </div>
@@ -1109,6 +1115,15 @@
   <p class="hinweis">Jeder Port, auf dem ein Programm auf Verbindungen wartet. „Im Netz“ heißt: Auch andere Geräte im WLAN erreichen es, nicht nur dieser PC.</p>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Port</th><th>Erreichbar</th><th>Programm</th><th>Projekt</th></tr></thead><tbody></tbody>
+  </table></div>
+</section>
+
+<section class="ansicht" id="a-geheim" hidden aria-labelledby="h-geheim">
+  <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><button type="button" class="neu-suchen">Neu suchen</button></header>
+  <p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Diese Seite gibt es nur hier am PC, nicht über das Internet.</p>
+  <p class="hinweis stand" role="status"></p>
+  <div class="tabelle-rahmen"><table class="tabelle">
+    <thead><tr><th>Name</th><th>Projekt</th><th>Wert</th><th>Hinweis</th><th>Ändern</th></tr></thead><tbody></tbody>
   </table></div>
 </section>
 
@@ -1231,6 +1246,20 @@
   </form>
 </section>
 
+<dialog id="geheim-neu" aria-labelledby="gn-titel">
+  <form method="dialog" class="pn-form" novalidate>
+    <header class="pn-kopf"><h2 id="gn-titel"></h2><p></p></header>
+    <div class="pn-inhalt">
+      <label class="pn-feld">
+        <span class="pn-name">Neuer Wert</span>
+        <input name="wert" type="password" required maxlength="4096" autocomplete="new-password" spellcheck="false" aria-describedby="gn-fehler">
+      </label>
+      <p class="pn-klein">Der alte Wert wird überschrieben und lässt sich hier nicht zurückholen. Sperr ihn zusätzlich beim Anbieter, sonst gilt er dort weiter.</p>
+      <p class="ls-fehler" id="gn-fehler" role="alert"></p>
+    </div>
+    <footer class="pn-fuss"><button type="button" data-gn="zu">Abbrechen</button><button type="submit" class="pn-los">Ersetzen</button></footer>
+  </form>
+</dialog>
 <dialog id="projekt-neu" aria-labelledby="pn-titel">
   <form method="dialog" class="pn-form" novalidate>
     <header class="pn-kopf">
@@ -1818,6 +1847,7 @@ function zeile(tbody, zellen, klasse) {
 async function ansichtLaden(neu) {
   try {
     if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
+    else if (ansicht === 'geheim') await geheimLaden();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
@@ -2028,6 +2058,74 @@ function autostartZeigen(liste) {
   }
   document.getElementById('n-autostart').textContent = liste.filter(e => e.an).length || '';
 }
+
+// Geheimnisse: nur direkt am PC, übers Netz kennt der Server die Seite nicht. Ganze Werte schickt er nie.
+const geheimA = document.getElementById('a-geheim'), gnDialog = document.getElementById('geheim-neu'), gnForm = $(gnDialog, 'form');
+document.querySelector('[data-ansicht="geheim"]').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
+let windowsZeigen = false, gnEintrag = null;
+const geheimStand = t => { $(geheimA, '.stand').textContent = t; };
+async function geheimLaden(meldung) {
+  const knopf = $(geheimA, '.neu-suchen');
+  knopf.disabled = true; geheimStand('Suche läuft …');
+  try {
+    const r = await fetch('/api/geheimnisse'), d = await r.json();
+    if (!r.ok) throw new Error(d.fehler || r.status);
+    geheimZeigen(d);
+    const n = d.eintraege.length, offen = d.eintraege.filter(e => e.git).length;
+    geheimStand((meldung ? meldung + ' ' : '') + (n ? n + (n === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' davon nicht vor Git geschützt.' : '.') : 'Nichts gefunden.'));
+  } catch (e) { geheimStand('Suche ging nicht: ' + e.message); }
+  finally { knopf.disabled = false; }
+}
+function geheimZeigen(d) {
+  const tb = $(geheimA, 'tbody');
+  tb.replaceChildren();
+  const rang = { drin: 0, offen: 1 };
+  d.eintraege.sort((a, b) => (rang[a.git] ?? 2) - (rang[b.git] ?? 2) || a.projekt.localeCompare(b.projekt) || a.ort.localeCompare(b.ort));
+  for (const e of d.eintraege) {
+    const ort = knoten('span', 'klein befehl', e.ort.replace(/^C:\\Users\\[^\\]+/i, '~')); ort.title = e.ort + (e.geaendert ? '\nGeändert ' + e.geaendert.replace('T', ' ') : '');
+    const hinweis = [];
+    if (e.git === 'drin') { const m = knoten('span', 'marke netz', 'In Git'); m.title = 'Wird mit hochgeladen und bleibt auch in alten Ständen lesbar. Beim Anbieter sperren und ersetzen.'; hinweis.push(m); }
+    if (e.git === 'offen') { const m = knoten('span', 'marke netz', 'Nicht in .gitignore'); m.title = 'Der nächste Commit könnte die Datei mitnehmen.'; hinweis.push(m); }
+    if (e.mehrfach > 1) hinweis.push(knoten('span', 'klein', 'An ' + e.mehrfach + ' Stellen'));
+    const aendern = [];
+    if (e.aenderbar) {
+      const neu = knoten('button', '', 'Ersetzen'), weg = knoten('button', '', 'Löschen');
+      neu.setAttribute('aria-label', e.name + ' ersetzen'); weg.setAttribute('aria-label', e.name + ' löschen');
+      neu.addEventListener('click', () => {
+        gnEintrag = e; gnForm.reset(); $(gnDialog, '#gn-fehler').textContent = '';
+        $(gnDialog, 'h2').textContent = e.name + ' ersetzen'; $(gnDialog, '.pn-kopf p').textContent = e.ort;
+        gnDialog.showModal(); gnForm.elements.wert.focus();
+      });
+      weg.addEventListener('click', async () => {
+        const was = e.art === 'umgebung' ? 'Die Umgebungsvariable wird entfernt.' : 'Der Wert wird aus der Datei entfernt, der Name bleibt stehen.';
+        if (!confirm(`${e.name} löschen?\n${e.ort}\n\n${was} Das lässt sich nicht rückgängig machen. Programme, die ihn brauchen, gehen danach nicht mehr.`)) return;
+        weg.disabled = true;
+        try { await post('/api/geheimnis', { id: e.id }); await geheimLaden(e.name + ' gelöscht.'); }
+        catch (x) { weg.disabled = false; geheimStand(x.message); }
+      });
+      aendern.push(neu, weg);
+    }
+    zeile(tb, [[e.name, ort], e.projekt || '–', e.anfang ? knoten('code', '', e.anfang + '••••••') : knoten('span', 'leise', 'verdeckt'), hinweis.length ? hinweis : '–', aendern.length ? aendern : knoten('span', 'leise', 'nur Anzeige')]);
+  }
+  if (!d.windows.length) return;
+  const k = knoten('button', '', windowsZeigen ? 'Ausblenden' : 'Zeigen');
+  k.setAttribute('aria-expanded', String(windowsZeigen));
+  k.addEventListener('click', () => { windowsZeigen = !windowsZeigen; geheimZeigen(d); });
+  zeile(tb, [['Windows-Anmeldeinformationen (' + d.windows.length + ')', k]], 'trenner');
+  tb.lastChild.firstChild.colSpan = 5;
+  if (windowsZeigen) for (const n of d.windows) zeile(tb, [n, '–', knoten('span', 'leise', 'verdeckt'), '–', knoten('span', 'leise', 'nur Anzeige')]);
+}
+$(geheimA, '.neu-suchen').addEventListener('click', () => geheimLaden());
+$(gnDialog, '[data-gn="zu"]').addEventListener('click', () => gnDialog.close());
+gnDialog.addEventListener('close', () => gnForm.reset());   // der neue Wert bleibt nicht im Feld stehen
+gnForm.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const b = $(gnForm, '[type=submit]'), n = gnEintrag.name;
+  b.disabled = true;
+  try { await post('/api/geheimnis', { id: gnEintrag.id, wert: gnForm.elements.wert.value }); gnDialog.close(); await geheimLaden(n + ' ersetzt.'); }
+  catch (e) { $(gnDialog, '#gn-fehler').textContent = e.message; gnForm.elements.wert.focus(); }
+  finally { b.disabled = false; }
+});
 
 // Planung: eine Karte (Map) mit einem Baum pro Projekt, je vier Spalten. Alles geht bei jeder Änderung an das Stellwerk (planung.json).
 // shortcut: zwei offene Tabs überschreiben sich gegenseitig, der zuletzt gespeicherte gewinnt; erst bei Bedarf abgleichen
@@ -3299,8 +3397,8 @@ leisteKnopf.addEventListener('click', () => leisteSetzen(!leisteOffen()));
 
 // @reiter-js: schmal ersetzen fünf Reiter unten die Seitenleiste. Sie wird zur Seite „Projekte“ oder „Mehr“, jede Wahl darin öffnet das Detail
 const tafel = document.getElementById('tafel'), zurueck = document.getElementById('zurueck');
-const TITEL = { projekte: 'Projekte', mehr: 'Mehr', planung: 'Planung', verlauf: 'Verlauf', updates: 'Updates', autostart: 'Autostart', ports: 'Ports', stellwerk: 'Einstellungen' };
-const reiterVon = a => ['autostart', 'ports', 'stellwerk'].includes(a) ? 'mehr' : a;
+const TITEL = { projekte: 'Projekte', mehr: 'Mehr', planung: 'Planung', verlauf: 'Verlauf', updates: 'Updates', autostart: 'Autostart', ports: 'Ports', geheim: 'Geheimnisse', stellwerk: 'Einstellungen' };
+const reiterVon = a => ['autostart', 'ports', 'geheim', 'stellwerk'].includes(a) ? 'mehr' : a;
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');

@@ -8,6 +8,7 @@
 mod aktionen;
 mod anmeldung;
 mod autostart;
+mod geheim;
 mod github;
 mod http;
 mod oauth;
