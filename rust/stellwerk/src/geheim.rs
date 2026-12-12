@@ -1,4 +1,4 @@
-//! `/api/geheimnisse`, nur direkt am PC: findet Zugangsdaten in Projekten, Umgebungsvariablen und der Windows-Anmeldeinformationsverwaltung.
+//! `/api/geheimnisse`, übers Netz nur kurz nach der Anmeldung: findet Zugangsdaten in Projekten, Umgebungsvariablen und der Windows-Anmeldeinformationsverwaltung.
 //! Werte verlassen das Programm nie: Die Seite bekommt höchstens die ersten sechs Zeichen und eine id, mit der sie ersetzt oder leert.
 
 use crate::aktionen::lauf;
@@ -388,9 +388,6 @@ mod tests {
         assert!(e.len() == 2 && e.iter().all(|e| e["anfang"] == "sehr-g" && e["mehrfach"] == 2 && e["aenderbar"] == true), "{e:?}");
         let i = text(e.iter().find(|e| text(e, "ort").ends_with(".env")).unwrap(), "id").to_owned();
         assert!(aendern(&l, &i, Some("kurz")).is_err() && aendern(&l, "fremd", None).is_err());
-        let l = std::sync::Arc::new(l);
-        let netz = crate::http::ausfuehren(&l, "/api/geheimnis", &json!({"id": i, "wert": "von-aussen-1"}), false);
-        assert!(matches!(netz, Ok(None)), "übers Netz gibt es den Weg nicht");
         aendern(&l, &i, Some(" neuer-wert-5678 ")).unwrap();
         assert_eq!(std::fs::read_to_string(&env).unwrap(), "TOKEN=neuer-wert-5678\nPORT=1\n");
         assert!(aendern(&l, &i, None).is_err(), "die alte id gilt nicht mehr");

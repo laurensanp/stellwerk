@@ -483,6 +483,10 @@ impl Anfrage<'_> {
             }
             return self.senden(200, s.into_bytes(), "text/html; charset=utf-8");
         }
+        // übers Netz verrät schon die Liste, wo welche Zugangsdaten liegen
+        if pfad == "/api/geheimnisse" && !self.lokal() && !self.frisch() {
+            return self.nicht_frisch();
+        }
         let l = self.l;
         let einst = l.einst().unwrap_or_default();
         let r = match pfad {
@@ -496,7 +500,7 @@ impl Anfrage<'_> {
             }),
             "/api/terminal" => wert(q, "ab").unwrap_or("0").parse().map_err(|_| "ab muss eine Zahl sein.".into())
                 .and_then(|ab| crate::terminal::stand(l, wert(q, "id").unwrap_or(""), ab)),
-            "/api/geheimnisse" if self.lokal() => match l.projekte.liste(&einst) {
+            "/api/geheimnisse" => match l.projekte.liste(&einst) {
                 Ok(p) => Ok(crate::geheim::finden(l, &p)),
                 Err(_) => Err("Projekte nicht lesbar.".into()),
             },
@@ -541,6 +545,16 @@ impl Anfrage<'_> {
         }
     }
 
+    /// Anmeldung höchstens `FRISCH` alt; ohne Sitzung (am PC ohne Anmeldung oder mit Schlüssel) zählt das nicht
+    fn frisch(&self) -> bool {
+        self.sitzung.as_ref().is_none_or(|s| anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) <= FRISCH)
+    }
+
+    fn nicht_frisch(self) {
+        self.json(403, json!({"fehler": "Dafür bitte neu anmelden (Seite /anmelden), danach geht es 10 Minuten lang.",
+            "neu_anmelden": "/anmelden?zurueck=%2F"}))
+    }
+
     fn ohne_geheimnisse(&self, t: String) -> String {
         if self.lokal() { t } else { crate::pruefen::schwaerzen(&t) }
     }
@@ -576,9 +590,8 @@ impl Anfrage<'_> {
         // Eine geklaute Sitzung allein soll hier nicht reichen. Die Anmeldeseite fragt immer nach Passwort oder GitHub.
         let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu", "/api/geheimnis"].contains(&pfad)
             || pfad == "/api/aktion" && d["was"] == "update";
-        if heikel && self.sitzung.as_ref().is_some_and(|s| anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) > FRISCH) {
-            return self.json(403, json!({"fehler": "Dafür bitte neu anmelden (Seite /anmelden), danach geht es 10 Minuten lang.",
-                "neu_anmelden": "/anmelden?zurueck=%2F"}));
+        if heikel && !self.frisch() {
+            return self.nicht_frisch();
         }
         match ausfuehren(self.l, pfad, &d, self.lokal()) {
             Ok(Some(a)) => self.json(200, a),
@@ -589,7 +602,7 @@ impl Anfrage<'_> {
 }
 
 /// Die POST-Endpunkte unter /api/; None: gibt es nicht
-pub fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<Option<Value>, String> {
+fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<Option<Value>, String> {
     let s = |k: &str| d[k].as_str().ok_or_else(|| format!("{k} fehlt."));
     let planung_ereignis = |k: &Value, text: &str| l.projekte.ereignis(k["projekt"].as_str().unwrap_or("Planung"), text, "info");
     let ok = |()| json!({"ok": true});
@@ -627,8 +640,7 @@ pub fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Res
             l.projekte.ereignis(id.split_once(':').map_or("", |x| x.1), if an { "Autostart an" } else { "Autostart aus" }, "info");
             Ok(json!({"ok": true, "an": an}))
         }
-        // übers Netz gibt es die Seite „Geheimnisse“ nicht, auch nicht angemeldet
-        "/api/geheimnis" if lokal => match &d["wert"] {
+        "/api/geheimnis" => match &d["wert"] {
             Value::Null => crate::geheim::aendern(l, s("id")?, None).map(ok),
             _ => crate::geheim::aendern(l, s("id")?, Some(s("wert")?)).map(ok),
         },
@@ -888,13 +900,16 @@ pub mod tests {
         let n = l.anm.registrieren("n", "", "langes-passwort").unwrap();
         let id = n["id"].as_str().unwrap();
         let heikel = [("terminal", r#"{"p": "fehlt"}"#), ("aktion", r#"{"p": "fehlt", "was": "update"}"#),
-            ("datei", r#"{"p": "fehlt", "f": "x", "inhalt": "{}"}"#), ("projekt-neu", r#"{"ordner": "x"}"#)];
+            ("datei", r#"{"p": "fehlt", "f": "x", "inhalt": "{}"}"#), ("projekt-neu", r#"{"ordner": "x"}"#), ("geheimnis", r#"{"id": "x"}"#)];
         let (alt, s) = l.anm.sitzung_neu(id, "passwort", true, anm::jetzt() - FRISCH - 5.0);
         let csrf = s["csrf"].as_str().unwrap();
         for (p, body) in heikel {
             let r = frage("POST", &format!("/api/{p}"), &alt, csrf, body);
             assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden"), "{p}: {r}");
         }
+        let r = frage("GET", "/api/geheimnisse", &alt, "", "");
+        assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
+        assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
         assert!(frage("POST", "/api/karte", &alt, csrf, r#"{"titel": "t"}"#).starts_with("HTTP/1.1 200"));
         assert!(frage("POST", "/api/karte", &alt, "falsch", r#"{"titel": "t"}"#).contains("CSRF"));
         let (neu, s) = l.anm.sitzung_neu(id, "passwort", false, anm::jetzt());

@@ -460,6 +460,7 @@
   .hebel::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; transition: left .15s; }
   .schalter[aria-checked="true"] .hebel::after { left: 20px; }
   .schalter:disabled .hebel { opacity: .4; }
+  @media (prefers-reduced-motion: reduce) { html.app dialog[open] { animation: none !important; } }
   @media (prefers-reduced-motion: reduce) { .hebel, .hebel::after { transition: none; } }
 
   .meldung { margin: 0 16px 12px; font-size: 14px; min-height: 1.45em; }
@@ -494,6 +495,9 @@
   /* Update-Terminal: unten angedockt, gleiches Gehäuse wie der Monitor, der Installer läuft im Stellwerk */
   .terminal { position: fixed; left: 240px; right: 0; bottom: 0; z-index: 20; display: flex; flex-direction: column;
     height: min(46vh, 520px); padding: 10px 14px 12px; }
+  @keyframes gleit-rechts { to { transform: translateX(100%); } }
+  @keyframes gleit-links { to { transform: translateX(-30%); opacity: .4; } }
+  @keyframes fenster-auf { from { opacity: 0; transform: scale(.96); } }
   @keyframes hochfahren { from { transform: translateY(100%); } }
   .terminal .monitor-kopf { align-items: center; }
   .terminal .monitor-kopf .pfad { margin-right: auto; }
@@ -905,7 +909,8 @@
     .rahmen { position: relative; }
     .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; transform: none; opacity: 1; visibility: hidden; transition: none; }
     html.tafel-offen .tafel { visibility: visible; }
-    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] > nav, .tafel[data-teil="mehr"] :is([data-ansicht="planung"], [data-ansicht="verlauf"], [data-ansicht="updates"]) { display: none; }
+    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
+    .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; }
     .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
     .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
     .tafel .wert { font-size: 14px; }
@@ -983,6 +988,11 @@
     #a-ports td:nth-child(2) { grid-area: 1 / 3 / span 2; }
     #a-ports td:nth-child(3) { grid-area: 1 / 2; font-size: 15px; color: var(--text); }
     #a-ports td:nth-child(4) { grid-area: 2 / 2; }
+    #a-geheim .befehl { max-width: none; white-space: normal; }
+    #a-geheim tr:not(.trenner) td:is(:first-child, :last-child) { grid-column: 1 / -1; }
+    #a-geheim td:nth-child(2) { grid-area: 2 / 2; } #a-geheim td:nth-child(3) { grid-area: 2 / 1; }
+    #a-geheim td:nth-child(4) { grid-column: 1 / -1; }
+    #a-geheim td button { min-height: 44px; padding: 0 16px; }
     #a-updates td:nth-child(4) { grid-area: 1 / 2; }
     #a-updates td:nth-child(2), #a-updates td:nth-child(3) { grid-column: 1 / -1; }
     #a-updates td:nth-child(2)::before { content: "Installiert: "; color: var(--text-3); } #a-updates td:nth-child(3)::before { content: "GitHub: "; color: var(--text-3); }
@@ -995,6 +1005,15 @@
     /* In der iPhone-App schwebt deren Glasleiste über dem Inhalt; er läuft darunter durch und endet mit Abstand */
     html.app { --leiste: max(90px, env(safe-area-inset-bottom)); }
     html.app .reiter { display: none; }
+    html:is(.gleit-vor, .gleit-zurueck) .rahmen { view-transition-name: inhalt; background: var(--grund); }
+    ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+    ::view-transition-group(inhalt) { overflow: hidden; }
+    ::view-transition-old(inhalt), ::view-transition-new(inhalt) { animation: .35s cubic-bezier(.32, .72, 0, 1) both; mix-blend-mode: normal; }
+    .gleit-vor::view-transition-new(inhalt), .gleit-zurueck::view-transition-old(inhalt) { animation-name: gleit-rechts; z-index: 1; }
+    .gleit-vor::view-transition-old(inhalt), .gleit-zurueck::view-transition-new(inhalt) { animation-name: gleit-links; }
+    .gleit-vor::view-transition-old(inhalt), .gleit-zurueck::view-transition-old(inhalt) { animation-direction: normal; }
+    .gleit-vor::view-transition-new(inhalt), .gleit-zurueck::view-transition-new(inhalt) { animation-direction: reverse; animation-timing-function: cubic-bezier(1, 0, .68, .28); }
+    html.app dialog[open] { animation: fenster-auf .25s cubic-bezier(.32, .72, 0, 1); }
     html.app :is(.inhalt, .tafel) { padding-bottom: var(--leiste); }
     html.app #a-planung :is(.dran, .tasten-hilfe) { bottom: 0; padding-bottom: var(--leiste); background: color-mix(in srgb, var(--flaeche) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
   }
@@ -1026,6 +1045,7 @@
   <symbol id="i-autostart" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-hochrunter" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></symbol>
+  <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15h16M9 15v5M15 15v5"/></symbol>
   <symbol id="i-geheim" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M15 8l3 3"/></symbol>
   <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-projekte" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
@@ -1060,6 +1080,7 @@
     <h2 id="t-stellwerk">Stellwerk</h2>
     <div class="tasten-leiste" role="group" aria-labelledby="t-stellwerk">
       <button data-ansicht="stellwerk" disabled><svg class="ico"><use href="#i-einst"/></svg><span class="name">Einstellungen</span></button>
+      <button id="leiste-anpassen" hidden><svg class="ico"><use href="#i-leiste"/></svg><span class="name">Leiste anpassen</span></button>
     </div>
   </section>
   <details class="profil" id="profil" hidden>
@@ -1119,8 +1140,8 @@
 </section>
 
 <section class="ansicht" id="a-geheim" hidden aria-labelledby="h-geheim">
-  <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><button type="button" class="neu-suchen">Neu suchen</button></header>
-  <p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Diese Seite gibt es nur hier am PC, nicht über das Internet.</p>
+  <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><button type="button" class="neu-suchen">Neu suchen</button><button type="button" class="pn-los neu-anmelden" hidden>Neu anmelden</button></header>
+  <p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Unterwegs geht das nur bis 10 Minuten nach der Anmeldung.</p>
   <p class="hinweis stand" role="status"></p>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Name</th><th>Projekt</th><th>Wert</th><th>Hinweis</th><th>Ändern</th></tr></thead><tbody></tbody>
@@ -1374,7 +1395,7 @@ async function post(pfad, daten) {
   if (!r.ok && j.neu_anmelden) {
     // zurück kommt die Seite neu geladen: ungespeicherten Einstellungstext so lange im Tab aufheben
     if (pfad === '/api/datei') sessionStorage.setItem('stellwerk-entwurf', JSON.stringify(daten));
-    location.href = j.neu_anmelden;
+    if (pfad === '/api/geheimnis') geheimAnmelden(); else location.href = j.neu_anmelden;
   }
   if (!r.ok) throw new Error(j.fehler || r.status);
   return j;
@@ -2059,16 +2080,22 @@ function autostartZeigen(liste) {
   document.getElementById('n-autostart').textContent = liste.filter(e => e.an).length || '';
 }
 
-// Geheimnisse: nur direkt am PC, übers Netz kennt der Server die Seite nicht. Ganze Werte schickt er nie.
+// Geheimnisse: übers Netz nur kurz nach der Anmeldung, das prüft der Server. Ganze Werte schickt er nie.
 const geheimA = document.getElementById('a-geheim'), gnDialog = document.getElementById('geheim-neu'), gnForm = $(gnDialog, 'form');
-document.querySelector('[data-ansicht="geheim"]').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
+const inApp = document.documentElement.classList.contains('app');
+document.querySelector('[data-ansicht="geheim"]').hidden = !inApp && !['localhost', '127.0.0.1'].includes(location.hostname);
+// nach der Anmeldung zurück hierher; mit /?app=1 vorn bleibt man in der App angemeldet
+const geheimAnmelden = () => { location.href = '/anmelden?zurueck=' + encodeURIComponent(!inApp ? '/?tab=geheim'
+  : '/?app=1&leiste=' + LEISTE + '&tab=' + (LEISTE.includes('geheim') ? 'geheim' : 'mehr&seite=geheim')); };
 let windowsZeigen = false, gnEintrag = null;
 const geheimStand = t => { $(geheimA, '.stand').textContent = t; };
 async function geheimLaden(meldung) {
-  const knopf = $(geheimA, '.neu-suchen');
-  knopf.disabled = true; geheimStand('Suche läuft …');
+  const knopf = $(geheimA, '.neu-suchen'), an = $(geheimA, '.neu-anmelden');
+  knopf.disabled = true; an.hidden = true; geheimStand('Suche läuft …');
   try {
     const r = await fetch('/api/geheimnisse'), d = await r.json();
+    knopf.hidden = !(an.hidden = !d.neu_anmelden);
+    if (d.neu_anmelden) { $(geheimA, 'tbody').replaceChildren(); return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.'); }
     if (!r.ok) throw new Error(d.fehler || r.status);
     geheimZeigen(d);
     const n = d.eintraege.length, offen = d.eintraege.filter(e => e.git).length;
@@ -2116,6 +2143,7 @@ function geheimZeigen(d) {
   if (windowsZeigen) for (const n of d.windows) zeile(tb, [n, '–', knoten('span', 'leise', 'verdeckt'), '–', knoten('span', 'leise', 'nur Anzeige')]);
 }
 $(geheimA, '.neu-suchen').addEventListener('click', () => geheimLaden());
+$(geheimA, '.neu-anmelden').addEventListener('click', geheimAnmelden);
 $(gnDialog, '[data-gn="zu"]').addEventListener('click', () => gnDialog.close());
 gnDialog.addEventListener('close', () => gnForm.reset());   // der neue Wert bleibt nicht im Feld stehen
 gnForm.addEventListener('submit', async ev => {
@@ -3398,7 +3426,17 @@ leisteKnopf.addEventListener('click', () => leisteSetzen(!leisteOffen()));
 // @reiter-js: schmal ersetzen fünf Reiter unten die Seitenleiste. Sie wird zur Seite „Projekte“ oder „Mehr“, jede Wahl darin öffnet das Detail
 const tafel = document.getElementById('tafel'), zurueck = document.getElementById('zurueck');
 const TITEL = { projekte: 'Projekte', mehr: 'Mehr', planung: 'Planung', verlauf: 'Verlauf', updates: 'Updates', autostart: 'Autostart', ports: 'Ports', geheim: 'Geheimnisse', stellwerk: 'Einstellungen' };
-const reiterVon = a => ['autostart', 'ports', 'geheim', 'stellwerk'].includes(a) ? 'mehr' : a;
+// Was neben „Mehr“ einen eigenen Reiter hat. In der App wählt man das selbst, sie schickt es als ?leiste=… mit.
+const LEISTE = (() => {
+  const l = inApp && (new URLSearchParams(location.search).get('leiste') || sessionStorage.getItem('leiste'));
+  if (l) sessionStorage.setItem('leiste', l);
+  return l ? l.split(',') : ['projekte', 'planung', 'verlauf', 'updates'];
+})();
+for (const b of tafel.querySelectorAll('[data-ansicht]')) b.classList.toggle('in-leiste', LEISTE.includes(b.dataset.ansicht));
+$(tafel, 'nav').classList.toggle('in-leiste', LEISTE.includes('projekte'));
+const leisteMelden = window.webkit?.messageHandlers?.leiste, leisteAnpassen = document.getElementById('leiste-anpassen');
+if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEventListener('click', () => leisteMelden.postMessage('')); }
+const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');
@@ -3406,6 +3444,15 @@ function ortZeigen() {
   zurueck.hidden = liste || !['projekte', 'mehr'].includes(reiter);
   for (const b of document.querySelectorAll('#reiter button'))
     b.dataset.tab === reiter ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+}
+// Nur in der App: das Detail schiebt sich von rechts herein und dorthin zurück, wie bei iOS
+let gleitet = null;
+function gleiten(richtung, tun) {
+  if (!inApp || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return tun();
+  wurzel.classList.remove('gleit-vor', 'gleit-zurueck'); wurzel.classList.add(richtung);
+  const t = gleitet = document.startViewTransition(tun);
+  t.ready.catch(() => {});   // übersprungen, etwa weil die App gerade in den Hintergrund geht: umgeschaltet wird trotzdem
+  t.finished.finally(() => { if (gleitet === t) wurzel.classList.remove('gleit-vor', 'gleit-zurueck'); });
 }
 function teilZeigen(teil) { tafel.dataset.teil = teil; tafel.scrollTop = 0; leisteSetzen(true); }
 document.getElementById('reiter').addEventListener('click', ev => {
@@ -3417,11 +3464,18 @@ document.getElementById('reiter').addEventListener('click', ev => {
 tafel.addEventListener('click', ev => {
   if (!schmal.matches || !ev.target.closest('#tafel-liste button, [data-ansicht]')) return;
   history.pushState({ detail: true }, '');   // damit die Zurück-Geste in die Liste führt statt aus der Seite
-  leisteSetzen(false); document.querySelector('.inhalt').scrollTo(0, 0);
+  gleiten('gleit-vor', () => { leisteSetzen(false); document.querySelector('.inhalt').scrollTo(0, 0); });
 });
 const zurListe = () => teilZeigen(reiterVon(ansicht) === 'mehr' ? 'mehr' : 'projekte');
-zurueck.addEventListener('click', () => history.state?.detail ? history.back() : zurListe());
-addEventListener('popstate', () => { if (schmal.matches) zurListe(); });
+let perPfeil = false;   // beim Wischen bewegt iOS die Seite schon selbst
+zurueck.addEventListener('click', () => {
+  if (!history.state?.detail) return gleiten('gleit-zurueck', zurListe);
+  perPfeil = true; history.back();
+});
+addEventListener('popstate', () => {
+  const pfeil = perPfeil; perPfeil = false;
+  if (schmal.matches) pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
+});
 function breiteWechseln() {
   wurzel.classList.remove('tafel-offen');
   suche.placeholder = schmal.matches ? 'Suchen' : 'Suchen  /';
@@ -3665,7 +3719,11 @@ document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Ka
   $(d, '.p-plus-zeile')?.remove(); neuInSicht(s, $(d, '.p-liste'));
 }, true);
 
-document.querySelector(`#reiter [data-tab="${CSS.escape(new URLSearchParams(location.search).get('tab') || '')}"]`)?.click();   // /?app=1&tab=planung: je Reiter der App eine Adresse
+// /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
+const start = new URLSearchParams(location.search), startTab = start.get('tab');
+if (['projekte', 'mehr'].includes(startTab)) { if (schmal.matches) teilZeigen(startTab); }
+else if (TITEL[startTab]) { if (schmal.matches) leisteSetzen(false); ansehen(startTab); }
+if (start.get('seite') === 'geheim') $(tafel, '[data-ansicht="geheim"]').click();
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });
