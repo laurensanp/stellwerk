@@ -2019,7 +2019,15 @@ function updatesZeigen(d) {
     const gh = u.fehler ? [knoten('span', 'leise', u.fehler)]
       : [u.release ? 'Version ' + u.release : zeitpunkt(u.commit), knoten('span', 'klein', u.nachricht || '')];
     let stand;
-    if (u.fehler) stand = knoten('span', 'marke', 'Nicht prüfbar');
+    if (u.ausliefern) {   // das Stellwerk mit seinem Repo auf diesem PC: Update heißt veröffentlichen und einspielen
+      const k = knoten('button', '', 'Update');
+      k.title = 'Testet und baut den Stand aus dem Repo, veröffentlicht ihn auf GitHub und spielt ihn hier ein';
+      k.addEventListener('click', () => {
+        if (confirm('Den Stand aus dem Repo testen, bauen, öffentlich auf GitHub veröffentlichen und hier einspielen? Das Stellwerk startet dabei neu.')) terminalOeffnen(u.p, true);
+      });
+      stand = [u.neu ? knoten('span', 'marke neu', 'Update verfügbar') : knoten('span', 'marke ok', 'Wie auf GitHub'), k];
+      if (u.fehler || u.neu == null) stand.shift();
+    } else if (u.fehler) stand = knoten('span', 'marke', 'Nicht prüfbar');
     else if (u.neu) {
       const k = knoten('button', '', 'Update');
       k.title = 'Aktualisiert über den Installer von ' + u.repo + ', die Ausgabe erscheint unten';
@@ -3300,7 +3308,7 @@ async function takt() {
   setTimeout(takt, 1000);
 }
 // Update-Terminal: das Stellwerk startet den Installer mit vorgewähltem Update, hier laufen Ausgabe und Antworten
-const term = { id: null, ab: 0, uhr: null, p: null };
+const term = { id: null, ab: 0, uhr: null, p: null, selbst: false, versuche: 0 };
 const tEl = id => document.getElementById(id);
 function terminalZustand(art, text) {
   tEl('terminal').className = 'terminal ' + art;
@@ -3309,7 +3317,8 @@ function terminalZustand(art, text) {
   tEl('t-stopp').hidden = !laeuft;
   for (const x of tEl('t-form').elements) x.disabled = !laeuft;
 }
-async function terminalOeffnen(p) {
+async function terminalOeffnen(p, selbst = false) {
+  term.selbst = selbst; term.versuche = 0;
   tEl('terminal').hidden = false; document.body.classList.add('mit-terminal');
   tEl('t-titel').textContent = p + ' aktualisieren';
   let id;
@@ -3320,7 +3329,7 @@ async function terminalOeffnen(p) {
     return terminalZustand('an', 'Der Installer des Stellwerks läuft in einer eigenen Konsole, dort Update wählen.');
   }
   if (term.id !== id) { term.id = id; term.ab = 0; term.p = p; tEl('t-ausgabe').textContent = ''; }
-  terminalZustand('arbeitet', 'Läuft. Update ist schon gewählt.');
+  terminalZustand('arbeitet', selbst ? 'Läuft. Dauert ein paar Minuten.' : 'Läuft. Update ist schon gewählt.');
   tEl('t-zeile').focus();
   terminalHolen();
 }
@@ -3330,8 +3339,13 @@ async function terminalHolen() {
   if (!id) return;
   try {
     const r = await fetch('/api/terminal?id=' + id + '&ab=' + term.ab), d = await r.json();
+    if (term.selbst && r.status === 400 && term.ab) {   // neu gestartet: der Nachfolger kennt dieses Terminal nicht mehr
+      terminalZustand('an', 'Fertig, der neue Stand läuft. Die Seite lädt neu.');
+      return void setTimeout(() => location.reload(), 2000);
+    }
     if (!r.ok) throw new Error(d.fehler || r.status);
     if (id !== term.id) return;
+    term.versuche = 0;
     const pre = tEl('t-ausgabe'), unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
     if (d.text) { pre.append(d.text); if (unten) pre.scrollTop = pre.scrollHeight; }
     term.ab = d.ende;
@@ -3339,7 +3353,11 @@ async function terminalHolen() {
     terminalZustand(d.code === 0 ? 'an' : 'fehler', d.code === 0 ? 'Fertig.' : 'Beendet mit Code ' + d.code + '. Die Ausgabe oben sagt, woran es lag.');
     laden();
     if (ansicht === 'updates') ansichtLaden(true);
-  } catch (e) { terminalZustand('fehler', 'Verbindung zum Stellwerk verloren: ' + e.message); }
+  } catch (e) {
+    if (term.selbst && ++term.versuche < 60) {   // der Neustart am Ende, oder kurz kein Netz am Handy
+      terminalZustand('arbeitet', 'Verbindet sich neu …'); term.uhr = setTimeout(terminalHolen, 1000); return;
+    }
+    terminalZustand('fehler', 'Verbindung zum Stellwerk verloren: ' + e.message); }
 }
 tEl('t-form').addEventListener('submit', async ev => {
   ev.preventDefault();

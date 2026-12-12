@@ -181,8 +181,16 @@ powershell -ExecutionPolicy Bypass -File install.test.ps1   # Installer und Umzu
 .\einspielen.ps1        # kopiert in die bestehende Installation und startet das laufende Stellwerk neu
 ```
 
-Release: `$version` in `install.ps1` und `version` in `rust/stellwerk/Cargo.toml` gleich dem Tag setzen, `stellwerk.exe` als Asset
-anhängen. Vor dem Bau `$env:RUSTFLAGS = "--remap-path-prefix=$HOME=~"` setzen, sonst steht der eigene Benutzername in der exe.
+**Veröffentlichen:** unter Updates beim Stellwerk auf „Update“ klicken, oder von Hand:
+
+```powershell
+.\ausliefern.ps1
+```
+
+Das gleicht mit GitHub ab, testet, baut, pusht `main`, legt ein Release mit `stellwerk.exe` an und spielt den Stand hier ein.
+Alles muss committet sein, sonst bricht es ab. Steht in `install.ps1` und `rust/stellwerk/Cargo.toml` schon eine neuere
+Version, gilt die, sonst zählt die letzte Stelle hoch. Der Knopf macht das nur, wenn das Repo des Stellwerks auf dem PC liegt;
+bei allen anderen öffnet er den Installer. Er braucht `cargo`, `git` und ein angemeldetes `gh`.
 
 `einspielen.ps1` geht auch aus Claude heraus: Das laufende Stellwerk startet seinen Nachfolger selbst, so läuft der nicht im App-Paket.
 Solange unter `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\stellwerk` eine alte Kopie liegt, bricht es ab.

@@ -17,6 +17,7 @@ if ((Test-Path "$ziel\stellwerk.exe") -and (Test-Path $exe)) {
     Rename-Item "$ziel\stellwerk.exe" 'stellwerk.exe.alt'
     Copy-Item $exe $ziel
 }
+Copy-Item "$PSScriptRoot\install.ps1" $ziel -Force   # aus ihr liest das Stellwerk seine Version
 $einst = Get-Content "$ziel\einstellungen.json" -Raw | ConvertFrom-Json
 $url = "http://localhost:$($einst.port)"
 $kopf = @{ 'X-Stellwerk' = '1' }

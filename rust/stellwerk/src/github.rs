@@ -108,7 +108,8 @@ impl Projekte {
     fn update_stand(&self, p: &Value) -> Value {
         let (zeit, version) = self.installiert(Path::new(text(p, "ordner")));
         let repo = text(p, "repo");
-        let mut e = json!({"p": p["name"], "repo": repo, "version": version, "installiert": zeit.map(crate::ortszeit)});
+        let mut e = json!({"p": p["name"], "repo": repo, "version": version, "installiert": zeit.map(crate::ortszeit),
+            "ausliefern": crate::terminal::ausliefern(p).is_some()});
         let mut fuellen = || -> Result<(), u16> {
             let c = github(&format!("repos/{repo}/commits?per_page=1"))?;
             let commit = c[0]["commit"]["committer"]["date"].as_str().ok_or(0u16)?;

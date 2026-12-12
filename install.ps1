@@ -12,7 +12,7 @@ $Exe     = Join-Path $Dir 'stellwerk.exe'
 # Vorgaenger "Leitstand" (bis 12/2026), siehe Copy-Altdaten
 $Alt     = Join-Path $env:LOCALAPPDATA 'leitstand'
 $AltLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'leitstand.lnk'
-$version = '2.1.0'   # wie der Release-Tag; das Stellwerk liest die Zeile fuer die Update-Anzeige
+$version = '2.2.0'   # wie der Release-Tag; das Stellwerk liest die Zeile fuer die Update-Anzeige
 
 function Get-Port {
     try { (Get-Content $Cfg -Raw | ConvertFrom-Json).port } catch { 8090 }

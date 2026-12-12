@@ -81,6 +81,12 @@ fn erhoeht(befehl: &str, wahl: &str) -> String {
     )
 }
 
+/// `ausliefern.ps1` aus dem Repo, nur für das Stellwerk selbst
+pub fn ausliefern(p: &Value) -> Option<std::path::PathBuf> {
+    let skript = std::path::Path::new(p["git"].as_str().filter(|_| p["selbst"] == true)?).join("ausliefern.ps1");
+    skript.is_file().then_some(skript)
+}
+
 /// `/api/terminal`: startet den Installer des Projekts mit vorgewähltem Update; gibt die id zurück, Null heißt eigene Konsole.
 pub fn starten(l: &Arc<Stellwerk>, name: &str) -> Result<Value, String> {
     static SPERRE: Mutex<()> = Mutex::new(()); // ein Doppelklick startet sonst zwei Installer
@@ -90,6 +96,13 @@ pub fn starten(l: &Arc<Stellwerk>, name: &str) -> Result<Value, String> {
     let repo = p["repo"].as_str().ok_or("Kein Installer (irm …/install.ps1) gefunden.")?;
     if let Some((id, _)) = l.terminals.lock().unwrap().iter().find(|(_, t)| t.p == name && t.code.is_none()) {
         return Ok(json!(id));
+    }
+    // liegt das Repo des Stellwerks hier, veröffentlicht „Update“ den Stand daraus und spielt ihn ein
+    if let Some(skript) = ausliefern(p) {
+        let befehl = format!("& {}", ps_text(&skript.to_string_lossy()));
+        return ausfuehren(l, name, &befehl, &format!("{befehl}; exit $LASTEXITCODE"), "")
+            .map(Value::String)
+            .map_err(|_| "ausliefern.ps1 ließ sich nicht starten.".into());
     }
     // nur auf einen neueren Stand; aus dem Zwischenspeicher, spart GitHub-Abfragen
     let u = l.projekte.updates(&projekte, false);
@@ -224,6 +237,15 @@ mod tests {
             std::thread::sleep(Duration::from_millis(100));
         }
         panic!("Terminal hängt: {}", stand(l, id, 0).unwrap());
+    }
+
+    #[test]
+    fn ausliefern_nur_fuer_sich() {
+        let repo = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        assert!(ausliefern(&json!({"git": repo, "selbst": true})).is_some());
+        assert!(ausliefern(&json!({"git": repo, "selbst": false})).is_none());
+        assert!(ausliefern(&json!({"git": env!("CARGO_MANIFEST_DIR"), "selbst": true})).is_none());
+        assert!(ausliefern(&json!({"git": null, "selbst": true})).is_none());
     }
 
     #[test]
