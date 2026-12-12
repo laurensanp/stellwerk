@@ -9,7 +9,6 @@ use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::Ordering;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Shell::ShellExecuteW;
@@ -318,55 +317,6 @@ if ($d.ShowDialog($f) -eq 'OK') { $d.SelectedPath }
         .ok_or("Der Ordnerdialog ging nicht auf.".into())
 }
 
-fn auftrag(k: &Value, port: u16, schluessel: &Path) -> String {
-    let oder = |feld: &str, leer: &'static str| Some(text(k, feld)).filter(|t| !t.is_empty()).unwrap_or(leer).to_owned();
-    format!(
-        "Aufgabe aus dem Stellwerk, Projekt {}: {}
-
-{}
-
-Wenn du fertig bist, verschieb die Karte im Stellwerk nach „Fertig“ und schreib in einem Satz dazu, was du gemacht hast.
-Ersetze dafür nur den Satz in diesem PowerShell-Befehl:
-Invoke-RestMethod http://localhost:{port}/api/karte -Method Post -Headers @{{'X-Stellwerk'='1'; 'X-Stellwerk-Schluessel'=\"$(Get-Content -LiteralPath {} -ErrorAction SilentlyContinue)\"}} \
--ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{{id={}; spalte=3; notiz_dazu='Claude: EIN SATZ'}} | ConvertTo-Json)))
-",
-        oder("projekt", "ohne Projekt"),
-        text(k, "titel"),
-        oder("notiz", "(keine Notiz)"),
-        ps_text(&schluessel.to_string_lossy()),
-        ps_text(text(k, "id"))
-    )
-}
-
-/// Ruft `programm` mit dem Inhalt von `datei` als genau einem Argument auf; für `konsole()`, deshalb steht `"` als `\"`.
-/// PowerShell 5 maskiert Anführungszeichen in Argumenten nicht: aus `" --option "` in einem Kartentext würde eine eigene
-/// Option. Also selbst maskieren und nach `--%` einsetzen, dort rührt PowerShell nichts mehr an.
-fn mit_auftrag(programm: &str, datei: &Path) -> String {
-    format!(
-        r#"$env:STELLWERK_AUFTRAG = (Get-Content -Raw -Encoding UTF8 -LiteralPath {}) -replace '(\\*)\x22', ('$1$1\' + [char]34); {programm} --% \"%STELLWERK_AUFTRAG%\""#,
-        ps_text(&datei.to_string_lossy())
-    )
-}
-
-/// `/api/claude`: öffnet ein PowerShell-Fenster im Repo des Projekts und startet Claude Code mit der Karte als Auftrag.
-/// Der Auftrag geht über eine Datei, nicht über die Befehlszeile: so kann kein Kartentext den Befehl verändern.
-pub fn claude(l: &Stellwerk, id: &str) -> Result<Value, String> {
-    let pl = crate::planung::laden(&l.ordner);
-    let k = liste(&pl, "karten").iter().find(|k| k["id"] == id).ok_or("Karte gibt es nicht.")?;
-    let p = k["projekt"].as_str().and_then(|n| l.finde(n, false).ok()).unwrap_or_default();
-    let ordner = p["git"].as_str().or(p["ordner"].as_str()).map_or_else(|| l.projekte.git.clone(), Into::into);
-    let auftraege = std::env::temp_dir().join("stellwerk-claude");
-    let datei = auftraege.join(format!("{}.md", id.chars().filter(char::is_ascii_alphanumeric).collect::<String>()));
-    std::fs::create_dir_all(&auftraege)
-        .and_then(|()| std::fs::write(&datei, auftrag(k, crate::PORT.load(Ordering::Relaxed), &l.ordner.join("api-schluessel.txt"))))
-        .map_err(|_| "Die Auftragsdatei ließ sich nicht schreiben.")?;
-    konsole(&mit_auftrag("claude", &datei), &ordner.to_string_lossy())?;
-    if k["spalte"].as_u64().is_some_and(|s| s < 2) {
-        crate::planung::karte(&l.ordner, &json!({"id": id, "spalte": 2}))?;
-    }
-    Ok(json!({"ordner": ordner.to_string_lossy()}))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -387,29 +337,12 @@ mod tests {
     }
 
     #[test]
-    fn auftrag_bleibt_ein_argument() {
-        let o = std::env::temp_dir().join(format!("stellwerk-auftrag-{}", std::process::id()));
-        std::fs::create_dir_all(&o).unwrap();
-        let (text, echo) = ("Titel\" --gefaehrlich \"x\\\" y\n$(1) ende\n", o.join("echo.ps1"));
-        std::fs::write(o.join("a.md"), text).unwrap();
-        std::fs::write(&echo, "[Console]::Out.Write(\"$($args.Count)|\" + ($args -join '#'))").unwrap();
-        let programm = format!("powershell -NoProfile -ExecutionPolicy Bypass -File {}", ps_text(&echo.to_string_lossy()));
-        // wie in konsole(): der Befehl steht in Anführungszeichen
-        let aus = Command::new("powershell").raw_arg(format!("-NoProfile -Command \"{}\"", mit_auftrag(&programm, &o.join("a.md")))).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&aus.stdout).replace("\r\n", "\n").trim_end(), format!("1|{text}").trim_end());
-        let _ = std::fs::remove_dir_all(&o);
-    }
-
-    #[test]
     fn befehle() {
         assert_eq!(ps_text("a'b’c"), "'a''b’’c'");
         assert_eq!(powershell(&format!("[Console]::Out.Write({})", ps_text("x' ’; \"$(1)\" `")), 30).map(|s| s.len() > 10), Some(true));
         assert!(powershell("exit 3", 30).is_none());
         let t = Instant::now();
         assert!(powershell("Start-Sleep 30", 1).is_none() && t.elapsed() < Duration::from_secs(10));
-        let a = auftrag(&json!({"id": "k'1", "titel": "'; calc; '", "projekt": null, "notiz": "{x}"}), 8091, Path::new(r"C:\l's\api-schluessel.txt"));
-        assert!(a.contains("Projekt ohne Projekt: '; calc; '") && a.contains("{x}") && a.contains("localhost:8091/") && a.contains("@{id='k''1'; spalte=3")
-            && a.contains(r"Get-Content -LiteralPath 'C:\l''s\api-schluessel.txt'"));
     }
 
     #[test]

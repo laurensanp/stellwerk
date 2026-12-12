@@ -12,17 +12,15 @@
 <a href="https://crates.io/crates/tiny_http"><img alt="Server tiny_http" src="https://img.shields.io/badge/Server-tiny__http-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
 <a href="https://crates.io/crates/serde"><img alt="JSON serde" src="https://img.shields.io/badge/JSON-serde-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
 <a href="https://crates.io/crates/scrypt"><img alt="Passwörter scrypt" src="https://img.shields.io/badge/Passwörter-scrypt-b7410e?style=flat-square&logo=rust&logoColor=white"></a>
-<a href="#1-github-oauth-app-anlegen"><img alt="Anmeldung GitHub OAuth" src="https://img.shields.io/badge/Anmeldung-GitHub_OAuth-24292f?style=flat-square&logo=github&logoColor=white"></a>
-<a href="#zugriff-über-tailscale-funnel"><img alt="Unterwegs Tailscale Funnel" src="https://img.shields.io/badge/Unterwegs-Tailscale_Funnel-242424?style=flat-square&logo=tailscale&logoColor=white"></a>
-<a href="#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional Caddy" src="https://img.shields.io/badge/Optional-Caddy-1F88C0?style=flat-square&logo=caddy&logoColor=white"></a>
-<a href="#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional cloudflared" src="https://img.shields.io/badge/Optional-cloudflared-F38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
-<a href="#claude-code"><img alt="Karten an Claude Code" src="https://img.shields.io/badge/Karten_an-Claude_Code-D97757?style=flat-square&logo=claude&logoColor=white"></a>
+<a href="docs/oeffentlich.md#1-github-oauth-app-anlegen"><img alt="Anmeldung GitHub OAuth" src="https://img.shields.io/badge/Anmeldung-GitHub_OAuth-24292f?style=flat-square&logo=github&logoColor=white"></a>
+<a href="docs/oeffentlich.md#zugriff-über-tailscale-funnel"><img alt="Unterwegs Tailscale Funnel" src="https://img.shields.io/badge/Unterwegs-Tailscale_Funnel-242424?style=flat-square&logo=tailscale&logoColor=white"></a>
+<a href="docs/oeffentlich.md#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional Caddy" src="https://img.shields.io/badge/Optional-Caddy-1F88C0?style=flat-square&logo=caddy&logoColor=white"></a>
+<a href="docs/oeffentlich.md#3-statt-funnel-caddy-oder-cloudflared"><img alt="Optional cloudflared" src="https://img.shields.io/badge/Optional-cloudflared-F38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
 
 [Installieren](#installieren-aktualisieren-einstellungen-deinstallieren) ·
 [Funktionen](#was-es-kann) ·
 [Projekte einbinden](#neue-projekte-einbinden) ·
-[Claude Code](#claude-code) ·
-[Unterwegs](#zugriff-über-tailscale-funnel) ·
+[Unterwegs](docs/oeffentlich.md#zugriff-über-tailscale-funnel) ·
 [Entwicklung](#entwicklung)
 
 </div>
@@ -108,7 +106,7 @@ Gespeichert in `planung.json` im Installordner.
 - Freie Fläche ziehen oder Strg + Mausrad (hoch/runter) bzw. Umschalt + Mausrad (seitlich) bewegt die Karte, das Mausrad zoomt. Strg + Ziehen wählt mehrere Bäume aus, die man dann an einer Wurzel gemeinsam verschiebt. Einen Baum zieht man an seinem Namen, Karten zieht man in andere Spalten und Bäume.
 - **Fällig bis:** Eine Karte kann ein Datum haben (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
 - **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
-  Der Knopf `#` oben listet alle Etiketten mit der Zahl offener Karten.
+  „Etiketten“ im Menü ⋯ listet alle Etiketten mit der Zahl offener Karten.
 - **Fokus:** `F` stellt den Baum unter der Maus (oder den der gewählten Karte) scharf, die anderen treten zurück. Bleibt nach dem Neuladen bestehen.
 - **Verdoppeln:** `D` legt eine Kopie der gewählten Karte direkt darunter an, ohne Datum und Fertig-Vermerk.
 - **Rückgängig:** Strg + Z nimmt die letzten Änderungen an der Planung zurück, Strg + Y holt sie wieder. Nach dem Löschen einer Karte bietet die Meldung oben das auch direkt an.
@@ -117,7 +115,7 @@ Gespeichert in `planung.json` im Installordner.
 - **Dran** klappt rechts eine Liste aller Karten in „Dran“ über alle Projekte auf. Ein Klick holt die Karte in die Mitte.
 - **Woche** zeigt, was in den letzten 7 Tagen fertig wurde, pro Projekt, und wie viel neu dazukam.
 - **Archiv:** „Archivieren“ verschiebt Karten, die seit über 14 Tagen fertig sind, nach `planung-archiv.json`. Der Knopf „Archiv“ zeigt sie, „Zurückholen“ stellt eine wieder nach Fertig.
-- **Als Text** kopiert alle offenen Karten als Markdown, pro Projekt und Spalte, zum Einfügen in Claude Code oder eine Notiz.
+- **Als Text** kopiert alle offenen Karten als Markdown, pro Projekt und Spalte, zum Einfügen anderswo.
 
 | Taste | macht |
 |---|---|
@@ -126,7 +124,6 @@ Gespeichert in `planung.json` im Installordner.
 | `Enter`, Doppelklick | Karte bearbeiten |
 | `1`–`4` | Karte in Spalte Ideen … Fertig |
 | Alt + Pfeile | Karte zwischen Spalten und in der Reihenfolge verschieben |
-| `C` | Karte an Claude Code geben |
 | `D` | Karte verdoppeln |
 | `F` | Fokus an/aus |
 | `/` | suchen, `Enter` nächster, Umschalt + `Enter` voriger Treffer |
@@ -135,13 +132,12 @@ Gespeichert in `planung.json` im Installordner.
 | `Esc` | schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter, Fokus |
 | `?` | alle Tasten |
 
-## Claude Code
+## Karten per Skript
 
-Der Claude-Knopf auf einer Karte öffnet eine PowerShell im Repo des Projekts und startet `claude` mit der Karte als Auftrag.
-Claude meldet sich danach selbst zurück, an dieselbe Karte:
+So ändert ein Skript eine Karte der Planung:
 
 ```powershell
-$karte = @{ id = '<karten-id>'; spalte = 3; notiz_dazu = 'Claude: erledigt, Test grün.' } | ConvertTo-Json
+$karte = @{ id = '<karten-id>'; spalte = 3; notiz_dazu = 'Erledigt, Test grün.' } | ConvertTo-Json
 $schluessel = "$(Get-Content "$env:LOCALAPPDATA/stellwerk/api-schluessel.txt" -ErrorAction SilentlyContinue)"
 Invoke-RestMethod http://localhost:8090/api/karte -Method Post -Headers @{ 'X-Stellwerk' = '1'; 'X-Stellwerk-Schluessel' = $schluessel } `
   -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($karte))
@@ -163,15 +159,15 @@ Das Archiv geht genauso, alle POST mit Header `X-Stellwerk: 1`:
 Ab Werk braucht `localhost` keine Anmeldung. `"lokal_anmelden": true` in `einstellungen.json` verlangt sie auch direkt am PC.
 Das erste Konto legt man unter `http://localhost:8090/anmelden` an, das geht nur von diesem PC aus.
 
-Skripte und Claude kommen dann mit dem Header `X-Stellwerk-Schluessel` hinein: Inhalt von `api-schluessel.txt` im Installordner,
+Skripte kommen dann mit dem Header `X-Stellwerk-Schluessel` hinein: Inhalt von `api-schluessel.txt` im Installordner,
 beim ersten Start zufällig angelegt, gilt nur von `127.0.0.1` ohne Proxy. Die Datei nicht weitergeben.
 
-Für den Knopf „Mit GitHub anmelden“ braucht es eine OAuth-App, siehe unten. Am PC ist ihre Callback-URL
+Für den Knopf „Mit GitHub anmelden“ braucht es eine [OAuth-App](docs/oeffentlich.md#1-github-oauth-app-anlegen). Am PC ist ihre Callback-URL
 `http://localhost:8090/auth/github/zurueck`.
 
 ## Entwicklung
 
-Rust (`cargo`), Crate `rust/stellwerk`. `rust/tiny_http` ist eine Kopie von tiny_http 0.12.0 mit Grenzen für Größe, Zeit und Verbindungen (`src/grenzen.rs`). `seite.html` und `anmelden.html` steckt der Bau in die exe.
+Rust (`cargo`), Crate `rust/stellwerk`. `rust/tiny_http` ist eine Kopie von tiny_http 0.12.0 mit Grenzen für Größe, Zeit und Verbindungen (`src/grenzen.rs`). `rust/schnappschuss` liest Prozesse, Ports und Autostart aus Windows. `web/seite.html` und `web/anmelden.html` steckt der Bau in die exe.
 
 ```powershell
 cargo test --workspace --manifest-path rust\Cargo.toml
@@ -199,122 +195,9 @@ Abgeschaltete Autostart-Einträge liegen in `autostart-aus\` im Installordner. B
 
 ## Öffentlich betreiben
 
-> **Warnung:** Ein öffentliches Stellwerk ist volle Fernsteuerung dieses PCs: Prozesse starten und stoppen,
-> Claude starten, Einstellungen ändern. Eine Lücke in der Anmeldung reicht dafür.
+> **Warnung:** Ein öffentliches Stellwerk ist volle Fernsteuerung dieses PCs. Eine Lücke in der Anmeldung reicht dafür.
 
-`oeffentlich` ist ab Werk aus. Das Stellwerk selbst lauscht immer nur auf `127.0.0.1`, von außen geht es nur über einen
-Reverse-Proxy mit TLS. Am einfachsten ist Tailscale Funnel, siehe unten. Dazu immer `"lokal_anmelden": true` setzen:
-Dann verlangt das Stellwerk auch dann eine Anmeldung, wenn ein falsch eingestellter Proxy Anfragen wie lokale aussehen lässt.
-
-Einstellungen in `einstellungen.json`:
-
-| Feld | Bedeutung |
-|---|---|
-| `oeffentlich` | `true` lässt Anfragen über den Proxy zu, immer nur mit Anmeldung |
-| `hosts` | erlaubte Domains, z. B. `["stellwerk.example.org"]` |
-| `proxy` | IPs der vertrauten Proxys, sonst gilt `STELLWERK_PROXY_VERTRAUT` |
-| `github_erlaubt` | Zahlen-IDs der GitHub-Konten, die hineindürfen; leer heißt keins |
-
-Das Stellwerk begrenzt selbst: Body bis 1 MiB, Kopfzeilen bis 64 KiB, 30 s je Anfrage, 256 Verbindungen, davon 64 Anfragen über den Proxy.
-Chunked Bodys und ein ungültiges oder doppeltes `Content-Length` weist es ab.
-
-Pflichten des Proxys:
-
-1. `X-Forwarded-For` und `X-Forwarded-Proto` immer selbst setzen und fremde Werte ersetzen. Ohne sie kann eine Anfrage als lokal gelten.
-2. Anfragen als HTTP verstehen und neu schreiben. Kein Proxy, der rohe TCP-Verbindungen durchreicht.
-
-`tailscale serve` erfüllt beides (geprüft mit 1.106.5), Funnel nutzt denselben Proxy. Caddy und cloudflared sind hier nicht getestet.
-
-### Zugriff über Tailscale Funnel
-
-Im Browser von überall, ohne App auf dem Handy und ohne eigene Domain. Die Adresse `https://<pc>.<tailnet>.ts.net` ist für
-jeden im Internet erreichbar und steht in öffentlichen Zertifikatslisten. Davor steht nur die Anmeldung.
-
-1. Am PC unter `http://localhost:8090/anmelden` das erste Konto anlegen. Bei GitHub Zwei-Faktor einschalten.
-2. Eine eigene OAuth-App für die öffentliche Adresse anlegen (Abschnitt 1 unten), die für `localhost` bleibt, wie sie ist.
-3. In die `.env` im Installordner:
-
-   ```
-   STELLWERK_OEFFENTLICHE_URL=https://<pc>.<tailnet>.ts.net
-   STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH=<Client-ID>
-   STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH=<Client-Secret>
-   ```
-
-4. In `einstellungen.json` ergänzen. `proxy` bleibt weg, dann zählt nur dieser PC als Proxy:
-
-   ```json
-   "oeffentlich": true, "lokal_anmelden": true, "hosts": ["<pc>.<tailnet>.ts.net"], "github_erlaubt": [<eigene GitHub-ID>]
-   ```
-
-5. Zuerst nur im eigenen Tailnet ausprobieren, dann wieder ausschalten:
-
-   ```powershell
-   tailscale serve --bg 8090
-   ```
-
-   ```powershell
-   tailscale serve reset
-   ```
-
-6. Einschalten. Beim ersten Mal nennt der Befehl einen Link, der Funnel im Tailnet freigibt. Er bleibt auch nach einem Neustart des PCs an:
-
-   ```powershell
-   tailscale funnel --bg 8090
-   ```
-
-**Sofort ausschalten** (löscht alle Funnel- und Serve-Regeln dieses PCs):
-
-```powershell
-tailscale funnel reset
-```
-
-Danach zeigt `tailscale funnel status` „No serve config“. Auf Dauer zusätzlich `"oeffentlich": false` setzen. Nie `--tcp` oder
-`--tls-terminated-tcp` benutzen: Dann fehlen die Kopfzeilen, und Anfragen aus dem Internet können als lokal gelten.
-
-### 1. GitHub-OAuth-App anlegen
-
-Eine OAuth-App kennt nur eine Callback-URL. Wer sich am PC und übers Netz mit GitHub anmelden will, braucht zwei Apps:
-eine für `localhost` in `STELLWERK_GITHUB_CLIENT_ID` und eine für die öffentliche Adresse in `STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH`.
-
-Auf GitHub unter Settings → Developer settings → OAuth Apps eine neue App anlegen:
-
-- Homepage URL: `https://<domain>`
-- Authorization callback URL: `https://<domain>/auth/github/zurueck`
-
-Die App fordert den Scope `user:email` an. Client-ID und ein Client-Secret notieren.
-
-### 2. Umgebungsvariablen
-
-Die Vorlage liegt in [.env.example](.env.example). Die echte `.env` liegt im Installordner und gehört nicht ins Repo.
-
-| Variable | Bedeutung |
-|---|---|
-| `STELLWERK_PORT` | Port des Stellwerks (`8090`) |
-| `STELLWERK_PROXY_VERTRAUT` | IP des Proxys; nur deren `X-Forwarded-*`-Header werden angenommen |
-| `STELLWERK_OEFFENTLICHE_URL` | öffentliche Adresse, z. B. `https://<domain>` |
-| `STELLWERK_GITHUB_CLIENT_ID` | Client-ID der OAuth-App |
-| `STELLWERK_GITHUB_CLIENT_SECRET` | Client-Secret der OAuth-App |
-| `STELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH` | Client-ID der zweiten App für die öffentliche Adresse; leer: die erste gilt überall |
-| `STELLWERK_GITHUB_CLIENT_SECRET_OEFFENTLICH` | Client-Secret der zweiten App |
-
-### 3. Statt Funnel: Caddy oder cloudflared
-
-Eine der beiden Varianten reicht.
-
-**Caddy** (automatisches HTTPS über Let's Encrypt, Domain zeigt auf diesen PC):
-
-- Domain in der [Caddyfile](Caddyfile) eintragen
-- starten: `caddy run --config Caddyfile`
-
-**cloudflared** (benannter Tunnel, kein Port im Router nötig):
-
-- Tunnel anlegen: `cloudflared tunnel create <name>`
-- DNS-Eintrag setzen: `cloudflared tunnel route dns <name> <domain>`
-- Tunnel starten: `cloudflared tunnel run <name>`
-
-Die Konfiguration des Tunnels muss die Domain auf `http://127.0.0.1:8090` zeigen lassen.
-
-Erst wenn die Pflichten oben erfüllt und geprüft sind: Proxy starten und `oeffentlich` einschalten.
+Ab Werk aus. Wie es über Tailscale Funnel, Caddy oder cloudflared geht, samt OAuth-App und Umgebungsvariablen: [docs/oeffentlich.md](docs/oeffentlich.md).
 
 ## Lizenz
 

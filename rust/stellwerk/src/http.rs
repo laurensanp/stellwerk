@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tiny_http::{Header, Request, Response};
 
-const SEITE: &str = include_str!("../../../seite.html");
-const ANMELDESEITE: &str = include_str!("../../../anmelden.html");
+const SEITE: &str = include_str!("../../../web/seite.html");
+const ANMELDESEITE: &str = include_str!("../../../web/anmelden.html");
 const LOKALE_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 /// So viele Sekunden nach der Anmeldung geht übers Netz, was Befehle ausführt oder Einstellungen ändert
 const FRISCH: f64 = 600.0;
@@ -18,7 +18,7 @@ const PROXY_KOEPFE: [&str; 6] = ["X-Forwarded-For", "X-Forwarded-Host", "X-Forwa
 /// GitHub-Anmeldung (oauth.rs), ohne Anmeldung erreichbar
 const GITHUB_START: &str = "/auth/github";
 const GITHUB_RUECKRUF: &str = "/auth/github/zurueck";
-/// lokaler API-Schlüssel für Skripte und Claude, Inhalt von api-schluessel.txt
+/// lokaler API-Schlüssel für Skripte, Inhalt von api-schluessel.txt
 const SCHLUESSEL_KOPF: &str = "X-Stellwerk-Schluessel";
 
 pub struct Stellwerk {
@@ -563,7 +563,7 @@ impl Anfrage<'_> {
         let d = if b.is_empty() { Ok(json!({})) } else { serde_json::from_slice(&b) };
         let Some(d) = d.ok().filter(Value::is_object) else { return self.json(400, json!({"fehler": "Kein gültiges JSON."})) };
         // Eine geklaute Sitzung allein soll hier nicht reichen. Die Anmeldeseite fragt immer nach Passwort oder GitHub.
-        let heikel = ["/api/claude", "/api/terminal", "/api/datei", "/api/projekt-neu"].contains(&pfad)
+        let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu"].contains(&pfad)
             || pfad == "/api/aktion" && d["was"] == "update";
         if heikel && self.sitzung.as_ref().is_some_and(|s| anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) > FRISCH) {
             return self.json(403, json!({"fehler": "Dafür bitte neu anmelden (Seite /anmelden), danach geht es 10 Minuten lang.",
@@ -620,7 +620,6 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
         "/api/ordner-waehlen" => aktionen::ordner_waehlen().map(|o| json!({"ordner": o})),
         "/api/aktion" => aktionen::aktion(l, s("p")?, s("was")?).map(ok),
-        "/api/claude" => aktionen::claude(l, s("id")?),
         "/api/terminal" => crate::terminal::starten(l, s("p")?).map(|id| json!({"id": id})),
         "/api/terminal-eingabe" => crate::terminal::eingabe(l, s("id")?, s("text")?).map(ok),
         "/api/terminal-stopp" => crate::terminal::stoppen(l, s("id")?).map(ok),
@@ -863,7 +862,7 @@ pub mod tests {
         };
         let n = l.anm.registrieren("n", "", "langes-passwort").unwrap();
         let id = n["id"].as_str().unwrap();
-        let heikel = [("claude", r#"{"id": "fehlt"}"#), ("terminal", r#"{"p": "fehlt"}"#), ("aktion", r#"{"p": "fehlt", "was": "update"}"#),
+        let heikel = [("terminal", r#"{"p": "fehlt"}"#), ("aktion", r#"{"p": "fehlt", "was": "update"}"#),
             ("datei", r#"{"p": "fehlt", "f": "x", "inhalt": "{}"}"#), ("projekt-neu", r#"{"ordner": "x"}"#)];
         let (alt, s) = l.anm.sitzung_neu(id, "passwort", true, anm::jetzt() - FRISCH - 5.0);
         let csrf = s["csrf"].as_str().unwrap();

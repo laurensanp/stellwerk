@@ -208,7 +208,7 @@ pub fn zurueck(ordner: &Path, id: &str) -> Result<(Value, Value), String> {
     Ok((k, json!({"ok": true, "stand": stand(&ordner.join("planung.json"))})))
 }
 
-/// Eine Karte anlegen oder ändern, für Claude Code und Skripte. Ohne id entsteht eine neue Karte (titel nötig).
+/// Eine Karte anlegen oder ändern, für Skripte. Ohne id entsteht eine neue Karte (titel nötig).
 pub fn karte(ordner: &Path, d: &Value) -> Result<Value, String> {
     let _g = SPERRE.lock().unwrap();
     let pl = lesen(&ordner.join("planung.json"))?;
