@@ -1661,6 +1661,7 @@ function waehlen(k) {
   if (!k.offen && k.daten.log) zeigen(k, 'log', true);
 }
 
+let getrennt = false;
 async function laden() {
   try {
     const antwort = await (await fetch('/api/projekte')).json(), liste = antwort.projekte;
@@ -1683,10 +1684,13 @@ async function laden() {
     ablesen(document.getElementById('l-pc-cpu'), prozent(pc.cpu || 0), pc.cpu || 0, 80);
     ablesen(document.getElementById('l-pc-ram'), speicher(pc.ram || 0) + ' / ' + speicher(ram), (pc.ram || 0) / ram * 100, 85);
     document.getElementById('stand').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE');
+    // die offene Ansicht nachholen; die Planung gleicht sich selbst ab, wenn sie schon da war
+    if (getrennt) { getrennt = false; if (ansicht !== 'planung' || !planung) ansichtLaden(); }
     if (!liste.length) document.getElementById('liste').innerHTML =
       '<p class="leer">Keine Projekte gefunden. Ein Projekt erscheint, sobald ein Autostart-Eintrag in einen Ordner unter %LOCALAPPDATA% zeigt oder dort ein install.ps1 liegt.</p>';
   } catch (e) {
-    document.getElementById('stand').textContent = 'Keine Verbindung zum Stellwerk-Server. Läuft stellwerk.exe?';
+    document.getElementById('stand').textContent = 'Keine Verbindung, versuche es weiter …';
+    getrennt = true;
   }
 }
 
@@ -2179,6 +2183,9 @@ function planungSenden() {
 function planungSpeichern() {
   planungZahl();
   rueckMerken();   // Stand vor dieser Änderung auf den Rückgängig-Stapel
+  planungSpaeter(300);
+}
+function planungSpaeter(ms) {
   clearTimeout(speicherZeit);
   speicherZeit = setTimeout(async () => {
     speicherZeit = null;
@@ -2187,11 +2194,16 @@ function planungSpeichern() {
       pMeldung('Gespeichert ' + new Date().toLocaleTimeString('de-DE'));
       if (planung.karten.some(k => k.spalte === FERTIG && k.wieder)) planungAbgleichen(true);   // @wieder-js: Server hat die Wiederholung angelegt, sonst löschte der nächste Speicherstand sie
     } catch (e) {
+      // Netz weg (TypeError) oder der Tunnel antwortet statt des Stellwerks (kein JSON): Änderung behalten und nachreichen
+      if (e instanceof TypeError || e instanceof SyntaxError) {
+        pMeldung('Keine Verbindung. Wird gespeichert, sobald sie wieder da ist. Seite bitte offen lassen.');
+        return speicherZeit || planungSpaeter(3000);
+      }
       // 409: ein Skript oder ein anderer Tab war schneller. Deren Stand gewinnt, die eigene letzte Änderung ist weg; das sagen wir offen
       pMeldung('Nicht gespeichert: ' + e.message + ' Neu geladen, bitte die letzte Änderung wiederholen.');
       planungAbgleichen(true);
     }
-  }, 300);
+  }, ms);
 }
 // Stand vom Server holen und neu zeichnen, wenn sich dort etwas geändert hat (Skripte melden über /api/karte).
 // Nicht mitten im Bearbeiten, Ziehen oder Speichern.
@@ -3727,6 +3739,7 @@ if (start.get('seite') === 'geheim') $(tafel, '[data-ansicht="geheim"]').click()
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });
+addEventListener('online', laden);
 </script>
 </body>
 </html>
