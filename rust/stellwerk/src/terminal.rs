@@ -2,7 +2,6 @@
 //! an die Seite, Eingaben von dort zurück an Read-Host.
 
 use crate::aktionen::{KEIN_FENSTER, ps_text};
-use crate::autostart::kodiert;
 use crate::http::Stellwerk;
 use crate::projekte::{liste, text};
 use regex::Regex;
@@ -58,7 +57,7 @@ fn dekodieren(puffer: &mut Vec<u8>) -> String {
 }
 
 /// Für Installer, die sich mit -Verb RunAs selbst neu starten (PhoneLock): das Fenster kriegt weder Eingabe noch zeigt es
-/// hier etwas. Darum startet das Stellwerk die Admin-PowerShell selbst, versteckt, reicht die Menüwahl per Pipe hinein
+/// hier etwas. Darum startet das Stellwerk die Admin-PowerShell selbst, minimiert und lesbar, reicht die Menüwahl per Pipe hinein
 /// und liest ihre Ausgabe aus einer Datei mit.
 fn erhoeht(befehl: &str, wahl: &str) -> String {
     let log = std::env::temp_dir().join(format!("stellwerk-update-{}.log", crate::anmeldung::token(6)));
@@ -73,11 +72,10 @@ fn erhoeht(befehl: &str, wahl: &str) -> String {
     );
     format!(
         "Write-Host 'Braucht Adminrechte: Windows fragt gleich nach. Antworten hier gehen dabei nicht, Update ist schon ausgesucht.'; \
-         $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -PassThru \
-         -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{}'; $n = 0; \
+         $p = Start-Process powershell -Verb RunAs -WindowStyle Minimized -PassThru -ArgumentList {}; $n = 0; \
          while (-not $p.HasExited) {{ Start-Sleep -Milliseconds 300; {lesen} }}; {lesen}; \
          Remove-Item {log} -ErrorAction SilentlyContinue; exit $p.ExitCode",
-        kodiert(&innen)
+        ps_text(&format!("-NoProfile -Command \"{innen}\""))
     )
 }
 
@@ -237,6 +235,14 @@ mod tests {
             std::thread::sleep(Duration::from_millis(100));
         }
         panic!("Terminal hängt: {}", stand(l, id, 0).unwrap());
+    }
+
+    /// ohne Adminabfrage: der Befehl kommt durch alle Anführungszeichen, Ausgabe und Exitcode kommen zurück
+    #[test]
+    fn admin_aufruf_kommt_an() {
+        use crate::aktionen::powershell;
+        let s = erhoeht("Write-Output ([string]7 + $input)", "1").replace("-Verb RunAs", "");
+        assert!(powershell(&s, 60).unwrap().contains("71"));
     }
 
     #[test]

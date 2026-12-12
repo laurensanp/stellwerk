@@ -3,7 +3,6 @@
 
 use crate::aktionen::{powershell, ps_text};
 use crate::projekte::{Projekte, STARTER, dateien_in, klein, liste, name, text, zuordnen};
-use base64::Engine;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -50,12 +49,6 @@ fn reg_text(typ: u32, d: &[u8]) -> String {
     }
     let w: Vec<u16> = d.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
     String::from_utf16_lossy(&w)
-}
-
-/// für `powershell -EncodedCommand`
-pub fn kodiert(skript: &str) -> String {
-    let b: Vec<u8> = skript.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    base64::engine::general_purpose::STANDARD.encode(b)
 }
 
 /// StartupApproved: erstes Byte gerade (02, 06) = an, ungerade (03, 07) = vom Task-Manager abgeschaltet.
@@ -188,9 +181,8 @@ impl Projekte {
                 if powershell(&befehl, 30).is_none() {
                     // mit Admin-Rechten angelegt (PhoneLock): Windows fragt per UAC nach
                     let erhoeht = format!(
-                        "$p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru \
-                         -ArgumentList '-NoProfile','-EncodedCommand','{}'; exit $p.ExitCode",
-                        kodiert(&befehl)
+                        "$p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList {}; exit $p.ExitCode",
+                        ps_text(&format!("-NoProfile -Command \"{befehl}\"")) // lesbar statt kodiert, Namen von Aufgaben enthalten nie \"
                     );
                     powershell(&erhoeht, 120).ok_or("Abgebrochen oder keine Admin-Rechte.")?;
                 }
@@ -257,7 +249,6 @@ mod tests {
         assert!(!byte_an(&[3, 0]) && !byte_an(&[7]));
         assert!(byte_an(&genehmigt_wert(true)) && !byte_an(&genehmigt_wert(false)));
         assert_eq!(genehmigt_wert(false)[11], 1); // eine FILETIME von heute endet oben mit 0x01
-        assert_eq!(kodiert("a'"), "YQAnAA==");
         assert_eq!(reg_text(REG_SZ.0, &[b'a', 0, b'b', 0, 0, 0, b'x', 0]), "ab");
         assert_eq!(reg_text(4, &[1, 0, 0, 0]), "");
         let w = reg_werte(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
