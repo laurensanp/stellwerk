@@ -256,9 +256,8 @@ pub fn karte(ordner: &Path, d: &Value) -> Result<Value, String> {
             k.remove(feld);
         }
     }
-    let neu = karten[i].clone();
     schreiben(ordner, &json!({"karten": karten, "baeume": pl["baeume"]}))?;
-    Ok(neu)
+    Ok(lesen(&ordner.join("planung.json"))?["karten"][i].clone()) // so, wie sie jetzt gespeichert ist
 }
 
 #[cfg(test)]
@@ -380,6 +379,8 @@ mod tests {
             setzen(bis, uhr).unwrap();
             assert_eq!(laden(&o).unwrap()["karten"][0]["uhr"], soll);
         }
+        let k = karte(&o, &json!({"titel": " ohne Tag ", "uhr": "10:00"})).unwrap();
+        assert_eq!((&k, &k["uhr"]), (&laden(&o).unwrap()["karten"][1], &Value::Null), "die Antwort ist die gespeicherte Karte");
         for uhr in ["24:00", "9:30", "09:60", "+9:30", "0930"] {
             assert!(setzen(json!("2026-12-11"), uhr).is_err(), "{uhr}");
         }
