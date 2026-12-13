@@ -17,7 +17,26 @@ pub fn bericht(l: &Stellwerk, projekte: &[Value]) -> Value {
     let ereignisse: Vec<Value> = ereignisse.lines().filter_map(|z| serde_json::from_str(z).ok()).collect();
     let seit = crate::ortszeit(SystemTime::now() - Duration::from_secs(3 * 86400));
     let ablauf = std::fs::read_to_string(l.projekte.git.join(r"ios\ablauf.txt")).ok().map(|t| t.trim().to_owned());
-    json!({"ausfaelle": ausfaelle(projekte, &ereignisse, &seit), "ablauf": ablauf})
+    json!({"ausfaelle": ausfaelle(projekte, &ereignisse, &seit), "ablauf": ablauf, "weg": weg(l)})
+}
+
+/// Ausgeblendetes (Projekt oder Gespräch + Zeitpunkt), auf allen Geräten dasselbe; Neues dazu erscheint wieder
+fn weg(l: &Stellwerk) -> Vec<String> {
+    std::fs::read(l.ordner.join("signale.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// für `POST /api/signale`: `{"weg": "..."}`, die letzten 50 bleiben gemerkt
+pub fn ausblenden(l: &Stellwerk, id: &str) -> Result<(), String> {
+    static SPERRE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _s = SPERRE.lock();
+    if id.is_empty() || id.chars().count() > 300 {
+        return Err("Ungültige Angabe.".into());
+    }
+    let mut w = weg(l);
+    w.retain(|x| x != id);
+    w.push(id.into());
+    let w = &w[w.len().saturating_sub(50)..];
+    crate::pruefen::ersetzen(&l.ordner.join("signale.json"), json!(w).to_string().as_bytes()).map_err(|_| "signale.json ist nicht schreibbar.".into())
 }
 
 /// Projekte mit Autostart, die nicht laufen und deren letzter Eintrag im Verlauf ein Ende ohne Zutun des Stellwerks ist
@@ -256,6 +275,12 @@ mod tests {
         assert!(g[0].contains("/repos/o/r/issues/5/comments\"") && g[0].contains(r#"data-raw = "{\"body\":\"Zeile \\\"a\\\"\\n@b \\\\\"}""#), "{}", g[0]);
         assert!(g[1].contains("/notifications/threads/1\"") && g.len() == 2);
         assert_eq!(posteingang(&l).unwrap()["nachrichten"].as_array().unwrap().len(), 4);
+        // Ausgeblendetes: doppelt zählt einmal, 50 bleiben
+        for i in [0, 0].into_iter().chain(0..=50) {
+            ausblenden(&l, &format!("x {i}")).unwrap();
+        }
+        assert!(ausblenden(&l, "").is_err());
+        assert_eq!((weg(&l).len(), weg(&l)[0].as_str(), &bericht(&l, &[])["weg"][49]), (50, "x 1", &json!("x 50")));
         let _ = std::fs::remove_dir_all(&l.ordner);
     }
 }

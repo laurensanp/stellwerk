@@ -1214,20 +1214,25 @@
   }
   @media (prefers-reduced-transparency: reduce) { :root { --glas: var(--flaeche-3); --glas-dicht: var(--flaeche-2); --glas-filter: none; } .kopf::before { background: var(--grund); } }
   /* @signale: was gerade zählt, jede Sache mit ihrem Inhalt statt als Hinweiszeile */
-  .sg { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px 48px; padding-top: 8px; }
+  .sg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px 56px; max-width: 1180px; padding-top: 8px; }
   .sg h3 { margin: 0; font: 600 17px/1.3 var(--schrift); letter-spacing: -.005em; overflow-wrap: anywhere; }
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
-  .sg-woche { grid-column: 1 / -1; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .sg-tag { flex: 1 1 0; min-width: 0; padding: 12px 8px 14px; background: var(--flaeche); }
-  .sg-tag:first-child { border-radius: 12px 0 0 12px; } .sg-tag:last-child { border-radius: 0 12px 12px 0; }
-  .sg-tag.voll { flex-grow: 2.6; } .sg-tag.heute { background: var(--flaeche-3); }
-  .sg-tag time { display: block; padding: 0 6px; white-space: nowrap; color: var(--text-3); font-size: 12.5px; }
-  .sg-tag b { margin-right: 6px; font: 600 24px/1 var(--schrift); font-variant-numeric: tabular-nums; } .sg-tag.voll b { color: var(--text); }
+  /* die Woche als Gleis: sieben Halte, die Lampe zeigt, was dort liegt */
+  .sg-woche { --halt: 70px; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 14px 10px; list-style: none; border-radius: 24px; background: var(--flaeche); }
+  .sg-woche .sg-tag { --lampe: var(--rand-stark); position: relative; min-height: 148px; padding: 8px 8px 10px; border-radius: 16px; transition: background .15s; }
+  .sg-woche .sg-tag::before { content: ""; position: absolute; top: calc(var(--halt) - 2px); left: 0; right: 0; height: 2px; border: solid var(--rand-stark); border-width: 1px 0; }
+  .sg-woche .sg-tag:first-child::before { left: 16px; } .sg-woche .sg-tag:last-child::before { -webkit-mask: linear-gradient(90deg, #000 30%, transparent); mask: linear-gradient(90deg, #000 30%, transparent); }
+  .sg-woche .sg-tag::after { content: ""; position: absolute; top: calc(var(--halt) - 6px); left: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 0 4px var(--flaeche); transition: transform .2s, background .2s, box-shadow .2s; }
+  .sg-woche .sg-tag.voll { --lampe: var(--text); } .sg-woche .sg-tag:has(.eigen) { --lampe: #9db3f7; } .sg-woche .sg-tag:has(.frist) { --lampe: var(--gelb); }
+  .sg-woche .sg-tag.heute::after { --lampe: var(--akzent); box-shadow: 0 0 0 4px var(--flaeche), 0 0 18px 5px color-mix(in srgb, var(--akzent) 50%, transparent); }
+  .sg-tag time { display: flex; flex-direction: column-reverse; gap: 4px; padding-left: 6px; white-space: nowrap; color: var(--text-2); font-size: 13px; line-height: 1.2; }
+  .sg-tag b { font: 600 26px/1 var(--schrift); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
-  .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 400 14px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
-  .sg-tag time + * { margin-top: 6px; } .sg-tag button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
-  .sg-tag small { display: block; font-size: 12.5px; color: var(--text-2); } .sg-tag .eigen { color: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
-  .sg-tag .frist, .sg-tag .frist small { color: var(--gelb); }
+  .sg-woche time + * { margin-top: 40px !important; }
+  .sg-tag button, .sg-tag .sg-fest { --ton: var(--text); display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ton) 9%, transparent); color: var(--ton) !important; font: 500 13.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .sg-tag button:hover:not(:disabled) { background: color-mix(in srgb, var(--ton) 17%, transparent); } .sg-tag .sg-fest.leise { --ton: var(--text-2); padding-left: 6px; background: none; font-weight: 400; } .sg-woche .sg-tag button { border-radius: 10px !important; }
+  .sg-tag small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--text-2); } .sg-tag .eigen { --ton: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
+  .sg-tag .frist { --ton: var(--gelb); }
   .sg-ding + .sg-ding { margin-top: 34px; }
   .sg-quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; } .sg-quer .sg-meldung { grid-column: 1 / -1; }
   .sg-log { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: color-mix(in oklab, var(--grund) 60%, #000); color: var(--text-2); font: 12.5px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -1236,51 +1241,56 @@
   .sg-faden > .leise + .sg-tun { margin-top: 12px; }
   .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
   .sg-blase:not(.auf) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid transparent; background-clip: border-box; }
-  .sg-next h3 { margin: 2px -8px 0; } .sg .sg-karte { padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 22px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; } .sg .sg-karte:hover { background: var(--flaeche-2); }
+  /* Stapel offener Ideen: oben liegt eine, die anderen schauen darunter hervor */
+  .sg-next { position: relative; isolation: isolate; margin-bottom: 20px; }
+  .sg-next.zwei::before, .sg-next.drei::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 24px; background: color-mix(in oklab, var(--flaeche-2) 70%, var(--grund)); transform: translateY(10px) scaleX(.95); }
+  .sg-next.drei::after { z-index: -2; background: color-mix(in oklab, var(--flaeche-2) 35%, var(--grund)); transform: translateY(20px) scaleX(.9); }
+  .sg-blatt { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 0 12px; box-sizing: border-box; min-height: 184px; padding: 18px 16px 16px 24px; border-radius: 24px; background: var(--flaeche-2); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.22); }
+  .sg-blatt > .leise { align-self: center; color: #9db3f7; } .sg-next h3 { grid-column: 1 / -1; margin: 2px 0 14px; }
+  .sg .sg-karte { width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text); font: 600 25px/1.25 var(--schrift); letter-spacing: -.015em; text-align: left; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; cursor: inherit; } .sg .sg-karte:hover { background: none; }
+  .sg-teile { display: flex; align-self: center; flex-wrap: wrap; gap: 6px; } .sg-teile i { width: 22px; height: 5px; border-radius: 3px; background: var(--rand-stark); } .sg-teile .an { background: #9db3f7; }
+  .sg .sg-rund { display: grid; place-items: center; flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); transition: background .15s, transform .15s; }
+  .sg .sg-rund:hover { background: color-mix(in srgb, var(--text) 16%, transparent); } .sg .sg-rund:active { transform: scale(.92); } .sg-rund .ico { width: 21px; height: 21px; color: inherit; } .sg-blatt .sg-rund { grid-column: 2; grid-row: 3; }
   .sg-faden h3 + .sg-tun { margin-top: 12px; }
   /* @ziehen: die nächste Aufgabe und Karten im Wochenband auf einen Tag ziehen */
   .sg-next, .sg-tag .eigen { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .sg-next h3 { display: flex; align-items: center; } .sg-griff { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
+  .sg-griff { display: grid; place-items: center; width: 48px; height: 40px; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
   .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
   html.sg-zieht, html.sg-zieht * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; } .sg-quelle { opacity: .4; }
-  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 26%, var(--flaeche)); box-shadow: inset 0 0 0 1.5px #9db3f7; }
+  .sg-tag.ziel, .sg-woche .sg-tag.ziel { --lampe: #9db3f7; background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg-woche .sg-tag.ziel::after { transform: scale(1.5); box-shadow: 0 0 18px 4px color-mix(in srgb, #9db3f7 55%, transparent); }
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
-  .sg .sg-schwebt .sg-tag, .sg-schwebt .sg-tag { display: block; padding: 16px 0; border-radius: 15px; text-align: center; } .sg-schwebt .sg-tag:not(.ziel) { background: none; }
-  .sg-schwebt time { display: grid; gap: 5px; padding: 0; } .sg-schwebt b { margin: 0; font-size: 20px; color: var(--text); }
+  .sg-schwebt .sg-tag { padding: 14px 0; border-radius: 15px; } .sg-schwebt time { align-items: center; padding: 0; } .sg-schwebt b { font-size: 20px; }
   #termin { width: min(420px, calc(100% - 32px)); } .te-zeit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .te-zeit input { width: 100%; min-width: 0; min-height: 44px; -webkit-appearance: none; appearance: none; }
   .te-zeit button { grid-column: 2; justify-self: end; margin-top: 6px; padding: 8px 2px; border: 0; background: none; color: var(--text-2); font-size: 13px; } #termin [hidden] { display: none; }
   #termin .pn-fuss { flex-wrap: wrap; } #termin .pn-fuss > :first-child { margin-right: auto; }
-  .sg .sg-post > * + * { margin-top: 34px; } .sg .sg-post > .sg-zuletzt + * { margin-top: 12px; }
+  .sg .sg-post > * + * { margin-top: 34px; } .sg .sg-post > .sg-zuletzt + * { margin-top: 10px; }
   .sg-faden h3 a { color: inherit; text-decoration: none; } .sg-faden h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .sg-faden h3 + .leise { margin-top: 2px; }
   .sg-sagt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; }
   .sg-kopf { width: 34px; height: 34px; margin-top: 2px; border-radius: 50%; background: var(--flaeche-3); object-fit: cover; }
   .sg-blase { justify-self: start; max-width: 100%; box-sizing: border-box; padding: 10px 15px; border-radius: 4px 16px 16px 16px; background: var(--flaeche-2); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .sg-antwort { grid-column: 2; display: flex; align-items: end; gap: 8px; margin-top: 6px; }
-  .sg .sg-antwort textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 200px; box-sizing: border-box; padding: 7px 14px; border: 1px solid var(--rand-stark); border-radius: 18px; background: transparent; color: var(--text); font: 400 14px/20px var(--text-schrift); resize: none; field-sizing: content; }
-  .sg-antwort button { min-height: 36px; } .sg-sagt .sg-meldung { grid-column: 2; }
+  .sg-antwort { grid-column: 2; display: flex; align-items: end; gap: 8px; margin-top: 8px; } .sg-feld { position: relative; flex: 1; min-width: 0; }
+  .sg .sg-antwort textarea { display: block; width: 100%; min-height: 44px; max-height: 200px; box-sizing: border-box; padding: 11px 48px 11px 18px; border: 1px solid var(--rand-stark); border-radius: 22px; background: transparent; color: var(--text); font: 400 14.5px/20px var(--text-schrift); resize: none; field-sizing: content; }
+  .sg .sg-antwort .sg-rund { width: 44px; height: 44px; } .sg .sg-feld .sg-rund { position: absolute; right: 5px; bottom: 5px; width: 34px; height: 34px; background: var(--text); color: var(--grund); } .sg-feld .sg-rund .ico { width: 18px; height: 18px; } .sg-feld:has(:placeholder-shown) .sg-rund { display: none; }
+  .sg-sagt .sg-meldung { grid-column: 2; }
   .sg-folge summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text-2); font-size: 14px; cursor: pointer; list-style: none; }
   .sg-folge summary::-webkit-details-marker { display: none; } .sg-folge summary .ico { transition: transform .2s; } .sg-folge[open] summary .ico { transform: rotate(90deg); }
   .sg-folge ul { margin: 6px 0 12px; padding: 0; list-style: none; }
   .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
   .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
-  .sg-stand { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; overflow: hidden; border-radius: 12px; }
-  .sg .sg-stand > * { box-sizing: border-box; padding: 11px 14px; border: 0; border-radius: 0 !important; background: var(--flaeche); color: var(--text-2); font: 400 12.5px/1.5 var(--text-schrift); text-align: left; text-decoration: none; }
-  .sg .sg-stand > :hover { background: var(--flaeche-2); } .sg-stand b { display: block; font: 500 14.5px/1.4 var(--text-schrift); color: var(--text); } .sg-stand .warnt b { color: var(--gelb); }
-  .sg-stand :focus-visible { outline-offset: -2px; }
-  .sg.eine { grid-template-columns: minmax(0, 660px); } .sg > [hidden] { display: none; }
+  .sg > [hidden] { display: none; }
   @media (max-width: 760px) {
-    .sg, .sg.eine { grid-template-columns: minmax(0, 1fr); gap: 36px; } .sg-woche { order: 3; display: grid; }
-    .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg .sg-next { order: 2; }   /* eine Spalte: was drängt zuerst */
-    .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -24px; }
-    .sg-tag { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; min-height: 0; padding: 8px; } .sg-tag:not(.voll) { display: none; }
-    .sg-tag > :not(time) { grid-column: 2; margin-top: 0 !important; padding-block: 8px; }
-    .sg-tag:first-child, .sg-tag:last-child { border-radius: 0; } .sg-woche { overflow: hidden; border-radius: 12px; }
-    .sg-woche.leer { grid-template-columns: repeat(7, 1fr); } .sg-woche.leer .sg-tag { display: block; padding: 10px 0; text-align: center; } .sg-woche.leer .sg-tag > :not(time) { display: none; }
-    .sg-woche.leer time { display: grid; gap: 4px; padding: 0; } .sg-woche.leer b { margin: 0; font-size: 19px; }
-    .sg-stand { order: 4; grid-template-columns: 1fr 1fr; margin-top: -14px; }
+    .sg { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+    .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
+    .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
+    /* das Gleis läuft am Handy senkrecht */
+    .sg-woche { display: block; padding: 8px 10px; } .sg-woche .sg-tag { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 34px; align-items: start; min-height: 42px; padding: 4px 4px 4px 8px; border-radius: 14px; }
+    .sg-woche .sg-tag::before, .sg-woche .sg-tag:first-child::before { top: 0; bottom: 0; left: 78px; right: auto; width: 2px; height: auto; border-width: 0 1px; } .sg-woche .sg-tag:first-child::before { top: 21px; } .sg-woche .sg-tag:last-child::before { -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent); }
+    .sg-woche .sg-tag::after { top: 15px; left: 74px; }
+    .sg-woche time { grid-row: 1; flex-direction: row; align-items: baseline; gap: 7px; padding: 7px 0 0; } .sg-woche b { width: 1.2em; font-size: 20px; }
+    .sg-woche .sg-tag > :not(time) { grid-column: 2; margin: 3px 0 !important; }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
 </style>
@@ -1306,6 +1316,10 @@
 <div class="rahmen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-mischen" viewBox="0 0 24 24"><path d="M3.5 17.5H6c5 0 6.500-11 11.500-11h3M17.500 3.500l3 3-3 3M3.500 6.500H6c1.800 0 3.100 1.400 4.100 3.100M13.800 14.400c1 1.700 2.100 3.100 3.700 3.100h3M17.500 14.500l3 3-3 3"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-kreuz" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-senden" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-griff" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/></symbol>
   <symbol id="i-einst" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-signale" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M12 16v5M9 21h6M12 7v.01M12 12v.01"/></symbol>
@@ -1385,7 +1399,6 @@
     <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
     <div class="sg-pc" role="group" aria-label="Am PC"></div>
     <div class="sg-post" role="group" aria-label="GitHub"></div>
-    <nav class="sg-stand" aria-label="Was hier erscheinen kann"></nav>
   </div>
 </section>
 
@@ -2403,10 +2416,12 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
 // @signale-js: Ausfälle, hängende Programme und Updates links, GitHub rechts, die Woche darüber.
 // Jede Sache behält ihr Element, solange sie sich nicht ändert: Knopf unter der Maus und getippte Antwort bleiben
 const sgA = document.getElementById('a-signale'), sgPc = $(sgA, '.sg-pc'), sgPost = $(sgA, '.sg-post'), sgWoche = $(sgA, '.sg-woche');
-let sgIdee = Math.floor(Date.now() / 864e5);   // jeden Tag ein anderer Vorschlag
+let sgIdee = '', sgPcZeigen = () => {};   // die Idee, die oben liegt
+const sgGesehen = new Set();   // erst kommen alle einmal dran
 let sgKalender = {}, sgTagAuf = -1;   // aufgeklappter Tag im Wochenband
 let sgTick = 0, sgLaeuft = null, sgUpdates = [];
-const sgWeg = JSON.parse(localStorage.getItem('signale-weg') || '[]');   // Ausgeblendetes: Projekt oder Gespräch + Zeitpunkt, Neues dazu erscheint wieder
+let sgWeg = [];   // Ausgeblendetes merkt sich der Server, sonst fehlt es nur auf einem Gerät
+localStorage.removeItem('signale-weg');
 const vorWann = iso => {
   const s = (new Date(iso) - Date.now()) / 1000, f = new Intl.RelativeTimeFormat('de', { numeric: 'auto' });
   return s > -60 ? 'gerade eben' : s > -3600 ? f.format(Math.round(s / 60), 'minute') : s > -86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day');
@@ -2437,7 +2452,12 @@ function sgKnopf(text, tun, melden, klasse) {   // Fehler steht bei der Sache, n
   });
   return b;
 }
-const sgAusblenden = id => { if (sgWeg.push(id) > 50) sgWeg.shift(); localStorage.setItem('signale-weg', JSON.stringify(sgWeg)); return signaleLaden(true); };
+function sgRund(bild, name, tun, melden) {
+  const b = sgKnopf('', tun, melden, 'sg-rund');
+  b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${bild}"/></svg>`; b.title = name; b.setAttribute('aria-label', name);
+  return b;
+}
+const sgAusblenden = async id => { await post('/api/signale', { weg: id }); await signaleLaden(true); };
 const ohneEtikett = t => t.replace(/\s*#[\p{L}\d_-]+/gu, '') || t;
 function sgDing(d) {
   const el = knoten('article', 'sg-ding'), m = knoten('p', 'sg-meldung'), tun = knoten('div', 'sg-tun');
@@ -2451,17 +2471,24 @@ function sgDing(d) {
     el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit), ...(d.zeilen.length ? [log] : []), tun, m);
     return el;
   }
-  if (d.art === 'next') {   // eine Karte, groß: entweder in Arbeit oder ein Vorschlag
-    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3');
-    const setzen = spalte => async () => { await post('/api/karte', { id: k.id, spalte }); await signaleLaden(true); };
-    titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); });
-    h.append(titel); el.classList.add('sg-next');
-    const griff = knoten('span', 'sg-griff'); griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>'; h.append(griff);
-    const einplanen = knoten('button', '', 'Einplanen'); einplanen.type = 'button'; einplanen.addEventListener('click', () => terminOeffnen(k));   // dasselbe ohne Ziehen
-    sgZiehbar(el, k);
-    if (d.dran) tun.append(sgKnopf('Fertig', setzen(FERTIG), m), einplanen);
-    else { tun.append(sgKnopf('Anfangen', setzen(DRAN), m), einplanen); if (d.mehr) tun.append(sgKnopf('Andere', () => { sgIdee++; return signaleLaden(true); }, m)); }
-    el.append(knoten('p', 'leise', d.dran ? 'In Arbeit' : 'Als Nächstes'), h, knoten('p', 'leise', [k.projekt, d.teile].filter(Boolean).join(', ')), tun, m);
+  if (d.art === 'next') {   // Stapel offener Ideen: auf einen Tag ziehen, antippen öffnet die Planung
+    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff'), teile = knoten('div', 'sg-teile');
+    titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); }); h.append(titel);
+    griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>';
+    if (d.teile.length) { teile.setAttribute('role', 'img'); teile.setAttribute('aria-label', `${d.teile.filter(Boolean).length} von ${d.teile.length} Teilaufgaben erledigt`); teile.append(...d.teile.map(an => knoten('i', an ? 'an' : ''))); }
+    blatt.append(knoten('p', 'leise', k.projekt || 'Ohne Projekt'), griff, h, teile);
+    if (d.andere.length) blatt.append(sgRund('mischen', 'Andere Idee', async () => {
+      const weg = !wenigBewegung.matches, hatte = sgPc.contains(document.activeElement);
+      if (weg) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(7deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
+      sgGesehen.add(k.id);
+      let rest = d.andere.filter(id => !sgGesehen.has(id));
+      if (!rest.length) { sgGesehen.clear(); rest = d.andere; }
+      sgIdee = rest[Math.floor(Math.random() * rest.length)]; sgPcZeigen();
+      const neu = $(sgPc, '.sg-blatt');
+      if (weg) neu?.animate([{ transform: 'translateY(10px) scaleX(.95)', opacity: .5 }, { transform: 'none', opacity: 1 }], WEICH);
+      if (hatte) neu?.querySelector('.sg-rund')?.focus({ preventScroll: true });
+    }, m));
+    el.classList.add('sg-next', ...['zwei', 'drei'].slice(0, d.andere.length)); el.append(blatt, m); sgZiehbar(el, k);
     return el;
   }
   const t = knoten('div'); el.classList.add('sg-quer');
@@ -2488,7 +2515,7 @@ const ghAdresse = (url, text) => {
 };
 function sgFaden(n) {
   if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Unbeantwortet');
-  if (n.id === 'fehler') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', 'GitHub'), knoten('p', 'leise', n.text)); return el; }
+  if (n.id === 'fehler' || n.id === 'kalender') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', n.name || 'GitHub'), knoten('p', 'leise', n.text)); return el; }
   const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
   const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
   if (n.id === 'folge') {
@@ -2511,35 +2538,34 @@ function sgFaden(n) {
   let bild = knoten('span', 'sg-kopf');
   if (String(n.bild).startsWith('https://avatars.githubusercontent.com/')) { bild = knoten('img', 'sg-kopf'); bild.alt = ''; bild.referrerPolicy = 'no-referrer'; bild.src = n.bild; }
   const text = knoten('p', n.text ? 'sg-blase' : 'leise', n.text || 'Ohne Text.');
-  const f = knoten('form', 'sg-antwort'), feld = knoten('textarea'), leer = n.alt ? 'Ausblenden' : 'Gelesen', los = sgKnopf(leer, async () => {
+  const f = knoten('form', 'sg-antwort'), feld = knoten('textarea'), huelle = knoten('div', 'sg-feld');
+  const los = sgRund('senden', 'Antwort senden', async () => {
     const t = feld.value.trim();
-    if (!t) return n.alt ? sgAusblenden(n.id + ' ' + n.zeit) : gelesen([n.id])();
+    if (!t) return;
     feld.disabled = true;
     try { await post('/api/github', { ids: [n.id], antwort: t }); feld.value = ''; } finally { feld.disabled = false; }
     await signaleLaden(true);
   }, m);
+  const weg = n.alt ? sgRund('kreuz', 'Ausblenden', () => sgAusblenden(n.id + ' ' + n.zeit), m) : sgRund('haken', 'Als gelesen markieren', gelesen([n.id]), m);
   feld.rows = 1; feld.maxLength = 10000; feld.placeholder = 'Antworten'; feld.setAttribute('aria-label', 'Antwort auf ' + n.titel + ', erscheint auf GitHub');
-  feld.addEventListener('input', () => { const da = feld.value.trim(); los.textContent = da ? 'Senden' : leer; });
   feld.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && feld.value.trim()) { ev.preventDefault(); los.click(); } });
   text.addEventListener('click', () => { if (!getSelection().toString()) text.classList.toggle('auf'); });   // lange Kommentare: ein Tipp zeigt alles
   f.addEventListener('submit', ev => ev.preventDefault());
-  if (n.nr) f.append(feld);
-  f.append(los);
+  if (n.nr) { huelle.append(feld, los); f.append(huelle); }
+  f.append(weg);
   const rechts = sgWann(n.zeit, n.wer + ', ');
   text.style.gridColumn = rechts.style.gridColumn = '2'; bild.style.gridRow = 'span 2';
   sagt.append(bild, rechts, text, f, m);
   el.append(sagt);
   return el;
 }
-function sgNext(p) {
-  const teile = k => { const t = (k.notiz || '').split('\n').filter(z => TEIL.test(z)); return t.length ? `${t.filter(z => /\[[xX]\]/.test(z)).length} von ${t.length}` : ''; };
-  const ding = (k, dran, mehr) => ({ art: 'next', id: dran ? 'n' + k.id : 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte }, teile: teile(k), dran, mehr });
-  const dran = p.karten.filter(k => k.spalte === DRAN);
-  if (dran.length) return dran.slice(0, 3).map(k => ding(k, true));
-  // Geplantes vor Ideen, gleiche Aufgabe in mehreren Projekten nur einmal; was einen Tag hat, steht schon in der Woche
-  const frei = p.karten.filter(k => !k.bis), geplant = frei.some(k => k.spalte === 1) ? 1 : 0;
-  const wahl = [...new Map(frei.filter(k => (k.spalte || 0) === geplant).map(k => [k.titel, k])).values()];
-  return wahl.length ? [ding(wahl[sgIdee % wahl.length], false, wahl.length > 1)] : [];
+function sgNext(p) {   // offen: Ideen und Geplantes ohne Tag, gleiche Aufgabe in mehreren Projekten nur einmal
+  const offen = [...new Map(p.karten.filter(k => !k.bis && (k.spalte || 0) < DRAN).map(k => [k.titel, k])).values()];
+  const k = offen.find(x => x.id === sgIdee) || offen[Math.floor(Date.now() / 864e5) % offen.length];   // jeden Tag liegt eine andere oben
+  if (!k) return [];
+  sgIdee = k.id;
+  return [{ art: 'next', id: 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte },
+    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).slice(0, 12).map(z => /\[[xX]\]/.test(z)), andere: offen.filter(x => x !== k).map(x => x.id) }];
 }
 // Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
 function sgZeit(iso, zone) {
@@ -2578,7 +2604,6 @@ function sgWocheZeigen(p, ablauf) {
   const tage = sgTage(p, ablauf), stand = new Date().toDateString() + sgTagAuf + JSON.stringify(tage);
   if (sgZug || sgWoche.stand === stand) return;
   sgWoche.stand = stand;
-  sgWoche.classList.toggle('leer', !tage.some(x => x.dinge.length));
   sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
@@ -2603,7 +2628,7 @@ function sgZiehbar(el, karte) {
   el.addEventListener('pointerdown', ev => {
     if (sgZug || ev.button || !ev.isPrimary) return;
     const griff = !!ev.target.closest('.sg-griff');
-    if (ev.target.closest('.sg-tun')) return;
+    if (ev.target.closest('.sg-rund')) return;
     sgZug = { el, karte, id: ev.pointerId, x: ev.clientX, y: ev.clientY, sofort: griff || ev.pointerType === 'mouse' };
     if (!sgZug.sofort) sgZug.uhr = setTimeout(sgLos, 300);
   });
@@ -2612,11 +2637,11 @@ function sgZiehbar(el, karte) {
   el.addEventListener('dragstart', ev => ev.preventDefault());
 }
 function sgLos() {
-  const z = sgZug, r = sgWoche.getBoundingClientRect(), unten = document.querySelector('.inhalt').getBoundingClientRect();
+  const z = sgZug, r = sgWoche.getBoundingClientRect(), sicht = document.querySelector('.inhalt').getBoundingClientRect(), [oben, unten] = schmal.matches ? [60, innerHeight - 90] : [sicht.top, sicht.bottom];
   z.geist = knoten('div', 'sg-geist', ohneEtikett(z.karte.titel)); document.body.append(z.geist);
   document.documentElement.classList.add('sg-zieht'); z.el.classList.add('sg-quelle');
-  // am Handy zeigt das Band nur volle Tage, und am PC kann es weggescrollt sein: dann schwebt die Woche herein
-  if (schmal.matches || r.top < unten.top || r.bottom > unten.bottom) {
+  // ist die Woche nicht ganz zu sehen, schwebt sie herein
+  if (r.top < oben || r.bottom > unten) {
     z.woche = knoten('ol', 'sg-schwebt');
     for (let i = 0; i < 7; i++) {
       const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute')), zeit = knoten('time'); d.setDate(d.getDate() + i);
@@ -2690,56 +2715,37 @@ teForm.addEventListener('click', async ev => {
 teDialog.addEventListener('click', ev => { if (ev.target === teDialog) teDialog.close(); });   // daneben getippt
 
 const zumKalender = async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
-// Immer dieselben vier Felder, auch wenn alles ruhig ist: so sieht man, was es hier gibt
-const sgStand = $(sgA, '.sg-stand');
-function sgStandZeigen(felder) {
-  const stand = JSON.stringify(felder.map(f => [f[0], f[1], !!f[3]]));
-  if (sgStand.stand === stand) return;
-  sgStand.stand = stand;
-  sgStand.replaceChildren(...felder.map(([name, wert, ziel, warnt]) => {
-    const el = knoten(typeof ziel === 'string' ? 'a' : 'button', warnt ? 'warnt' : '', name);
-    if (typeof ziel === 'string') { el.href = ziel; if (ziel[0] !== '/') { el.target = '_blank'; el.rel = 'noopener'; } }
-    else { el.type = 'button'; el.addEventListener('click', ziel); }
-    el.append(knoten('b', '', wert));
-    return el;
-  }));
-}
 function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion noch nicht
   if (sgLaeuft && nachAktion) return sgLaeuft.then(() => signaleLaden());
   return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
 }
 async function signaleHolen() {
-  const holen = async pfad => { const r = await fetch(pfad), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
+  const holen = async pfad => { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung')]);
+  sgWeg = s.weg;
   sgWocheZeigen(plan, s.ablauf);
   const pcDinge = [
     ...s.ausfaelle.map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
     ...prog.programme.filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
   ];
-  const next = sgNext(plan);
-  sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...next], sgDing);
+  sgPcZeigen = () => sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...sgNext(plan)], sgDing);
+  sgPcZeigen();
   const [g, u, k] = await Promise.all(langsam);
   sgKalender = k; sgWocheZeigen(plan, s.ablauf);
   const neu = u.projekte.filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
   sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
-  sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...next], sgDing);
+  sgPcZeigen();
+  const ohne = g.anmelden && document.querySelector('meta[name=nutzer]')?.dataset.quelle === 'passwort';
   const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt && !sgWeg.includes(x.id + ' ' + x.zeit)).slice(0, 1);   // nur das neueste
   sgSetzen(sgPost, [
-    ...(g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut),
+    ...(k.fehler ? [{ id: 'kalender', name: 'Kalender', text: k.fehler }] : []),
+    ...(g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
   sgPc.hidden = !sgPc.children.length; sgPost.hidden = !sgPost.children.length;
-  $(sgA, '.sg').classList.toggle('eine', sgPc.hidden !== sgPost.hidden);
-  const laufen = Object.values(karten).filter(x => x.daten.prozesse.length).length, termine = sgTermine().length, offen = laut.length + alt.length;
-  sgStandZeigen([
-    ['Projekte', s.ausfaelle.length ? s.ausfaelle.length + ' ausgefallen' : laufen + ' laufen', () => schmal.matches ? teilZeigen('projekte') : ansehen('projekte'), s.ausfaelle.length],
-    ['Updates', neu.length ? neu.length + ' neu' : 'Alles aktuell', () => ansehen('updates'), neu.length],
-    ['GitHub', g.anmelden ? 'Anmelden' : g.fehler ? 'Nicht erreichbar' : offen ? offen + ' offen' : 'Nichts Neues', g.anmelden ? '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale') : 'https://github.com/notifications', g.fehler],
-    ['Kalender', !k.an ? 'Verbinden' : k.fehler ? 'Nicht erreichbar' : anzahl(termine, 'Termin', 'Termine'), zumKalender, k.fehler],
-  ]);
   document.getElementById('n-signale').textContent = pcDinge.length + laut.length || '';
   ortZeigen();
 }

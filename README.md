@@ -72,11 +72,11 @@ Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zu
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
 - **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender. Karten sind blau, Kalendertermine weiß, Überfälliges gelb.
-- **Einplanen:** Die Karte unter „Als Nächstes“ auf einen Tag der Woche ziehen, am Handy am Griff oder nach langem Drücken. Danach lässt sich eine Uhrzeit setzen, muss aber nicht. Aus „Ideen“ rückt sie dabei nach „Geplant“. Ein Klick auf eine blaue Karte im Wochenband ändert Titel, Tag und Uhrzeit oder nimmt sie wieder herunter. Termine aus dem Kalender sind nur zu lesen.
+- **Einplanen:** Die oberste Idee auf einen Tag der Woche ziehen, am Handy am Griff oder nach langem Drücken. Danach lässt sich eine Uhrzeit setzen, muss aber nicht. Aus „Ideen“ rückt sie dabei nach „Geplant“. Ein Klick auf eine blaue Karte im Wochenband ändert Titel, Tag und Uhrzeit oder nimmt sie wieder herunter. Termine aus dem Kalender sind nur zu lesen.
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
-- **Als Nächstes:** die Karten in „Dran“ mit „Fertig“. Ist dort keine, ein Vorschlag aus „Geplant“ oder den Ideen, jeden Tag ein anderer.
+- **Offene Ideen:** ein Stapel aus „Ideen“ und „Geplant“ ohne Tag, jeden Tag liegt eine andere oben. Der Mischknopf holt die nächste, bis alle einmal dran waren.
 - **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso das neueste gelesene Gespräch, das noch offen und unbeantwortet ist.
-- **Leiste unten:** Projekte, Updates, GitHub und Kalender mit ihrem Stand, auch wenn nichts los ist. Ein Tipp führt dorthin.
+- **Ausblenden** gilt auf allen Geräten, bis es etwas Neues dazu gibt (gemerkt in `signale.json`).
 
 **Kalender verbinden:** Einstellungen → „Kalender“, dort den iCal-Link einfügen (Google: „Privatadresse im iCal-Format“, iCloud: „Öffentlicher Kalender“). Wer den Link kennt, kann den ganzen Kalender lesen. Er steht deshalb nur in `kalender.txt` im Installordner und wird nie angezeigt. Die Termine sieht jeder, der sich im Stellwerk anmelden darf. Neu geholt wird alle zehn Minuten, geändert wird im Kalender nichts.
 

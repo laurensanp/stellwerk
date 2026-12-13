@@ -700,6 +700,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
         },
         "/api/projekt-neu" => aktionen::projekt_neu(l, d, lokal),
         "/api/github" => crate::signale::erledigen(l, d),
+        "/api/signale" => crate::signale::ausblenden(l, s("weg")?).map(ok),
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
         "/api/ordner-waehlen" => aktionen::ordner_waehlen().map(|o| json!({"ordner": o})),
         "/api/programm" => crate::programme::aktion(l, s("id")?, s("was")?, d["fenster"].as_str()),
