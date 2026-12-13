@@ -9,6 +9,7 @@ verlauf.jsonl
 rust/target/
 .impeccable/
 api-schluessel.txt
+kalender.txt
 .env
 nutzer.json
 sitzungen.json
