@@ -154,6 +154,9 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
                            "dran_seit": seit("dran_seit", DRAN), "bis": bis, "uhr": uhr, "wieder": wieder}));
     }
     sauber.append(&mut kopien);
+    if sauber.len() > 500 {
+        return Err("Die Tafel ist voll (500 Karten). Bitte erst Fertiges archivieren.".into()); // mit 501 ginge danach gar kein Speichern mehr
+    }
     let mut lagen = serde_json::Map::new();
     match &d["baeume"] {
         Value::Null => {}
@@ -335,6 +338,19 @@ mod tests {
             assert_eq!(std::fs::read_to_string(o.join("planung.json")).unwrap(), kaputt);
         }
         assert!(!o.join("planung.json.neu").exists());
+        let _ = std::fs::remove_dir_all(&o);
+    }
+
+    #[test]
+    fn wiederholung_sprengt_die_tafel_nicht() {
+        let o = std::env::temp_dir().join(format!("stellwerk-voll-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&o);
+        std::fs::create_dir_all(&o).unwrap();
+        let karten: Vec<Value> = (0..500).map(|i| json!({"id": format!("a{i}"), "titel": "t", "spalte": 1, "wieder": "tag"})).collect();
+        speichern(&o, &json!({"karten": karten})).unwrap();
+        assert!(karte(&o, &json!({"id": "a0", "spalte": 3})).unwrap_err().contains("voll"));
+        assert_eq!(liste(&laden(&o).unwrap(), "karten").len(), 500);
+        karte(&o, &json!({"id": "a0", "titel": "geht noch"})).unwrap();
         let _ = std::fs::remove_dir_all(&o);
     }
 
