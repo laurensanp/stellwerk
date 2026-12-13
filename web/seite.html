@@ -1088,6 +1088,26 @@
   .ls-roh > summary::before, .plan-sicht summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 0 2px; border: solid var(--text-3); border-width: 0 1.75px 1.75px 0; transform: rotate(-45deg); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
   .ls-roh[open] > summary::before, .plan-sicht details[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
   .mehr-menue .m-titel { line-height: 1.35; } .planung-kopf .mehr { margin-left: auto; } .mehr.springen summary .pfeil { width: 6px; height: 6px; margin: -3px 2px 0 4px; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } .plan-sicht summary .leise { margin-left: 0; } .marke { vertical-align: top; }
+  /* @liste: Planung als Liste, ein Projekt je Zeile */
+  #a-planung.als-liste :is(.projekt-filter, .neue-projekte) { display: none; }
+  #plan-liste { width: 100%; } #plan-liste > * { max-width: 1100px; }
+  .p-projekt, .p-rest { border-bottom: 1px solid var(--rand); } .p-rest > .p-projekt { margin-left: 20px; } .p-rest > .p-projekt:last-child { border: 0; }
+  .plan-sicht :is(.p-projekt, .p-rest) > summary { min-height: 48px; cursor: pointer; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+  .p-projekt > summary .name { font: 600 15px/1.3 var(--text-schrift); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .p-rest, .p-rest .name { color: var(--text-2); }
+  .p-projekt > summary:hover .name, .p-rest > summary:hover { color: var(--text); } .p-projekt[open] > summary .name { color: var(--text); }
+  .p-stand { display: flex; gap: 10px; margin-left: auto; flex: none; font-size: 13px; color: var(--text-3); } .p-stand b { font-weight: 600; color: var(--akzent-text); }
+  .p-projekt > :not(summary) { margin-left: 20px; } .p-projekt[open] { padding-bottom: 14px; }
+  .p-gruppe { margin-bottom: 10px; } .p-gruppe.leer, .plan-sicht .such-weg { display: none; } #plan-liste.zieht .p-gruppe.leer { display: block; } .p-gruppe.leer .p-liste { min-height: 36px; }
+  .p-gruppe h4, .plan-sicht .p-gruppe > summary { margin: 0; padding: 4px 0; font: 500 13px/1.5 var(--text-schrift); color: var(--text-3); }
+  .p-neu { margin-bottom: 14px; } .p-projekt > .p-plus { display: block; width: auto; margin-bottom: 6px; padding: 8px 0; }
+  @media (max-width: 860px) {
+    #plan-liste { display: grid; align-content: start; } #plan-liste[hidden] { display: none; }
+    .p-projekt, .p-rest, .p-rest > .p-projekt:last-child { border: 0; background: var(--flaeche); border-radius: 20px; margin: 0 0 8px; padding: 0 14px; } .p-projekt[open] { padding-bottom: 10px; }
+    .p-rest, .p-rest > .p-projekt { background: none; padding: 0; margin-left: 0; } .p-rest > summary { padding: 0 14px; } .p-rest > .p-projekt { padding: 0 14px; background: var(--flaeche); }
+    .plan-sicht :is(.p-projekt, .p-rest) > summary { min-height: 52px; } .p-projekt > :not(summary) { margin-left: 0; } .p-projekt > summary .name { font-size: 16px; }
+    .p-projekt .p-liste { border: 0; border-radius: 12px; overflow: hidden; } .p-projekt > .p-plus { width: 100%; margin: 0; } .p-fertig > summary { min-height: 44px; }
+    #a-planung.als-liste .planung-kopf { flex-wrap: nowrap; } #a-planung.als-liste .sicht-wahl { flex: 1; width: auto; min-width: 0; }
+  }
   @media (min-width: 861px) {   /* Text und Symbole beginnen und enden genau an der Kante der Seite, nur der Hover ragt darüber hinaus */
     .prog-kopf { margin-inline: -10px; padding-inline: 10px; } .prog-spalten { padding-inline: 0; } .prog-innen { padding-inline: 46px 0; } .prog-meldung { padding-inline: 46px 0; }
     .klapp, button.klapp, button.klapp:hover:not(:disabled) { padding-inline: 0; background: none !important; }
@@ -1985,6 +2005,7 @@ function suchen() {
   const w = suche.value.trim().toLowerCase();
   for (const el of document.querySelectorAll(SUCHBAR))
     el.classList.toggle('such-weg', !!w && !suchText(el).includes(w));
+  listeSuchen(w);
 }
 suche.addEventListener('input', suchen);
 suche.addEventListener('keydown', ev => { if (ev.key === 'Escape' && suche.value) { suche.value = ''; suchen(); ev.stopPropagation(); } });
@@ -2621,7 +2642,7 @@ function zuKarte(id) {
     if (projektFilter.value) { projektFilter.value = ''; sichtZeichnen(); }
     const row = planA.querySelector(`.plan-sicht:not([hidden]) [data-id="${CSS.escape(id)}"]`);
     if (!row) return;
-    row.closest('details')?.setAttribute('open', '');
+    for (let d = row.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     row.scrollIntoView({ block: 'center' });
     return row.click();
   }
@@ -2875,9 +2896,10 @@ function zettelForm(z, s, k) {
   }
   const wieder = knoten('select'); wieder.setAttribute('aria-label', 'Wiederholen'); wieder.append(new Option('Wiederholen: nie', ''), ...Object.entries(WIEDER).map(([w, t]) => new Option(t, w, false, z?.wieder === w)));   // @wieder-js
   f.append(titel, projekt, notiz, bis, wieder, knoepfe);
-  const spalte = z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, deshalb hier
+  const spalte = sicht === 'liste' || z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, die Liste zeigt leere Spalten nicht
+  if (!z && sicht === 'liste') projekt.hidden = true;   // steht schon darüber
   if (spalte) {
-    spalte.setAttribute('aria-label', 'Spalte'); spalte.append(...planung.spalten.map((n, i) => new Option(n, i, false, i === z.spalte)));
+    spalte.setAttribute('aria-label', 'Spalte'); spalte.append(...planung.spalten.map((n, i) => new Option(n, i, false, i === (z ? z.spalte : s))));
     projekt.before(spalte);
   }
   f.addEventListener('submit', ev => {
@@ -2888,12 +2910,12 @@ function zettelForm(z, s, k) {
     const alt = z ? z.projekt || '' : k || '';
     if (planung.baeume[alt] === undefined) planung.baeume[alt] = null;
     if (z) { Object.assign(z, daten); if (spalte && +spalte.value !== z.spalte) verschieben(z, +spalte.value); }
-    else { z = { id: zettelNummer(), spalte: s, ...daten }; planung.karten.push(z); verschieben(z, s); }   // erst rein, dann ans Spaltenende
+    else { z = { id: zettelNummer(), spalte: s, ...daten }; planung.karten.push(z); verschieben(z, spalte ? +spalte.value : s); }   // erst rein, dann ans Spaltenende
     brettZeichnen(z.id); planungSpeichern();
   });
   ab.addEventListener('click', () => brettZeichnen(z?.id));
   f.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); brettZeichnen(z?.id); } });
-  if (!spalte) requestAnimationFrame(() => titel.focus({ preventScroll: true }));   // schmal klappte sonst bei jedem Antippen die Tastatur auf
+  if (!z || !schmal.matches) requestAnimationFrame(() => titel.focus({ preventScroll: true }));   // schmal klappte sonst bei jedem Antippen die Tastatur auf
   return f;
 }
 
@@ -3807,7 +3829,7 @@ function filterFuellen() {
 function zeileKnoten(z) {
   const li = knoten('li', 'p-zeile' + (etiketten(z.titel).includes('dringend') ? ' dringend' : ''));
   li.dataset.id = z.id;
-  li.append(knoten('p', 'titel', etikettFrei(z.titel)), knoten('span', 'projekt', projektName(z.projekt)));
+  li.append(knoten('p', 'titel', etikettFrei(z.titel)));
   const t = teilStand(z);
   if (t.alle) {
     const n = knoten('span', 'teil-zahl'), ring = knoten('span', 'ring');
@@ -3817,19 +3839,58 @@ function zeileKnoten(z) {
   for (const n of [bisKnoten(z), dranSeitKnoten(z), etikettKnoten(z)]) if (n) li.append(n);
   return li;   // bedienbar macht listeBedienbar()
 }
+// Liste: eine Zeile je Projekt, höchstens eines offen. listeOffen: 'p' + Projekt, '' = alle zu, null = noch nie gewählt
+let listeOffen = localStorage.getItem('planung-liste-offen');
+function listeMerken(w) { listeOffen = w; localStorage.setItem('planung-liste-offen', w); }
 function listeZeichnen() {
-  const el = sichtEl.liste, erst = !el.childElementCount;
-  const offen = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.s)), ks = gefiltert();
-  el.replaceChildren(...planung.spalten.map((name, s) => {
-    const meine = ks.filter(z => z.spalte === s), d = knoten('details', 'p-gruppe'), sum = knoten('summary', '', name), ul = knoten('ul', 'p-liste');
-    d.dataset.s = s; d.open = erst ? s !== FERTIG : offen.has(String(s));
-    sum.append(knoten('span', 'leise', String(meine.length)));
-    ul.append(...meine.map(zeileKnoten));
-    if (!meine.length) ul.append(knoten('li', 'p-zeile leise', 'Keine Karten'));
-    d.append(sum, ul);
-    return d;
-  }));
+  const el = sichtEl.liste, fertigOffen = !!el.querySelector('.p-fertig[open]'), restOffen = !!el.querySelector('.p-rest[open]');
+  const ks = planung.karten.filter(z => !etikettFilter || etiketten(z.titel).includes(etikettFilter)), von = k => ks.filter(z => (z.projekt || '') === k);
+  const alle = [...new Set([...baumSchluessel(), ...Object.keys(karten)])].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+  const mit = alle.filter(k => von(k).length), ohne = etikettFilter ? [] : alle.filter(k => !von(k).length);
+  if (listeOffen === null && mit.length) listeOffen = 'p' + (mit.find(k => von(k).some(z => z.spalte === DRAN)) ?? mit[0]);
+  el.replaceChildren(...mit.map(k => projektKnoten(k, von(k), fertigOffen)));
+  if (ohne.length) {
+    const d = knoten('details', 'p-rest'); d.open = restOffen || ohne.includes(listeOffen?.slice(1)) && !!listeOffen;
+    d.append(knoten('summary', '', `Ohne Karten (${ohne.length})`), ...ohne.map(k => projektKnoten(k, [], false)));
+    el.append(d);
+  }
+  if (!mit.length && etikettFilter) el.append(knoten('p', 'leise', 'Keine Karten mit diesem Etikett.'));
   listeBedienbar();
+}
+function projektKnoten(k, ks, fertigOffen) {
+  const d = knoten('details', 'p-projekt'), sum = knoten('summary'), zahl = knoten('span', 'p-stand');
+  const offen = ks.filter(z => z.spalte !== FERTIG).length, dran = ks.filter(z => z.spalte === DRAN).length;
+  d.dataset.k = k; d.name = 'planung-projekt'; d.open = listeOffen === 'p' + k;   // gleicher name: geht eines auf, geht das andere zu
+  if (dran) zahl.append(knoten('b', '', dran + ' dran'));
+  if (offen > dran) zahl.append(knoten('span', '', offen - dran + (dran ? ' weitere' : ' offen')));
+  if (ks.length && !offen) zahl.append('alles fertig');
+  sum.append(knoten('span', 'name', projektName(k)), zahl); d.append(sum);
+  for (const s of [DRAN, 1, 0, FERTIG]) {
+    const meine = ks.filter(z => z.spalte === s), zu = s === FERTIG, g = knoten(zu ? 'details' : 'div', 'p-gruppe' + (meine.length ? '' : ' leer') + (zu ? ' p-fertig' : ''));
+    const ul = knoten('ul', 'p-liste'); g.dataset.s = s; if (zu) g.open = fertigOffen;
+    ul.append(...meine.map(zeileKnoten));
+    g.append(knoten(zu ? 'summary' : 'h4', '', planung.spalten[s] + (zu ? ` (${meine.length})` : '')), ul); d.append(g);
+  }
+  const plus = knoten('button', 'p-plus', '+ Karte'); plus.type = 'button'; plus.addEventListener('click', () => neuInSicht(d));
+  d.lastChild.before(plus);
+  d.addEventListener('toggle', () => {
+    if (suche.value.trim()) return;   // die Suche klappt selbst auf
+    if (d.open) listeMerken('p' + k); else if (listeOffen === 'p' + k) listeMerken('');
+  });
+  return d;
+}
+// Suche in der Liste: Projekte mit Treffern gehen auf, der Rest verschwindet; der Projektname zählt als Treffer für alle seine Karten
+function listeSuchen(w) {
+  if (!planung || sicht !== 'liste') return;
+  if (!w) return listeZeichnen();
+  for (const d of sichtEl.liste.querySelectorAll('.p-projekt')) {
+    const zeilen = [...d.querySelectorAll('[data-id]')];
+    if ($(d, '.name').textContent.toLowerCase().includes(w)) for (const z of zeilen) z.classList.remove('such-weg');
+    const da = zeilen.some(z => !z.classList.contains('such-weg'));
+    d.removeAttribute('name'); d.classList.toggle('such-weg', !da); d.open = da;
+    for (const g of d.querySelectorAll('.p-gruppe')) { const t = !!g.querySelector('[data-id]:not(.such-weg)'); g.classList.toggle('such-weg', !t); if (g.matches('details')) g.open = t; }
+  }
+  $(sichtEl.liste, '.p-rest')?.classList.add('such-weg');
 }
 function zeitZeichnen() {
   const heute = Date.now(), tagEnde = iso => { const [j, m, t] = iso.split('-').map(Number); return new Date(j, m - 1, t, 23, 59).getTime(); };
@@ -3887,6 +3948,8 @@ function sichtZeigen(s) {
   // Zoom, Anordnen und „Zu Projekt“ gelten nur für die Karte
   $(planA, '.kopf-gruppe[aria-label="Ansicht"]').hidden = s !== 'karte';
   $(planA, 'details.springen').style.display = s === 'karte' ? '' : 'none';
+  planA.classList.toggle('als-liste', s === 'liste');   // dort ist die Liste selbst die Projektwahl
+  if (s === 'liste' && projektFilter.value) listeMerken(projektFilter.value);
   uebersichtHeim();
   sichtZeichnen();
   if (planung && schmal.matches) baumEinpassen();
@@ -3938,7 +4001,7 @@ function zeileBedienbar(row, z) {
       const alle = [...row.closest('.plan-sicht').querySelectorAll('[data-id]')], i = alle.indexOf(row);
       ev.preventDefault(); alle[i + (k === 'ArrowDown' ? 1 : -1)]?.focus(); return;
     }
-    const eigene = gefiltert().filter(x => x.spalte === z.spalte), i = eigene.indexOf(z);
+    const eigene = gefiltert().filter(x => x.spalte === z.spalte && (sicht !== 'liste' || (x.projekt || '') === (z.projekt || ''))), i = eigene.indexOf(z);
     if (k === 'ArrowLeft' && z.spalte > 0) verschieben(z, z.spalte - 1);
     else if (k === 'ArrowRight' && z.spalte < planung.spalten.length - 1) verschieben(z, z.spalte + 1);
     else if (k === 'ArrowUp' && i > 0) verschieben(z, z.spalte, eigene[i - 1].id);
@@ -3947,32 +4010,29 @@ function zeileBedienbar(row, z) {
     ev.preventDefault(); sichtAendern(z, z.titel + ': ' + planung.spalten[z.spalte]);
   });
 }
-function neuInSicht(s, ul) {
-  const p = projektFilter.value ? projektFilter.value.slice(1) : planung.karten.find(x => x.id === sichtWahl)?.projekt || '';
-  const li = knoten('li', 'p-zeile'); li.append(zettelForm(null, s, p)); ul.append(li); $(li, 'input')?.focus();
+function neuInSicht(d) {
+  const plus = $(d, '.p-plus'); if (!plus) return $(d, '.p-neu input')?.focus();
+  const neu = knoten('div', 'p-neu'); neu.append(zettelForm(null, 0, d.dataset.k)); plus.replaceWith(neu); $(neu, 'input').focus();
 }
 // Liste: Zeilen ziehen; Ziel ist eine Zeile (davor einsortieren) oder die Gruppe (ans Ende)
 function listeBedienbar() {
   for (const ul of sichtEl.liste.querySelectorAll('.p-liste')) {
-    const s = +ul.closest('details').dataset.s;
+    const s = +ul.closest('[data-s]').dataset.s, k = ul.closest('.p-projekt').dataset.k, hier = () => zieht && (zieht.projekt || '') === k;
     for (const row of ul.querySelectorAll('[data-id]')) {
       const z = planung.karten.find(x => x.id === row.dataset.id);
       row.draggable = true;
-      row.addEventListener('dragstart', ev => { zieht = z; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', z.id); row.classList.add('zieht'); });
-      row.addEventListener('dragend', () => { zieht = null; row.classList.remove('zieht'); });
+      row.addEventListener('dragstart', ev => { zieht = z; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', z.id); row.classList.add('zieht'); setTimeout(() => sichtEl.liste.classList.add('zieht')); });   // erst danach: verschiebt sich sofort etwas, bricht Chrome das Ziehen ab
+      row.addEventListener('dragend', () => { zieht = null; row.classList.remove('zieht'); sichtEl.liste.classList.remove('zieht'); });
       zeileBedienbar(row, z);
     }
-    ul.addEventListener('dragover', ev => { if (zieht) { ev.preventDefault(); ul.classList.add('ziel'); } });
+    ul.addEventListener('dragover', ev => { if (hier()) { ev.preventDefault(); ul.classList.add('ziel'); } });
     ul.addEventListener('dragleave', () => ul.classList.remove('ziel'));
     ul.addEventListener('drop', ev => {
       ev.preventDefault(); ul.classList.remove('ziel');
       const z = zieht, vor = ev.target.closest('[data-id]')?.dataset.id;
       if (!z || vor === z.id) return;
-      verschieben(z, s, vor); sichtAendern(z, z.titel + ': ' + planung.spalten[s]);
+      sichtEl.liste.classList.remove('zieht'); verschieben(z, s, vor); sichtAendern(z, z.titel + ': ' + planung.spalten[s]);
     });
-    const plus = knoten('button', 'p-plus', '+ Karte'); plus.type = 'button';
-    plus.addEventListener('click', () => { plus.parentElement.remove(); neuInSicht(s, ul); });
-    const li = knoten('li', 'p-plus-zeile'); li.append(plus); ul.append(li);
   }
 }
 // Zeitleiste: Balken oder Punkt seitlich ziehen setzt die Fälligkeit (ganze Tage)
@@ -4002,14 +4062,14 @@ planA.addEventListener('karte-neu', () => {
   const el = sichtEl[sicht]?.querySelector(`[data-id="${CSS.escape(sichtWahl)}"]`);
   if (el && !planA.querySelector('.plan-sicht .zettel-form')) el.focus({ preventScroll: false });
 });
-document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Karte in der Gruppe der gewählten Zeile
+document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Karte im offenen Projekt
   if (ansicht !== 'planung' || sicht === 'karte' || ev.ctrlKey || ev.altKey || ev.metaKey || ev.key.toLowerCase() !== 'n') return;
   if (ev.target.closest('input, textarea, select, [contenteditable], .zettel-form, #archiv, #woche, #tasten-hilfe')) return;
   ev.preventDefault(); ev.stopImmediatePropagation();
-  if (sicht === 'zeit') sichtZeigen('liste');
-  const s = planung.karten.find(x => x.id === sichtWahl)?.spalte ?? 0;
-  const d = sichtEl.liste.querySelector(`details[data-s="${s}"]`); d.open = true;
-  $(d, '.p-plus-zeile')?.remove(); neuInSicht(s, $(d, '.p-liste'));
+  const z = planung.karten.find(x => x.id === sichtWahl);
+  if (sicht === 'zeit') { if (z) listeMerken('p' + (z.projekt || '')); sichtZeigen('liste'); }
+  const d = $(sichtEl.liste, '.p-projekt[open]') ?? $(sichtEl.liste, '.p-projekt');
+  if (d) { d.open = true; neuInSicht(d); }
 }, true);
 
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“

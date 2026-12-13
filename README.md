@@ -142,6 +142,7 @@ Eine Karte zum Verschieben und Zoomen, darauf ein Baum pro Projekt mit vier Spal
 Gespeichert in `planung.json` im Installordner.
 
 - Freie Fläche ziehen oder Strg + Mausrad (hoch/runter) bzw. Umschalt + Mausrad (seitlich) bewegt die Karte, das Mausrad zoomt. Strg + Ziehen wählt mehrere Bäume aus, die man dann an einer Wurzel gemeinsam verschiebt. Einen Baum zieht man an seinem Namen, Karten zieht man in andere Spalten und Bäume.
+- **Liste:** eine Zeile pro Projekt mit der Zahl offener Karten, höchstens ein Projekt ist aufgeklappt. Darin stehen nur die Spalten mit Karten, „Fertig“ bleibt zu. Projekte ohne Karten sammelt „Ohne Karten“ am Ende. Die Suche klappt die Treffer auf.
 - **Fällig bis:** Eine Karte kann ein Datum haben (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
 - **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
   „Etiketten“ im Menü ⋯ listet alle Etiketten mit der Zahl offener Karten.
