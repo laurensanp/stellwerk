@@ -24,7 +24,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
     }
     let Ok(link) = std::fs::read_to_string(l.ordner.join(DATEI)) else { return json!({"an": false}) };
     let d = match holen(l, link.trim()) {
-        Ok(t) => json!({"an": true, "name": name(&t), "termine": termine(&t, &heute)}),
+        Ok(t) => json!({"an": true, "name": name(&t), "termine": termine(&t, &heute, crate::ortszeit)}),
         // kurz gestört: die Termine von eben bleiben stehen
         Err(e) => {
             let mut d = alt.map_or_else(|| json!({"an": true, "termine": []}), |(_, _, d)| d);
@@ -127,6 +127,17 @@ fn zeitpunkt(w: &str) -> Option<i64> {
     Some(tag(j, m, t) * 1440 + i64::from(uhr))
 }
 
+/// wie `zeitpunkt`, aber auf der Uhr, nach der der Termin selbst geht: steht nur er in einer Zone, wird UTC umgerechnet.
+/// shortcut: mit der Zone dieses PCs (`ort`), bei Serien aus anderen Zonen stimmt UTC dann nahe Mitternacht nicht
+fn zum_start(w: &str, start: &str, ort: fn(SystemTime) -> String) -> Option<i64> {
+    let m = zeitpunkt(w)?;
+    // „für immer“ steht auch als Jahr 9999 da, so weit rechnet `ort` nicht
+    if !w.ends_with('Z') || start.ends_with('Z') || !start.contains('T') || !(0..250_000_000).contains(&m) {
+        return Some(m);
+    }
+    zeitpunkt(&ort(SystemTime::UNIX_EPOCH + Duration::from_secs(m as u64 * 60)).replace(['-', ':'], ""))
+}
+
 /// `P1DT2H30M` in Minuten
 fn dauer(w: &str) -> i64 {
     let (mut n, mut summe) = (0i64, 0i64);
@@ -225,7 +236,7 @@ fn d_im(d: i64) -> u32 {
 }
 
 /// Termine von heute an, sieben Tage, dazu je ein Tag Rand für andere Zeitzonen; laufende mehrtägige zählen mit
-fn termine(t: &str, heute: &str) -> Vec<Value> {
+fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
     let Some(heute) = zeitpunkt(&heute.replace('-', "")).map(|m| m / 1440) else { return vec![] };
     let mut alle: Vec<HashMap<String, (String, String)>> = vec![];
     let mut tiefe = 0; // ein VALARM im Termin hat eigene Felder
@@ -254,7 +265,7 @@ fn termine(t: &str, heute: &str) -> Vec<Value> {
     let feld = |e: &HashMap<String, (String, String)>, k: &str| e.get(k).map_or("", |w| &w.1).to_owned();
     // einzeln verschobene oder abgesagte Tage einer Serie stehen als eigener Termin da
     let ersetzt: HashSet<(String, i64)> = alle.iter()
-        .filter_map(|e| Some((feld(e, "UID"), zeitpunkt(&feld(e, "RECURRENCE-ID"))?.div_euclid(1440)))).collect();
+        .filter_map(|e| Some((feld(e, "UID"), zum_start(&feld(e, "RECURRENCE-ID"), &feld(e, "DTSTART"), ort)?.div_euclid(1440)))).collect();
     let mut aus = vec![];
     for e in &alle {
         let Some(start) = zeitpunkt(&feld(e, "DTSTART")) else { continue };
@@ -267,8 +278,12 @@ fn termine(t: &str, heute: &str) -> Vec<Value> {
             e["DTSTART"].0.split(';').find_map(|p| p.strip_prefix("TZID=")).unwrap_or("").trim_matches('"')
         };
         let (tag0, uhr) = (start.div_euclid(1440), start.rem_euclid(1440));
-        let r = e.get("RRULE").map(|w| regel(&w.1));
-        let aus_tage: HashSet<i64> = feld(e, "EXDATE").split(',').filter_map(zeitpunkt).map(|m| m.div_euclid(1440)).collect();
+        let mut r = e.get("RRULE").map(|w| regel(&w.1));
+        let ende = feld(e, "RRULE").split(';').find_map(|t| t.strip_prefix("UNTIL=")).filter(|u| u.contains('T')).and_then(|u| zum_start(u, &feld(e, "DTSTART"), ort));
+        if let (Some(r), Some(m)) = (&mut r, ende) {
+            r.bis = Some((m - uhr).div_euclid(1440)); // der letzte Tag, an dem der Termin nicht erst nach UNTIL beginnt
+        }
+        let aus_tage: HashSet<i64> = feld(e, "EXDATE").split(',').filter_map(|w| zum_start(w, &feld(e, "DTSTART"), ort)).map(|m| m.div_euclid(1440)).collect();
         let (von, bis) = ((heute - 1 - lang / 1440).max(tag0), heute + TAGE);
         let mut gezaehlt = r.as_ref().and_then(|r| r.anzahl).map(|_| (tag0..von).filter(|&d| trifft(r.as_ref().unwrap(), tag0, d)).count());
         for d in von..=bis {
@@ -349,12 +364,34 @@ mod tests {
             BEGIN:VEVENT\r\nUID:d\r\nDTSTART:20261215T080000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Abgesagt\r\nEND:VEVENT\r\n\
             BEGIN:VEVENT\r\nUID:e\r\nDTSTART:20261209T080000Z\r\nRRULE:FREQ=DAILY;COUNT=6\r\nSUMMARY:Sechsmal\r\nEND:VEVENT\r\n\
             BEGIN:VEVENT\r\nUID:f\r\nDTSTART;VALUE=DATE:20270101\r\nSUMMARY:Neujahr\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-        let d = termine(t, "2026-12-13");
+        let d = termine(t, "2026-12-13", crate::utc);
         let kurz: Vec<String> = d.iter().map(|e| format!("{} {} {}", &text(e, "von")[5..16], text(e, "titel"), text(e, "zone"))).collect();
         assert_eq!(kurz, ["12-10T00:00 Urlaub ", "12-12T08:00 Sechsmal UTC", "12-13T08:00 Sechsmal UTC", "12-14T08:00 Sechsmal UTC",
             "12-14T17:00 Badminton, Halle 2 Europe/Berlin", "12-15T08:00 Ohne Titel UTC", "12-16T19:00 Später Europe/Berlin"]);
         assert_eq!((text(&d[0], "bis"), &d[0]["ganz"], text(&d[4], "bis")), ("2026-12-16T00:00:00", &json!(true), "2026-12-14T18:30:00"));
         assert_eq!(name(t), "Privat");
+    }
+
+    #[test]
+    fn utc_in_serien() {
+        fn eine_stunde_vor(t: SystemTime) -> String {
+            crate::utc(t + Duration::from_secs(3600)) // wie Berlin im Winter, aber auf jedem PC gleich
+        }
+        let tage = |start: &str, zusatz: &str| -> Vec<String> {
+            let t = format!("BEGIN:VEVENT\nUID:a\nDTSTART{start}\n{zusatz}\nEND:VEVENT\n");
+            termine(&t, "2026-12-14", eine_stunde_vor).iter().map(|e| text(e, "von")[8..13].into()).collect()
+        };
+        let (abend, nacht) = (";TZID=Europe/Berlin:20261214T170000", ";TZID=Europe/Berlin:20261214T003000");
+        assert_eq!(tage(abend, "RRULE:FREQ=DAILY;UNTIL=20261215T155959Z"), ["14T17"], "Serie eine Sekunde vor dem 15. geteilt");
+        assert_eq!(tage(abend, "RRULE:FREQ=DAILY;UNTIL=20261215T160000Z"), ["14T17", "15T17"]);
+        assert_eq!(tage(abend, "RRULE:FREQ=DAILY;UNTIL=20261215"), ["14T17", "15T17"]);
+        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;UNTIL=20261215T233000Z"), ["14T00", "15T00", "16T00"]);
+        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;UNTIL=99991231T235959Z").len(), 8);
+        assert!(tage(";TZID=Europe/Berlin:19600101T003000", "RRULE:FREQ=DAILY;UNTIL=19601231T230000Z").is_empty());
+        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;COUNT=4\nEXDATE:20261215T233000Z"), ["14T00", "15T00", "17T00"]);
+        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20261215T233000Z\nDTSTART;TZID=Europe/Berlin:20261216T100000"),
+            ["14T00", "15T00", "16T10"]);
+        assert_eq!(tage(":20261214T233000Z", "RRULE:FREQ=DAILY;COUNT=3\nEXDATE:20261215T233000Z"), ["14T23", "16T23"], "alles in UTC bleibt, wie es ist");
     }
 
     #[test]
