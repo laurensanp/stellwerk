@@ -104,7 +104,7 @@ Das Menü hat feste Kategorien, jede Seite gehört in genau eine:
 
 | Kategorie | Frage dahinter | Seiten |
 |---|---|---|
-| Arbeit | Woran arbeite ich, was ist passiert? | Planung, Verlauf und Logs |
+| Arbeit | Woran arbeite ich, was ist passiert? | Signale, Planung, Verlauf und Logs |
 | PC | Was läuft auf diesem PC? | Programme, Autostart, Ports |
 | Pflege | Was muss ich auf Stand oder sicher halten? | Updates, Geheimnisse |
 | Stellwerk | Wie ist das Stellwerk selbst eingestellt? | Einstellungen |
@@ -129,7 +129,7 @@ Ein Projekt taucht von selbst auf, wenn eins davon zutrifft:
 - ein Autostart-Eintrag (`.lnk`, `.vbs`, `.cmd` im Startup-Ordner) zeigt in einen Ordner unter `%LOCALAPPDATA%`
 - eine geplante Aufgabe zeigt nach `%ProgramFiles%` oder `%LOCALAPPDATA%` und es gibt ein passendes Repo unter `~\git`
 
-Alles andere fügt man über das „+“ neben PROJEKTE hinzu (Fenster „Projekt hinzufügen“: Ordner wählen oder neu anlegen, optional `git init`, Baum und erste Karte in der Planung). Das schreibt den Ordner in `einstellungen.json` im Installordner des Stellwerks; dort entfernt man ihn auch wieder (Stellwerk → „Datei direkt bearbeiten“). Umgebungsvariablen gehen:
+Alles andere fügt man über das „+“ neben PROJEKTE hinzu (Fenster „Projekt hinzufügen“: Ordner wählen oder neu anlegen, optional `git init`, Baum und erste Karte in der Planung). Das schreibt den Ordner in `einstellungen.json` im Installordner des Stellwerks; dort entfernt man ihn auch wieder (Einstellungen → „Datei direkt bearbeiten“). Umgebungsvariablen gehen:
 
 ```json
 { "port": 8090, "projekte": ["%USERPROFILE%\\tools\\mein-projekt", "D:\\server"] }
@@ -186,6 +186,8 @@ Gespeichert in `planung.json` im Installordner.
 | Alt + Pfeile | Karte zwischen Spalten und in der Reihenfolge verschieben |
 | `D` | Karte verdoppeln |
 | `F` | Fokus an/aus |
+| `T` | Teilaufgaben der Karte abhaken |
+| `O` | alle Bäume neu anordnen |
 | `/` | suchen, `Enter` nächster, Umschalt + `Enter` voriger Treffer |
 | Strg + Z / Strg + Y | rückgängig / wiederholen (auch Strg + Umschalt + Z) |
 | Strg + Umschalt + C | als Text kopieren |
