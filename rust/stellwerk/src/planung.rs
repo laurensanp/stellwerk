@@ -150,6 +150,10 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
         Value::Array(a) if a.is_empty() => {}
         Value::Object(m) if m.len() <= 200 => {
             for (name, lage) in m {
+                if lage.is_null() && laenge(name) <= 80 {
+                    lagen.insert(name.clone(), Value::Null); // noch ohne Platz: den vergibt die Karte, sobald sie sichtbar ist
+                    continue;
+                }
                 let zahl = |k: &str| lage[k].as_f64().filter(|v| v.abs() < 1e6).map(|v| v.round_ties_even() as i64);
                 let (Some(x), Some(y), true) = (zahl("x"), zahl("y"), laenge(name) <= 80) else { return Err("Ungültiger Baum.".into()) };
                 lagen.insert(name.clone(), json!({"x": x, "y": y}));
@@ -304,11 +308,11 @@ mod tests {
         assert!(speichern(&o, &tafel(json!([]), json!({"p": {"x": 1e7, "y": 0}}))).is_err());
         assert_eq!(laden(&o)["karten"], p["karten"]);
         // ins Archiv und zurück, mit alter Fertig-Zeit
-        speichern(&o, &tafel(json!([{"id": "alt", "titel": "t", "spalte": 3, "fertig": 5}, b]), json!({"p": {"x": 1.6, "y": -2}}))).unwrap();
+        speichern(&o, &tafel(json!([{"id": "alt", "titel": "t", "spalte": 3, "fertig": 5}, b]), json!({"p": {"x": 1.6, "y": -2}, "neu": null}))).unwrap();
         assert!(archivieren(&o, &json!({"tage": true})).is_err() && archivieren(&o, &json!({"tage": 0})).is_err());
         assert_eq!(archivieren(&o, &json!({})).unwrap()["zahl"], 1);
         assert_eq!(archivieren(&o, &json!({"tage": 1})).unwrap()["zahl"], 0);
-        assert_eq!((laden(&o)["karten"].as_array().unwrap().len(), &laden(&o)["baeume"]), (1, &json!({"p": {"x": 2, "y": -2}})));
+        assert_eq!((laden(&o)["karten"].as_array().unwrap().len(), &laden(&o)["baeume"]), (1, &json!({"p": {"x": 2, "y": -2}, "neu": null})));
         zurueck(&o, "alt").unwrap();
         assert!(zurueck(&o, "alt").is_err());
         assert_eq!((&laden(&o)["karten"][1]["fertig"], &archiv(&o).unwrap()["karten"]), (&json!(5), &json!([])));

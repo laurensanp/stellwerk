@@ -1923,6 +1923,16 @@ function waehlen(k) {
   if (!k.offen && k.daten.log) zeigen(k, 'log', true);
 }
 
+// Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
+let seitenStand = null;
+function seiteErneuern(neu) {
+  seitenStand ??= neu;
+  if (neu === seitenStand || speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
+    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert)) return;
+  const u = new URL(location.href);
+  u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);
+  location.replace(u);
+}
 let getrennt = false;
 async function laden() {
   try {
@@ -1948,6 +1958,7 @@ async function laden() {
     document.getElementById('stand').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE');
     // die offene Ansicht nachholen; die Planung gleicht sich selbst ab, wenn sie schon da war
     if (getrennt) { getrennt = false; if (ansicht !== 'planung' || !planung) ansichtLaden(); }
+    seiteErneuern(antwort.seite);
     if (!liste.length) document.getElementById('liste').innerHTML =
       '<p class="leer">Keine Projekte gefunden. Ein Projekt erscheint, sobald ein Autostart-Eintrag in einen Ordner unter %LOCALAPPDATA% zeigt oder dort ein install.ps1 liegt.</p>';
   } catch (e) {

@@ -10,6 +10,13 @@ use std::sync::Arc;
 use tiny_http::{Header, Request, Response};
 
 const SEITE: &str = include_str!("../../../web/seite.html");
+/// Fingerabdruck der eingebauten Seite: ändert er sich, lädt sich eine offene Seite neu
+static SEITE_STAND: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    use std::hash::Hasher;
+    let mut h = std::hash::DefaultHasher::new();
+    h.write(SEITE.as_bytes());
+    format!("{:x}", h.finish())
+});
 const ANMELDESEITE: &str = include_str!("../../../web/anmelden.html");
 const LOKALE_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 /// So viele Sekunden nach der Anmeldung geht übers Netz, was Befehle ausführt oder Einstellungen ändert
@@ -496,6 +503,7 @@ impl Anfrage<'_> {
                 if !self.lokal() {
                     crate::pruefen::maskieren(&mut d); // "status" kommt aus fremden Programmen
                 }
+                d["seite"] = json!(*SEITE_STAND);
                 d
             }),
             "/api/terminal" => wert(q, "ab").unwrap_or("0").parse().map_err(|_| "ab muss eine Zahl sein.".into())
@@ -855,6 +863,7 @@ pub mod tests {
         let aus = Arc::new(stellwerk("lokal-aus", "{}"));
         let port = server(&aus);
         assert!(frage(port, "GET", "/api/planung", "", "").starts_with("HTTP/1.1 200"));
+        assert!(frage(port, "GET", "/api/projekte", "", "").contains(&format!("\"seite\":\"{}\"", *SEITE_STAND)));
         // nicht nötig, aber angemeldet: das Profil steht trotzdem in der Seite
         assert!(!frage(port, "GET", "/", "", "").contains("<meta name=\"nutzer\" content=\"n\""));
         let n = aus.anm.registrieren("n", "", "langes-passwort").unwrap();
