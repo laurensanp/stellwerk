@@ -54,7 +54,7 @@
   /* Meldeleuchte mit Beschriftung statt Pille: dieselbe Sprache wie die Lampen auf den Feldern */
   .marke { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
   #a-geheim code { font: 13px Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
-  #a-geheim .befehl { max-width: 30ch; } #geheim-neu .pn-kopf p { overflow-wrap: anywhere; }
+  #a-geheim .befehl { max-width: 30ch; } :is(#geheim-neu, #termin) .pn-kopf p { overflow-wrap: anywhere; }
   #a-geheim td:last-child { white-space: nowrap; }
   #a-geheim td:last-child button + button { margin-left: 8px; }
   .marke::before { content: ""; flex: none; border-radius: 50%; }
@@ -276,6 +276,7 @@
     font: 500 12px/1.4 var(--schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dran-liste .faellig { margin: 0 0 0 4px; }
   .bis-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .zettel-form input[type="time"] { font: inherit; flex: none; width: 84px; min-width: 0; -webkit-appearance: none; appearance: none; }
   .zettel-form input[type="date"] { font: inherit; flex: 1; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
   .p-zeile:has(> .zettel-form) { background: none !important; box-shadow: none !important; }
 
@@ -369,7 +370,7 @@
   .ls-text { min-height: 200px; flex: none; }
 
   /* Fenster „Projekt hinzufügen“: Schild oben wie der Seitenkopf, darunter Pultfläche wie die Formulare */
-  #projekt-neu, #geheim-neu { width: min(560px, calc(100% - 32px)); padding: 0; }
+  #projekt-neu, :is(#geheim-neu, #termin) { width: min(560px, calc(100% - 32px)); padding: 0; }
   .pn-kopf h2 { margin: 0; }
   .pn-kopf p { margin: 4px 0 0; font-size: 14px; }
   .pn-inhalt { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 6px; }
@@ -380,9 +381,9 @@
   .pn-zeile input { flex: 1; min-width: 0; }
   .pn-klein { margin: 0; font-size: 13px; }
   .pn-klein code, .pn-haken code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
-  #projekt-neu input:not([type]), #geheim-neu input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
+  #projekt-neu input:not([type]), :is(#geheim-neu, #termin) input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   #projekt-neu .pn-zeile input { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; }
-  #projekt-neu input:focus-visible, #geheim-neu input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+  #projekt-neu input:focus-visible, :is(#geheim-neu, #termin) input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   #projekt-neu input[aria-invalid="true"] { border-color: var(--rot); }
   .pn-haken { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 12px 14px; border-radius: 5px; }
   .pn-haken legend { float: left; margin-bottom: 2px; padding: 0; }
@@ -551,7 +552,7 @@
   * { scrollbar-color: var(--rand-stark) transparent; }
   :focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: 2px; }
   a, .ts-daten a { color: var(--akzent-text); }
-  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), #geheim-neu input, .schnell input, .baum-neu select, .suche {
+  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), :is(#geheim-neu, #termin) input, .schnell input, .baum-neu select, .suche {
     background: var(--grund); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 6px; box-shadow: none; accent-color: var(--akzent); caret-color: var(--akzent); }
   ::placeholder, .suche::placeholder, .terminal-eingabe input::placeholder { color: var(--text-3); }
 
@@ -714,8 +715,8 @@
   .chronik .an .art { background: var(--gruen); } .chronik .aus .art { background: var(--rand-stark); } .chronik .fehler .art { background: var(--rot); }
   .chronik time, .chronik .tag small, .chronik .dauer { color: var(--text-3); }
   .chronik .anzahl { background: var(--flaeche-2); color: var(--text-2); }
-  #projekt-neu, #geheim-neu { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
-  #projekt-neu::backdrop, #geheim-neu::backdrop { background: rgba(0,0,0,.6); }
+  #projekt-neu, :is(#geheim-neu, #termin) { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+  #projekt-neu::backdrop, :is(#geheim-neu, #termin)::backdrop { background: rgba(0,0,0,.6); }
   .pn-kopf { background: none; color: var(--text); padding: 22px 24px 4px; }
   .pn-kopf h2 { font: 600 20px/1.2 var(--schrift); }
   .pn-kopf p, .pn-klein { color: var(--text-2); }
@@ -1156,11 +1157,11 @@
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
     --glas-kante: inset 0 0 0 .5px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.12); }
-  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, #geheim-neu {
+  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin) {
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
     border-color: transparent; box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .profil-menue, #a-planung :is(.mehr-menue, .tasten-hilfe, .dran) { border-radius: 14px; } .profil-menue button, .mehr-menue button { border-radius: 9px; }
-  #projekt-neu, #geheim-neu { border-radius: 20px; } :is(#projekt-neu, #geheim-neu)::backdrop { background: rgba(0,0,0,.45); }
+  #projekt-neu, :is(#geheim-neu, #termin) { border-radius: 20px; } :is(#projekt-neu, #geheim-neu, #termin)::backdrop { background: rgba(0,0,0,.45); }
   @media (max-width: 860px) {
     /* Der Inhalt läuft unter Kopf und Leiste durch; --kopf misst das Skript */
     :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
@@ -1237,6 +1238,20 @@
   .sg-blase:not(.auf) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid transparent; background-clip: border-box; }
   .sg-next h3 { margin: 2px -8px 0; } .sg .sg-karte { padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 22px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; } .sg .sg-karte:hover { background: var(--flaeche-2); }
   .sg-faden h3 + .sg-tun { margin-top: 12px; }
+  /* @ziehen: die nächste Aufgabe und Karten im Wochenband auf einen Tag ziehen */
+  .sg-next, .sg-tag .eigen { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sg-next h3 { display: flex; align-items: center; } .sg-griff { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
+  .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
+    background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
+  html.sg-zieht, html.sg-zieht * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; } .sg-quelle { opacity: .4; }
+  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 26%, var(--flaeche)); box-shadow: inset 0 0 0 1.5px #9db3f7; }
+  .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
+    background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
+  .sg .sg-schwebt .sg-tag, .sg-schwebt .sg-tag { display: block; padding: 16px 0; border-radius: 15px; text-align: center; } .sg-schwebt .sg-tag:not(.ziel) { background: none; }
+  .sg-schwebt time { display: grid; gap: 5px; padding: 0; } .sg-schwebt b { margin: 0; font-size: 20px; color: var(--text); }
+  #termin { width: min(420px, calc(100% - 32px)); } .te-zeit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .te-zeit input { width: 100%; min-width: 0; min-height: 44px; -webkit-appearance: none; appearance: none; }
+  .te-zeit button { grid-column: 2; justify-self: end; margin-top: 6px; padding: 8px 2px; border: 0; background: none; color: var(--text-2); font-size: 13px; } #termin [hidden] { display: none; }
+  #termin .pn-fuss { flex-wrap: wrap; } #termin .pn-fuss > :first-child { margin-right: auto; }
   .sg .sg-post > * + * { margin-top: 34px; } .sg .sg-post > .sg-zuletzt + * { margin-top: 12px; }
   .sg-faden h3 a { color: inherit; text-decoration: none; } .sg-faden h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .sg-faden h3 + .leise { margin-top: 2px; }
@@ -1291,6 +1306,7 @@
 <div class="rahmen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-griff" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/></symbol>
   <symbol id="i-einst" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-signale" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M12 16v5M9 21h6M12 7v.01M12 12v.01"/></symbol>
   <symbol id="i-programme" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/></symbol>
@@ -1568,6 +1584,21 @@
       <p class="ls-fehler" id="gn-fehler" role="alert"></p>
     </div>
     <footer class="pn-fuss"><button type="button" data-gn="zu">Abbrechen</button><button type="submit" class="pn-los">Ersetzen</button></footer>
+  </form>
+</dialog>
+<dialog id="termin" aria-labelledby="te-titel">
+  <form method="dialog" class="pn-form" novalidate>
+    <header class="pn-kopf"><h2 id="te-titel">Termin</h2></header>
+    <div class="pn-inhalt">
+      <label class="pn-feld"><span class="pn-name">Titel</span><input name="titel" required maxlength="200" autocomplete="off"></label>
+      <div class="te-zeit">
+        <label class="pn-feld"><span class="pn-name">Tag</span><input name="bis" type="date" required></label>
+        <label class="pn-feld"><span class="pn-name">Uhrzeit</span><input name="uhr" type="time"></label>
+        <button type="button" data-te="ohne">Ohne Uhrzeit</button>
+      </div>
+      <p class="ls-fehler" id="te-fehler" role="alert"></p>
+    </div>
+    <footer class="pn-fuss"><button type="button" data-te="weg">Vom Tag nehmen</button><button type="button" data-te="planung">Planung</button><button type="submit" class="pn-los">Speichern</button></footer>
   </form>
 </dialog>
 <dialog id="projekt-neu" aria-labelledby="pn-titel">
@@ -2382,6 +2413,7 @@ const vorWann = iso => {
 };
 const sgWann = (zeit, davor = '') => { const el = knoten('p', 'leise', davor + vorWann(zeit)); el.dataset.zeit = zeit; el.dataset.davor = davor; return el; };
 function sgSetzen(wo, liste, bauen) {   // liste: [{id, ...}], neu gebaut wird nur, was sich geändert hat
+  if (sgZug) return;   // sonst verschwindet die Karte unter dem Finger; der nächste Takt holt es nach
   const alt = new Map([...wo.children].map(el => [el.dataset.id, el])), erst = !wo.dataset.da, neu = [];
   const soll = liste.map(d => {
     const stand = JSON.stringify(d), da = alt.get(d.id);
@@ -2406,6 +2438,7 @@ function sgKnopf(text, tun, melden, klasse) {   // Fehler steht bei der Sache, n
   return b;
 }
 const sgAusblenden = id => { if (sgWeg.push(id) > 50) sgWeg.shift(); localStorage.setItem('signale-weg', JSON.stringify(sgWeg)); return signaleLaden(true); };
+const ohneEtikett = t => t.replace(/\s*#[\p{L}\d_-]+/gu, '') || t;
 function sgDing(d) {
   const el = knoten('article', 'sg-ding'), m = knoten('p', 'sg-meldung'), tun = knoten('div', 'sg-tun');
   m.setAttribute('role', 'status');
@@ -2419,12 +2452,15 @@ function sgDing(d) {
     return el;
   }
   if (d.art === 'next') {   // eine Karte, groß: entweder in Arbeit oder ein Vorschlag
-    const k = d.karte, titel = knoten('button', 'sg-karte', k.titel.replace(/\s*#[\p{L}\d_-]+/gu, '') || k.titel), h = knoten('h3');
+    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3');
     const setzen = spalte => async () => { await post('/api/karte', { id: k.id, spalte }); await signaleLaden(true); };
     titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); });
     h.append(titel); el.classList.add('sg-next');
-    if (d.dran) tun.append(sgKnopf('Fertig', setzen(FERTIG), m));
-    else { tun.append(sgKnopf('Anfangen', setzen(DRAN), m)); if (d.mehr) tun.append(sgKnopf('Andere', () => { sgIdee++; return signaleLaden(true); }, m)); }
+    const griff = knoten('span', 'sg-griff'); griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>'; h.append(griff);
+    const einplanen = knoten('button', '', 'Einplanen'); einplanen.type = 'button'; einplanen.addEventListener('click', () => terminOeffnen(k));   // dasselbe ohne Ziehen
+    sgZiehbar(el, k);
+    if (d.dran) tun.append(sgKnopf('Fertig', setzen(FERTIG), m), einplanen);
+    else { tun.append(sgKnopf('Anfangen', setzen(DRAN), m), einplanen); if (d.mehr) tun.append(sgKnopf('Andere', () => { sgIdee++; return signaleLaden(true); }, m)); }
     el.append(knoten('p', 'leise', d.dran ? 'In Arbeit' : 'Als Nächstes'), h, knoten('p', 'leise', [k.projekt, d.teile].filter(Boolean).join(', ')), tun, m);
     return el;
   }
@@ -2497,12 +2533,12 @@ function sgFaden(n) {
 }
 function sgNext(p) {
   const teile = k => { const t = (k.notiz || '').split('\n').filter(z => TEIL.test(z)); return t.length ? `${t.filter(z => /\[[xX]\]/.test(z)).length} von ${t.length}` : ''; };
-  const ding = (k, dran, mehr) => ({ art: 'next', id: dran ? 'n' + k.id : 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt }, teile: teile(k), dran, mehr });
+  const ding = (k, dran, mehr) => ({ art: 'next', id: dran ? 'n' + k.id : 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte }, teile: teile(k), dran, mehr });
   const dran = p.karten.filter(k => k.spalte === DRAN);
   if (dran.length) return dran.slice(0, 3).map(k => ding(k, true));
-  // Geplantes vor Ideen, gleiche Aufgabe in mehreren Projekten nur einmal
-  const geplant = p.karten.some(k => k.spalte === 1) ? 1 : 0;
-  const wahl = [...new Map(p.karten.filter(k => (k.spalte || 0) === geplant).map(k => [k.titel, k])).values()];
+  // Geplantes vor Ideen, gleiche Aufgabe in mehreren Projekten nur einmal; was einen Tag hat, steht schon in der Woche
+  const frei = p.karten.filter(k => !k.bis), geplant = frei.some(k => k.spalte === 1) ? 1 : 0;
+  const wahl = [...new Map(frei.filter(k => (k.spalte || 0) === geplant).map(k => [k.titel, k])).values()];
   return wahl.length ? [ding(wahl[sgIdee % wahl.length], false, wahl.length > 1)] : [];
 }
 // Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
@@ -2530,7 +2566,7 @@ function sgTage(p, ablauf) {
   const tage = Array.from({ length: 7 }, (_, i) => ({ i, dinge: [] }));
   for (const z of p.karten.filter(z => z.spalte < p.spalten.length - 1)) {
     const t = z.bis ? tageBis(z) : 9;
-    if (t < 7) tage[Math.max(0, t)].dinge.push({ id: z.id, text: z.titel, klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : z.projekt || '', frist: t < 0 });
+    if (t < 7) tage[Math.max(0, t)].dinge.push({ karte: { id: z.id, titel: z.titel, bis: z.bis, uhr: z.uhr, spalte: z.spalte }, text: ohneEtikett(z.titel), klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : [z.uhr, z.projekt].filter(Boolean).join(', '), zeit: z.uhr && +new Date(z.bis + 'T' + z.uhr), frist: t < 0 });
   }
   const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : 9;
   if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), frist: true });
@@ -2540,18 +2576,19 @@ function sgTage(p, ablauf) {
 }
 function sgWocheZeigen(p, ablauf) {
   const tage = sgTage(p, ablauf), stand = new Date().toDateString() + sgTagAuf + JSON.stringify(tage);
-  if (sgWoche.stand === stand) return;
+  if (sgZug || sgWoche.stand === stand) return;
   sgWoche.stand = stand;
   sgWoche.classList.toggle('leer', !tage.some(x => x.dinge.length));
   sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
+    li.dataset.tag = i;
     zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
     const zahl = dinge.length < 5 || sgTagAuf === i ? dinge.length : 3;
     for (const x of dinge.slice(0, zahl)) {
-      const b = knoten(x.id ? 'button' : 'div', (x.id ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
+      const b = knoten(x.karte ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
       if (x.klein) b.append(knoten('small', '', x.klein));
-      if (x.id) { b.type = 'button'; b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(x.id); }); }
+      if (x.karte) { b.type = 'button'; b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte); }
       li.append(b);
     }
     if (zahl < dinge.length) { const b = knoten('button', 'leise', dinge.length - zahl + ' weitere'); b.type = 'button'; b.addEventListener('click', () => { sgTagAuf = i; sgWocheZeigen(p, ablauf); }); li.append(b); }
@@ -2559,6 +2596,99 @@ function sgWocheZeigen(p, ablauf) {
     return li;
   }));
 }
+// @ziehen-js: Karte auf einen Tag ziehen. Maus und Griff sofort, Finger sonst nach langem Drücken, damit Wischen weiter scrollt
+let sgZug = null;
+const tagIso = i => { const d = new Date(); d.setDate(d.getDate() + i); return d.toLocaleDateString('sv'); };   // sv schreibt 2026-12-31
+function sgZiehbar(el, karte) {
+  el.addEventListener('pointerdown', ev => {
+    if (sgZug || ev.button || !ev.isPrimary) return;
+    const griff = !!ev.target.closest('.sg-griff');
+    if (ev.target.closest('.sg-tun')) return;
+    sgZug = { el, karte, id: ev.pointerId, x: ev.clientX, y: ev.clientY, sofort: griff || ev.pointerType === 'mouse' };
+    if (!sgZug.sofort) sgZug.uhr = setTimeout(sgLos, 300);
+  });
+  el.addEventListener('touchmove', ev => { if (sgZug?.geist) ev.preventDefault(); }, { passive: false });   // sonst scrollt die Seite mit
+  el.addEventListener('contextmenu', ev => { if (sgZug) ev.preventDefault(); });
+  el.addEventListener('dragstart', ev => ev.preventDefault());
+}
+function sgLos() {
+  const z = sgZug, r = sgWoche.getBoundingClientRect(), unten = document.querySelector('.inhalt').getBoundingClientRect();
+  z.geist = knoten('div', 'sg-geist', ohneEtikett(z.karte.titel)); document.body.append(z.geist);
+  document.documentElement.classList.add('sg-zieht'); z.el.classList.add('sg-quelle');
+  // am Handy zeigt das Band nur volle Tage, und am PC kann es weggescrollt sein: dann schwebt die Woche herein
+  if (schmal.matches || r.top < unten.top || r.bottom > unten.bottom) {
+    z.woche = knoten('ol', 'sg-schwebt');
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute')), zeit = knoten('time'); d.setDate(d.getDate() + i);
+      li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit); z.woche.append(li);
+    }
+    document.body.append(z.woche); einblenden(z.woche);
+  }
+  sgFolgen();
+}
+function sgFolgen() {
+  const z = sgZug, b = z.geist.offsetWidth, h = z.geist.offsetHeight;
+  z.geist.style.transform = `translate(${Math.max(8, Math.min(innerWidth - b - 8, z.x - b / 2))}px, ${Math.max(8, Math.min(z.y, z.woche ? z.woche.offsetTop + 6 : z.y) - h - 14)}px)`;   // über dem Finger und über den Tageszahlen
+  const ziel = document.elementFromPoint(z.x, z.y)?.closest('.sg-tag');
+  if (ziel !== z.ziel) { z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; }
+}
+function sgEnde(ablegen) {
+  const z = sgZug; if (!z) return;
+  sgZug = null; clearTimeout(z.uhr);
+  if (!z.geist) return;
+  z.geist.remove(); z.woche?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
+  const klick = ev => { ev.preventDefault(); ev.stopPropagation(); };   // das Loslassen zählt nicht noch als Klick
+  addEventListener('click', klick, { capture: true, once: true }); setTimeout(() => removeEventListener('click', klick, true), 60);
+  if (ablegen && z.ziel) terminOeffnen(z.karte, tagIso(+z.ziel.dataset.tag));
+}
+addEventListener('pointermove', ev => {
+  const z = sgZug; if (!z || ev.pointerId !== z.id) return;
+  const weit = Math.hypot(ev.clientX - z.x, ev.clientY - z.y);
+  if (z.geist) { z.x = ev.clientX; z.y = ev.clientY; return sgFolgen(); }
+  if (z.sofort ? weit > 5 : weit > 9) { if (!z.sofort) return sgEnde(); z.x = ev.clientX; z.y = ev.clientY; getSelection().removeAllRanges(); sgLos(); }
+});
+addEventListener('pointerup', ev => { if (ev.pointerId === sgZug?.id) sgEnde(true); });
+addEventListener('pointercancel', ev => { if (ev.pointerId === sgZug?.id) sgEnde(); });
+addEventListener('blur', () => sgEnde());
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && sgZug?.geist) { ev.stopPropagation(); sgEnde(); } }, true);
+
+// Schild zum Termin. Mit tag (abgelegt) ist der Tag schon gespeichert, offen bleibt nur noch die Uhrzeit
+const teDialog = document.getElementById('termin'), teForm = $(teDialog, 'form');
+let teKarte = null;
+async function terminSenden(daten) {
+  const knoepfe = teDialog.querySelectorAll('.pn-fuss button'), k = teKarte, fehler = $(teDialog, '#te-fehler');
+  fehler.textContent = ''; for (const b of knoepfe) b.disabled = true;
+  try {
+    Object.assign(k, await post('/api/karte', { id: k.id, ...daten }));
+    signaleLaden(true);
+    return true;
+  } catch (e) { fehler.textContent = 'Nicht gespeichert: ' + e.message; return false; }
+  finally { for (const b of knoepfe) b.disabled = false; }
+}
+const teOhne = () => { $(teForm, '[data-te="ohne"]').hidden = !teForm.elements.uhr.value; };
+function terminOeffnen(karte, tag) {
+  const f = teForm.elements;
+  teKarte = { ...karte };
+  f.titel.value = karte.titel; f.bis.value = tag || karte.bis || tagIso(0); f.uhr.value = karte.uhr || '';
+  $(teForm, '[data-te="weg"]').hidden = !tag && !karte.bis; $(teDialog, '#te-fehler').textContent = ''; teOhne();
+  teDialog.showModal(); f[tag ? 'uhr' : 'titel'].focus(); if (schmal.matches) document.activeElement.blur();   // am Handy keine Tastatur ungefragt
+  if (tag) terminSenden({ bis: tag, spalte: Math.max(1, karte.spalte || 0) });   // aus den Ideen wird Geplantes
+}
+teForm.elements.uhr.addEventListener('input', teOhne);
+teForm.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = teForm.elements, titel = f.titel.value.trim();
+  if (!titel || !f.bis.value) return (titel ? f.bis : f.titel).focus();
+  if (await terminSenden({ titel, bis: f.bis.value, uhr: f.uhr.value || null, spalte: Math.max(1, teKarte.spalte || 0) })) teDialog.close();
+});
+teForm.addEventListener('click', async ev => {
+  const was = ev.target.closest('[data-te]')?.dataset.te;
+  if (was === 'ohne') { teForm.elements.uhr.value = ''; teOhne(); teForm.elements.uhr.focus(); }
+  if (was === 'weg' && await terminSenden({ bis: null, uhr: null })) teDialog.close();
+  if (was === 'planung') { teDialog.close(); await ansehen('planung'); karteHolen(teKarte.id); }
+});
+teDialog.addEventListener('click', ev => { if (ev.target === teDialog) teDialog.close(); });   // daneben getippt
+
 const zumKalender = async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
 // Immer dieselben vier Felder, auch wenn alles ruhig ist: so sieht man, was es hier gibt
 const sgStand = $(sgA, '.sg-stand');
@@ -3361,7 +3491,7 @@ function bisEtikett(z) {
   const [j, m, t] = z.bis.split('-').map(Number), tag = new Date(j, m - 1, t), heute = new Date();
   heute.setHours(0, 0, 0, 0);
   const tage = Math.round((tag - heute) / 864e5);
-  const text = 'bis ' + tag.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('., ', ' ');
+  const text = 'bis ' + tag.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('., ', ' ') + (z.uhr ? ', ' + z.uhr : '');
   return { text, kurz: `${String(t).padStart(2, '0')}.${String(m).padStart(2, '0')}.`,
            art: z.spalte === FERTIG ? '' : tage < 0 ? 'vorbei' : tage <= 1 ? 'bald' : '' };
 }
@@ -3441,6 +3571,7 @@ function zettelForm(z, s, k) {
   const notiz = knoten('textarea'); notiz.value = z?.notiz || ''; notiz.placeholder = 'Notiz (optional), Teilaufgaben als - [ ] Zeilen'; notiz.maxLength = 4000;
   notiz.setAttribute('aria-label', 'Notiz');
   const bis = knoten('input'); bis.type = 'date'; bis.value = z?.bis || ''; bis.setAttribute('aria-label', 'Fällig bis'); bis.title = 'Fällig bis (optional)';
+  const uhr = knoten('input'); uhr.type = 'time'; uhr.value = z?.uhr || ''; uhr.setAttribute('aria-label', 'Uhrzeit'); uhr.title = 'Uhrzeit (optional)';
   const knoepfe = knoten('div', 'knoepfe');
   const ok = knoten('button', '', z ? 'Speichern' : 'Hinzufügen'); ok.type = 'submit';
   const ab = knoten('button', '', 'Abbrechen'); ab.type = 'button';
@@ -3456,7 +3587,7 @@ function zettelForm(z, s, k) {
     knoepfe.append(weg);
   }
   const wieder = knoten('select'); wieder.setAttribute('aria-label', 'Wiederholen'); wieder.append(new Option('Wiederholen: nie', ''), ...Object.entries(WIEDER).map(([w, t]) => new Option(t, w, false, z?.wieder === w)));   // @wieder-js
-  const bisZeile = knoten('label', 'bis-zeile'); bisZeile.append(knoten('span', '', 'Fällig bis'), bis);   // ein leeres Datumsfeld zeigt iOS ohne jeden Text
+  const bisZeile = knoten('label', 'bis-zeile'); bisZeile.append(knoten('span', '', 'Fällig bis'), bis, uhr);   // ein leeres Datumsfeld zeigt iOS ohne jeden Text
   f.append(titel, projekt, notiz, bisZeile, wieder, knoepfe);
   const spalte = sicht === 'liste' || z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, die Liste zeigt leere Spalten nicht
   if (!z && sicht === 'liste') projekt.hidden = true;   // steht schon darüber
@@ -3467,7 +3598,7 @@ function zettelForm(z, s, k) {
   f.addEventListener('submit', ev => {
     ev.preventDefault();
     if (!titel.value.trim()) return titel.focus();
-    const daten = { titel: titel.value.trim(), projekt: projekt.value || null, notiz: notiz.value.trim(), bis: bis.value || null, wieder: wieder.value || null };
+    const daten = { titel: titel.value.trim(), projekt: projekt.value || null, notiz: notiz.value.trim(), bis: bis.value || null, uhr: bis.value && uhr.value || null, wieder: wieder.value || null };
     // der alte Baum bleibt stehen, auch wenn seine letzte Karte das Projekt wechselt
     const alt = z ? z.projekt || '' : k || '';
     if (planung.baeume[alt] === undefined) planung.baeume[alt] = null;
@@ -4216,7 +4347,7 @@ async function takt() {
   if (!document.hidden) {
     await laden();
     if (['programme', 'ports', 'verlauf'].includes(ansicht) && ++tick % 3 === 0) await ansichtLaden();
-    else if (++sgTick % (ansicht === 'signale' ? 5 : 60) === 0) signaleLaden();   // sonst nur für die Zahl im Menü
+    else if (!sgZug && ++sgTick % (ansicht === 'signale' ? 5 : 60) === 0) signaleLaden();   // sonst nur für die Zahl im Menü
     else if (ansicht === 'planung' && planung && ++tick % 3 === 0) {
       try { await planungAbgleichen(); } catch (e) { /* Stellwerk gerade nicht erreichbar */ }
       neueProjekteZeigen();

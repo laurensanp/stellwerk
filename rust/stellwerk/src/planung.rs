@@ -77,6 +77,12 @@ fn datum(s: &str) -> Option<(u32, u32, u32)> {
     (j > 0 && (1..=12).contains(&m) && (1..=monatstage(j, m)).contains(&t)).then_some((j, m, t))
 }
 
+/// 'HH:MM', 24 Stunden
+fn uhrzeit(s: &str) -> bool {
+    let z = |t: &str, bis: u8| t.len() == 2 && t.bytes().all(|b| b.is_ascii_digit()) && t.parse::<u8>().is_ok_and(|n| n < bis);
+    s.split_once(':').is_some_and(|(h, m)| z(h, 24) && z(m, 60))
+}
+
 /// Fälligkeit der Wiederholung: +1 Tag, +7 Tage oder +1 Kalendermonat (31.01. → Monatsende Februar)
 fn naechstes_bis(bis: &str, wieder: &str) -> Option<String> {
     let (mut j, mut m, mut t) = datum(bis)?;
@@ -113,11 +119,13 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
         let notiz = if notiz.is_null() { Some("") } else { notiz.as_str() }.filter(|n| laenge(n) <= 4000);
         let mut wieder = k["wieder"].clone();
         let bis = leer_ist_null(&k["bis"]);
+        let uhr = if bis.is_null() { Value::Null } else { leer_ist_null(&k["uhr"]) };   // ohne Tag keine Uhrzeit
         let (Some(notiz), true) = (notiz, (1..=40).contains(&laenge(id)) && (1..=200).contains(&laenge(titel)) && spalte <= FERTIG
             && (k["projekt"].is_null() || k["projekt"].as_str().is_some_and(|p| laenge(p) <= 80))
             && ganz(&k["fertig"]) && ganz(&k["dran_seit"])
             && (wieder.is_null() || ["tag", "woche", "monat"].iter().any(|w| wieder == *w))
-            && (bis.is_null() || bis.as_str().and_then(datum).is_some()))
+            && (bis.is_null() || bis.as_str().and_then(datum).is_some())
+            && (uhr.is_null() || uhr.as_str().is_some_and(uhrzeit)))
         else {
             return Err("Ungültige Karte.".into());
         };
@@ -136,12 +144,12 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
                 };
                 kopien.push(json!({"id": format!("k{:x}", micros() + kopien.len() as u128), "spalte": 1, "titel": titel, "projekt": projekt,
                                    "notiz": notiz.replace("- [x]", "- [ ]").replace("- [X]", "- [ ]"), "fertig": null, "dran_seit": null,
-                                   "bis": bis, "wieder": w}));
+                                   "bis": bis, "uhr": uhr, "wieder": w}));
             }
             wieder = Value::Null; // die erledigte Karte wird nicht noch einmal kopiert
         }
         sauber.push(json!({"id": id, "spalte": spalte, "titel": titel, "projekt": projekt, "notiz": notiz, "fertig": seit("fertig", FERTIG),
-                           "dran_seit": seit("dran_seit", DRAN), "bis": bis, "wieder": wieder}));
+                           "dran_seit": seit("dran_seit", DRAN), "bis": bis, "uhr": uhr, "wieder": wieder}));
     }
     sauber.append(&mut kopien);
     let mut lagen = serde_json::Map::new();
@@ -225,7 +233,7 @@ pub fn karte(ordner: &Path, d: &Value) -> Result<Value, String> {
         karten.len() - 1
     };
     let k = karten[i].as_object_mut().ok_or("Ungültige Karte.")?;
-    for feld in ["titel", "notiz", "spalte", "projekt", "bis", "wieder"] {
+    for feld in ["titel", "notiz", "spalte", "projekt", "bis", "uhr", "wieder"] {
         if let Some(v) = d.get(feld)
             && !(alt && feld == "projekt")
         {
@@ -287,7 +295,7 @@ mod tests {
         let o = std::env::temp_dir().join(format!("stellwerk-planung-aendern-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&o);
         std::fs::create_dir_all(&o).unwrap();
-        let k = karte(&o, &json!({"titel": " A ", "projekt": "p", "wieder": "woche", "bis": "2026-12-11", "notiz": "- [x] eins"})).unwrap();
+        let k = karte(&o, &json!({"titel": " A ", "projekt": "p", "wieder": "woche", "bis": "2026-12-11", "uhr": "09:30", "notiz": "- [x] eins"})).unwrap();
         let id = k["id"].as_str().unwrap();
         assert!(karte(&o, &json!({"titel": " "})).is_err() && karte(&o, &json!({"id": "fehlt"})).is_err());
         // nach „Fertig“: genau eine Wiederholung, auch beim zweiten Speichern
@@ -302,6 +310,7 @@ mod tests {
         // ganze Tafel: veralteter Stand und Ungültiges ändern nichts
         let tafel = |karten: Value, baeume: Value| json!({"stand": laden(&o)["stand"], "karten": karten, "baeume": baeume});
         assert_eq!(speichern(&o, &json!({"stand": 1, "karten": []})).unwrap_err(), VERALTET);
+        assert_eq!(b["uhr"], "09:30", "die Wiederholung behält ihre Uhrzeit");
         for falsch in [json!([{"id": "x", "titel": "t", "spalte": 4}]), json!([{"id": "x", "titel": "t", "spalte": 0, "bis": "2026-02-30"}]), json!([7]), json!({})] {
             assert!(speichern(&o, &tafel(falsch, json!({}))).is_err());
         }
@@ -321,6 +330,21 @@ mod tests {
         assert!(karte(&o, &json!({"titel": "x"})).is_err() && speichern(&o, &json!({"karten": []})).is_err());
         assert_eq!(std::fs::read_to_string(o.join("planung.json")).unwrap(), "{halb");
         assert!(!o.join("planung.json.neu").exists());
+        let _ = std::fs::remove_dir_all(&o);
+    }
+
+    #[test]
+    fn uhrzeit_nur_mit_tag() {
+        let o = std::env::temp_dir().join(format!("stellwerk-uhr-{}", std::process::id()));
+        std::fs::create_dir_all(&o).unwrap();
+        let setzen = |bis: Value, uhr: &str| speichern(&o, &json!({"karten": [{"id": "u", "titel": "t", "spalte": 1, "bis": bis, "uhr": uhr}]}));
+        for (bis, uhr, soll) in [(json!("2026-12-11"), "23:59", json!("23:59")), (Value::Null, "10:00", Value::Null), (json!("2026-12-11"), "", Value::Null)] {
+            setzen(bis, uhr).unwrap();
+            assert_eq!(laden(&o)["karten"][0]["uhr"], soll);
+        }
+        for uhr in ["24:00", "9:30", "09:60", "+9:30", "0930"] {
+            assert!(setzen(json!("2026-12-11"), uhr).is_err(), "{uhr}");
+        }
         let _ = std::fs::remove_dir_all(&o);
     }
 }

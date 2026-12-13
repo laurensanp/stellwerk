@@ -72,6 +72,7 @@ Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zu
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
 - **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender. Karten sind blau, Kalendertermine weiß, Überfälliges gelb.
+- **Einplanen:** Die Karte unter „Als Nächstes“ auf einen Tag der Woche ziehen, am Handy am Griff oder nach langem Drücken. Danach lässt sich eine Uhrzeit setzen, muss aber nicht. Aus „Ideen“ rückt sie dabei nach „Geplant“. Ein Klick auf eine blaue Karte im Wochenband ändert Titel, Tag und Uhrzeit oder nimmt sie wieder herunter. Termine aus dem Kalender sind nur zu lesen.
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
 - **Als Nächstes:** die Karten in „Dran“ mit „Fertig“. Ist dort keine, ein Vorschlag aus „Geplant“ oder den Ideen, jeden Tag ein anderer.
 - **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso das neueste gelesene Gespräch, das noch offen und unbeantwortet ist.
@@ -163,7 +164,7 @@ Gespeichert in `planung.json` im Installordner.
 - Freie Fläche ziehen oder Strg + Mausrad (hoch/runter) bzw. Umschalt + Mausrad (seitlich) bewegt die Karte, das Mausrad zoomt. Strg + Ziehen wählt mehrere Bäume aus, die man dann an einer Wurzel gemeinsam verschiebt. Einen Baum zieht man an seinem Namen, Karten zieht man in andere Spalten und Bäume.
 - **Liste:** eine Zeile pro Projekt mit der Zahl offener Karten, höchstens ein Projekt ist aufgeklappt. Darin stehen nur die Spalten mit Karten, „Fertig“ bleibt zu. Projekte ohne Karten sammelt „Ohne Karten“ am Ende. Die Suche klappt die Treffer auf.
 - **Zeitleiste:** zeigt, was wann fällig ist, gruppiert in Überfällig, Diese Woche, Nächste Woche und Später. Den Balken seitlich ziehen verschiebt den Termin. Karten ohne Termin stehen zugeklappt darunter, dort setzt „Termin setzen“ einen.
-- **Fällig bis:** Eine Karte kann ein Datum haben (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
+- **Fällig bis:** Eine Karte kann ein Datum haben, dazu eine Uhrzeit (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
 - **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
   „Etiketten“ im Menü ⋯ listet alle Etiketten mit der Zahl offener Karten.
 - **Fokus:** `F` stellt den Baum unter der Maus (oder den der gewählten Karte) scharf, die anderen treten zurück. Bleibt nach dem Neuladen bestehen.
@@ -202,7 +203,7 @@ Invoke-RestMethod http://localhost:8090/api/karte -Method Post -Headers @{ 'X-St
   -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($karte))
 ```
 
-Felder, alle wahlweise: `id`, `projekt`, `titel`, `notiz` (ersetzt), `notiz_dazu` (hängt an), `spalte` (0 Ideen … 3 Fertig), `bis` (Fälligkeit `YYYY-MM-DD`, `null` löscht sie). `wieder` (`tag`, `woche`, `monat` oder `null`). `dran_seit` setzt der Server selbst.
+Felder, alle wahlweise: `id`, `projekt`, `titel`, `notiz` (ersetzt), `notiz_dazu` (hängt an), `spalte` (0 Ideen … 3 Fertig), `bis` (Fälligkeit `YYYY-MM-DD`, `null` löscht sie), `uhr` (`HH:MM`, nur zusammen mit `bis`). `wieder` (`tag`, `woche`, `monat` oder `null`). `dran_seit` setzt der Server selbst.
 Ohne `id` legt der Aufruf eine neue Karte an.
 
 Das Archiv geht genauso, alle POST mit Header `X-Stellwerk: 1`:
