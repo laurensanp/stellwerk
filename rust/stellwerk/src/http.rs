@@ -504,11 +504,16 @@ impl Anfrage<'_> {
                 Ok(p) => Ok(crate::geheim::finden(l, &p)),
                 Err(_) => Err("Projekte nicht lesbar.".into()),
             },
-            "/api/log" | "/api/datei" | "/api/ports" | "/api/verlauf" | "/api/updates" | "/api/issues" | "/api/autostart" => {
+            "/api/log" | "/api/datei" | "/api/ports" | "/api/verlauf" | "/api/updates" | "/api/issues" | "/api/autostart" | "/api/programme" | "/api/symbol" => {
                 let Ok(projekte) = l.projekte.liste(&einst) else {
                     return self.json(400, json!({"fehler": "Projekte nicht lesbar."}));
                 };
                 match pfad {
+                    "/api/programme" => Ok(crate::programme::bericht(l, &projekte)),
+                    "/api/symbol" => match crate::programme::symbol(l, &projekte, wert(q, "id").unwrap_or("")) {
+                        Some(b) => return self.senden(200, b, "image/x-icon"),
+                        None => return self.json(404, json!({"fehler": "Kein Symbol."})),
+                    },
                     "/api/ports" => Ok(json!(l.projekte.ports(&projekte))),
                     "/api/verlauf" => l.projekte.verlauf(&projekte).map_err(|_| "Verlauf nicht lesbar.".into()),
                     "/api/updates" => Ok(l.projekte.updates(&projekte, wert(q, "neu") == Some("1"))),
@@ -536,7 +541,7 @@ impl Anfrage<'_> {
         };
         match r {
             // fremde Logs und Befehlszeilen; nicht die Planung, die schickt die Seite so wieder zurück
-            Ok(d) if ["/api/verlauf", "/api/terminal", "/api/autostart"].contains(&pfad) => {
+            Ok(d) if ["/api/verlauf", "/api/terminal", "/api/autostart", "/api/programme"].contains(&pfad) => {
                 let t = self.ohne_geheimnisse(d.to_string());
                 self.senden(200, t.into_bytes(), "application/json; charset=utf-8")
             }
@@ -647,6 +652,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
         "/api/projekt-neu" => aktionen::projekt_neu(l, d, lokal),
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
         "/api/ordner-waehlen" => aktionen::ordner_waehlen().map(|o| json!({"ordner": o})),
+        "/api/programm" => crate::programme::aktion(l, s("id")?, s("was")?, d["fenster"].as_str()),
         "/api/aktion" => aktionen::aktion(l, s("p")?, s("was")?).map(ok),
         "/api/terminal" => crate::terminal::starten(l, s("p")?).map(|id| json!({"id": id})),
         "/api/terminal-eingabe" => crate::terminal::eingabe(l, s("id")?, s("text")?).map(ok),
@@ -910,6 +916,10 @@ pub mod tests {
         let r = frage("GET", "/api/geheimnisse", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
         assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
+        assert!(frage("GET", "/api/programme", "", "", "").starts_with("HTTP/1.1 401"));
+        assert!(frage("POST", "/api/programm", "", "", r#"{"id": "x", "was": "beenden"}"#).starts_with("HTTP/1.1 401"));
+        let r = frage("GET", "/api/programme", &alt, "", "");
+        assert!(r.starts_with("HTTP/1.1 200") && r.contains("\"programme\":["), "{r}");
         assert!(frage("POST", "/api/karte", &alt, csrf, r#"{"titel": "t"}"#).starts_with("HTTP/1.1 200"));
         assert!(frage("POST", "/api/karte", &alt, "falsch", r#"{"titel": "t"}"#).contains("CSRF"));
         let (neu, s) = l.anm.sitzung_neu(id, "passwort", false, anm::jetzt());

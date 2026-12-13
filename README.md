@@ -64,6 +64,22 @@ Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen 
 Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.
 Beides läuft nur, solange die Seite sichtbar offen ist.
 
+## Programme
+
+Die Seite „Programme“ zeigt, was auf dem PC gerade offen ist, etwa Browser und Spotify, mit Symbol, Fenstertitel, CPU und RAM.
+Sie fragt alle 3 Sekunden neu. Programme ohne Fenster stehen unter „Im Hintergrund“, Windows selbst und die eigenen Projekte nicht.
+
+| Knopf | macht |
+|---|---|
+| Nach vorn | holt das Fenster am PC in den Vordergrund |
+| Schließen | wie das X am Fenster; das Programm darf fragen, ob es speichern soll |
+| Beenden erzwingen | beendet alle Prozesse des Programms sofort. **Nicht Gespeichertes geht verloren.** Bei Teilen von Windows nicht möglich |
+
+„Reagiert nicht“ steht da, wenn Windows das Fenster für hängend hält. Programme mit Admin-Rechten lassen sich ansehen, aber nicht steuern.
+Fenster auf anderen virtuellen Desktops fehlen. Wer übers Netz angemeldet ist, sieht auch die Fenstertitel, also etwa den offenen Browser-Tab.
+
+Der Code: `rust/stellwerk/src/programme.rs` (Liste und Befehle, `/api/programme`, `/api/programm`) und `fenster.rs` (Windows-API).
+
 ## Neue Projekte einbinden
 
 Ein Projekt taucht von selbst auf, wenn eins davon zutrifft:

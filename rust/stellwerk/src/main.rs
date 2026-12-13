@@ -8,11 +8,13 @@
 mod aktionen;
 mod anmeldung;
 mod autostart;
+mod fenster;
 mod geheim;
 mod github;
 mod http;
 mod oauth;
 mod planung;
+mod programme;
 mod projekte;
 mod pruefen;
 mod terminal;

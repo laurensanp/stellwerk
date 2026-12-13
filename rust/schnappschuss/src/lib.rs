@@ -75,6 +75,8 @@ fn prozesse(jetzt: f64) -> Vec<Value> {
             let start = feld(32);
             let sek = if start == 0 { 0 } else { (jetzt - (start as f64 / 1e7 - 11_644_473_600.0)) as i64 };
             let ram = feld(144);
+            let cpu = (feld(40) + feld(48)) as f64 / 1e7; // Sekunden seit dem Start
+            let sitzung = *(e.add(100) as *const u32);
             let (mut exe, mut cmd) = (String::new(), String::new());
             if let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
                 let mut b = [0u16; 1024];
@@ -85,7 +87,8 @@ fn prozesse(jetzt: f64) -> Vec<Value> {
                 cmd = befehlszeile(h);
                 let _ = CloseHandle(h);
             }
-            aus.push(json!({ "pid": pid, "name": name, "exe": exe, "cmd": cmd, "sek": sek, "ram": ram }));
+            aus.push(json!({ "pid": pid, "name": name, "exe": exe, "cmd": cmd, "sek": sek, "ram": ram,
+                             "eigen": feld(8), "cpu": cpu, "eltern": feld(88) as u32, "sitzung": sitzung }));
             let next = *(e as *const u32) as usize;
             if next == 0 {
                 break;
@@ -363,6 +366,7 @@ pub fn aufnehmen(ordner: &[String]) -> Value {
     let jetzt = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs_f64();
     mit_com(|| {
         json!({
+            "zeit": jetzt,
             "eintraege": eintraege(ordner),
             "prozesse": prozesse(jetzt),
             "ports": ports(),
