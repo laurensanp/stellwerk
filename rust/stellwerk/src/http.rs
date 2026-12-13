@@ -3,7 +3,7 @@
 use crate::anmeldung::{self as anm, Anmeldung, Fehler};
 use crate::{aktionen, oauth, planung};
 use serde_json::{Value, json};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -285,6 +285,7 @@ impl Anfrage<'_> {
         k.push(("X-Frame-Options".into(), "DENY".into()));
         k.push(("Referrer-Policy".into(), "same-origin".into()));
         k.push(("Cache-Control".into(), "no-store".into()));
+        k.push(("X-Robots-Tag".into(), "noindex, nofollow".into()));
         k.push(("Content-Security-Policy".into(), format!(
             "default-src 'self'; script-src 'self' 'nonce-{}'; style-src 'self' 'unsafe-inline'; \
              img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self'; frame-ancestors 'none'; \
@@ -295,8 +296,25 @@ impl Anfrage<'_> {
         k.into_iter().filter_map(|(a, b)| Header::from_bytes(a.as_bytes(), b.as_bytes()).ok()).collect()
     }
 
+    /// gepackt, wenn der Browser es kann und es sich lohnt: die Seite schrumpft auf etwa ein Drittel
     fn senden(self, code: u16, body: Vec<u8>, typ: &str) {
+        let gzip = body.len() > 1400 && self.kopf("Accept-Encoding").is_some_and(|a| a.contains("gzip"));
+        // die Liste der Geheimnisse bleibt ungepackt: aus gepackten Längen lässt sich auf Inhalte schließen
+        if !gzip || self.rq.url().starts_with("/api/geheim") {
+            return self.senden_roh(code, body, typ, false);
+        }
+        let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        match z.write_all(&body).and_then(|()| z.finish()) {
+            Ok(klein) => self.senden_roh(code, klein, typ, true),
+            Err(_) => self.senden_roh(code, body, typ, false),
+        }
+    }
+
+    fn senden_roh(self, code: u16, body: Vec<u8>, typ: &str, gzip: bool) {
         let mut r = Response::from_data(body).with_status_code(code);
+        if gzip {
+            r.add_header(Header::from_bytes("Content-Encoding", "gzip").unwrap());
+        }
         for h in self.koepfe() {
             r.add_header(h);
         }
@@ -349,7 +367,7 @@ impl Anfrage<'_> {
         for (k, v) in werte {
             s = s.replace(&format!("{{{{{k}}}}}"), &html_escape(v));
         }
-        self.senden(code, s.into_bytes(), "text/html; charset=utf-8")
+        self.senden_roh(code, s.into_bytes(), "text/html; charset=utf-8", false)   // trägt ein Formular-Token, deshalb ungepackt
     }
 
     fn body(&mut self, max: usize) -> Option<Vec<u8>> {
@@ -766,7 +784,6 @@ pub mod tests {
 
     /// schickt Bytes, wie sie sind; alle Antworten, bis nach der ersten eine Sekunde lang nichts kommt
     fn senden(port: u16, t: &str) -> String {
-        use std::io::Write;
         let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         s.set_read_timeout(Some(std::time::Duration::from_secs(20))).unwrap();
         s.write_all(t.as_bytes()).unwrap();
@@ -776,6 +793,20 @@ pub mod tests {
             s.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
         }
         String::from_utf8_lossy(&aus).into_owned()
+    }
+
+    #[test]
+    fn gepackt_nur_auf_wunsch() {
+        let l = Arc::new(stellwerk("gzip", r#"{"oeffentlich": true, "hosts": ["ls.example.de"]}"#));
+        let port = server(&l);
+        let hol = |koepfe: &str| senden(port, &format!("GET / HTTP/1.1\r\n{koepfe}\r\n\r\n"));
+        let gepackt = hol("Host: localhost\r\nAccept-Encoding: gzip, br");
+        assert!(gepackt.contains("Content-Encoding: gzip") && gepackt.contains("X-Robots-Tag: noindex"));
+        assert!(gepackt.len() < SEITE.len() / 2);
+        let roh = hol("Host: localhost");
+        assert!(!roh.contains("Content-Encoding") && roh.contains("</html>"));
+        // Anmeldeseite: nie gepackt
+        assert!(!hol("Host: ls.example.de\r\nX-Forwarded-For: 5.5.5.5\r\nAccept-Encoding: gzip").contains("Content-Encoding"));
     }
 
     /// Im Body versteckt sich eine zweite Anfrage ohne Proxy-Kopf: sie gälte als lokal und bräuchte keine Anmeldung
