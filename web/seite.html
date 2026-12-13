@@ -1239,6 +1239,10 @@
   .sg-folge ul { margin: 6px 0 12px; padding: 0; list-style: none; }
   .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
   .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
+  .sg-stand { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; overflow: hidden; border-radius: 12px; }
+  .sg .sg-stand > * { box-sizing: border-box; padding: 11px 14px; border: 0; border-radius: 0 !important; background: var(--flaeche); color: var(--text-2); font: 400 12.5px/1.5 var(--text-schrift); text-align: left; text-decoration: none; }
+  .sg .sg-stand > :hover { background: var(--flaeche-2); } .sg-stand b { display: block; font: 500 14.5px/1.4 var(--text-schrift); color: var(--text); } .sg-stand .warnt b { color: var(--gelb); }
+  .sg-stand :focus-visible { outline-offset: -2px; }
   .sg.eine { grid-template-columns: minmax(0, 660px); } .sg > [hidden] { display: none; }
   @media (max-width: 760px) {
     .sg, .sg.eine { grid-template-columns: minmax(0, 1fr); gap: 36px; } .sg-woche { order: 3; display: grid; }
@@ -1247,6 +1251,9 @@
     .sg-tag { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; min-height: 0; padding: 8px; } .sg-tag:not(.voll) { display: none; }
     .sg-tag > :not(time) { grid-column: 2; margin-top: 0 !important; padding-block: 8px; }
     .sg-tag:first-child, .sg-tag:last-child { border-radius: 0; } .sg-woche { overflow: hidden; border-radius: 12px; }
+    .sg-woche.leer { grid-template-columns: repeat(7, 1fr); } .sg-woche.leer .sg-tag { display: block; padding: 10px 0; text-align: center; } .sg-woche.leer .sg-tag > :not(time) { display: none; }
+    .sg-woche.leer time { display: grid; gap: 4px; padding: 0; } .sg-woche.leer b { margin: 0; font-size: 19px; }
+    .sg-stand { order: 4; grid-template-columns: 1fr 1fr; margin-top: -14px; }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
 </style>
@@ -1348,7 +1355,7 @@
     <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
     <div class="sg-pc" role="group" aria-label="Am PC"></div>
     <div class="sg-post" role="group" aria-label="GitHub"></div>
-    <p class="leise sg-ruhig" hidden>Alles ruhig.</p>
+    <nav class="sg-stand" aria-label="Was hier erscheinen kann"></nav>
   </div>
 </section>
 
@@ -2357,12 +2364,6 @@ const ghAdresse = (url, text) => {
 };
 function sgFaden(n) {
   if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Unbeantwortet');
-  if (n.id === 'anmelden') {
-    const el = knoten('article', 'sg-faden'), tun = knoten('div', 'sg-tun'), a = knoten('a', 'sg-link', 'Mit GitHub anmelden');
-    a.href = '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale'); tun.append(a);
-    el.append(knoten('h3', '', 'GitHub'), tun);
-    return el;
-  }
   if (n.id === 'fehler') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', 'GitHub'), knoten('p', 'leise', n.text)); return el; }
   const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
   const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
@@ -2453,6 +2454,7 @@ function sgWocheZeigen(p, ablauf) {
   const tage = sgTage(p, ablauf), stand = new Date().toDateString() + sgTagAuf + JSON.stringify(tage);
   if (sgWoche.stand === stand) return;
   sgWoche.stand = stand;
+  sgWoche.classList.toggle('leer', !tage.some(x => x.dinge.length));
   sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
@@ -2467,6 +2469,20 @@ function sgWocheZeigen(p, ablauf) {
     if (zahl < dinge.length) { const b = knoten('button', 'leise', dinge.length - zahl + ' weitere'); b.type = 'button'; b.addEventListener('click', () => { sgTagAuf = i; sgWocheZeigen(p, ablauf); }); li.append(b); }
     if (!dinge.length && !i) li.append(knoten('div', 'sg-fest leise', 'Frei'));
     return li;
+  }));
+}
+// Immer dieselben vier Felder, auch wenn alles ruhig ist: so sieht man, was es hier gibt
+const sgStand = $(sgA, '.sg-stand');
+function sgStandZeigen(felder) {
+  const stand = JSON.stringify(felder.map(f => [f[0], f[1], !!f[3]]));
+  if (sgStand.stand === stand) return;
+  sgStand.stand = stand;
+  sgStand.replaceChildren(...felder.map(([name, wert, ziel, warnt]) => {
+    const el = knoten(typeof ziel === 'string' ? 'a' : 'button', warnt ? 'warnt' : '', name);
+    if (typeof ziel === 'string') { el.href = ziel; if (ziel[0] !== '/') { el.target = '_blank'; el.rel = 'noopener'; } }
+    else { el.type = 'button'; el.addEventListener('click', ziel); }
+    el.append(knoten('b', '', wert));
+    return el;
   }));
 }
 function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion noch nicht
@@ -2492,13 +2508,19 @@ async function signaleHolen() {
   sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...next], sgDing);
   const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt && !sgWeg.includes(x.id + ' ' + x.zeit)).slice(0, 1);   // nur das neueste
   sgSetzen(sgPost, [
-    ...(g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut),
+    ...(g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
   sgPc.hidden = !sgPc.children.length; sgPost.hidden = !sgPost.children.length;
   $(sgA, '.sg').classList.toggle('eine', sgPc.hidden !== sgPost.hidden);
-  $(sgA, '.sg-ruhig').hidden = !sgPc.hidden || !sgPost.hidden;
+  const laufen = Object.values(karten).filter(x => x.daten.prozesse.length).length, termine = sgTermine().length, offen = laut.length + alt.length;
+  sgStandZeigen([
+    ['Projekte', s.ausfaelle.length ? s.ausfaelle.length + ' ausgefallen' : laufen + ' laufen', () => schmal.matches ? teilZeigen('projekte') : ansehen('projekte'), s.ausfaelle.length],
+    ['Updates', neu.length ? neu.length + ' neu' : 'Alles aktuell', () => ansehen('updates'), neu.length],
+    ['GitHub', g.anmelden ? 'Anmelden' : g.fehler ? 'Nicht erreichbar' : offen ? offen + ' offen' : 'Nichts Neues', g.anmelden ? '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale') : 'https://github.com/notifications', g.fehler],
+    ['Kalender', !k.an ? 'Verbinden' : k.fehler ? 'Nicht erreichbar' : anzahl(termine, 'Termin', 'Termine'), async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); }, k.fehler],
+  ]);
   document.getElementById('n-signale').textContent = pcDinge.length + laut.length || '';
 }
 
@@ -4204,11 +4226,13 @@ if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEv
 const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
 // am Handy schwebt der Kopf über dem Inhalt, der oben so viel Platz lässt; border-box, weil die App ihren oberen Rand erst nach dem Laden meldet
 new ResizeObserver(([k]) => wurzel.style.setProperty('--kopf', k.target.offsetHeight + 'px')).observe(document.querySelector('.kopf'), { box: 'border-box' });
+// Im Reiter „Signale“ der App führt von überall ein Weg dorthin zurück, die Leiste unten schaltet dort nur zwischen den Reitern um
+const HEIM = inApp && new URLSearchParams(location.search).get('tab') === 'signale';
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');
   document.getElementById('ort').textContent = name ? name.textContent : TITEL[liste ? reiter : ansicht];
-  zurueck.hidden = liste || !['projekte', 'mehr'].includes(reiter);
+  zurueck.hidden = HEIM ? !liste && ansicht === 'signale' : liste || !['projekte', 'mehr'].includes(reiter);
   for (const b of document.querySelectorAll('#reiter button'))
     b.dataset.tab === reiter ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 }
@@ -4237,7 +4261,7 @@ tafel.addEventListener('click', ev => {
 const zurListe = () => teilZeigen(reiterVon(ansicht) === 'mehr' ? 'mehr' : 'projekte');
 let perPfeil = false;   // beim Wischen bewegt iOS die Seite schon selbst
 zurueck.addEventListener('click', () => {
-  if (!history.state?.detail) return gleiten('gleit-zurueck', zurListe);
+  if (!history.state?.detail) return gleiten('gleit-zurueck', HEIM ? () => { leisteSetzen(false); ansehen('signale'); } : zurListe);
   perPfeil = true; history.back();
 });
 addEventListener('popstate', () => {
