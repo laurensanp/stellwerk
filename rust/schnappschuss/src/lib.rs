@@ -173,7 +173,7 @@ fn eintraege(ordner: &[String]) -> Vec<Value> {
             } else {
                 let b = std::fs::read(&p).unwrap_or_default();
                 if let Some(r) = b.strip_prefix(&[0xFF, 0xFE][..]) {
-                    String::from_utf16_lossy(&r.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>())
+                    String::from_utf16_lossy(&r.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>())
                 } else {
                     String::from_utf8_lossy(b.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(&b)).into_owned()
                 }
@@ -340,12 +340,10 @@ fn dienste() -> Vec<Value> {
 fn autostart_lesen() -> Value {
     let mut aufgaben = vec![];
     unsafe {
-        if let Ok(s) = CoCreateInstance::<_, ITaskService>(&TaskScheduler, None, CLSCTX_INPROC_SERVER) {
-            if s.Connect(&VARIANT::default(), &VARIANT::default(), &VARIANT::default(), &VARIANT::default()).is_ok() {
-                if let Ok(f) = s.GetFolder(&BSTR::from("\\")) {
-                    ordner_aufgaben(&f, &mut aufgaben);
-                }
-            }
+        if let Ok(s) = CoCreateInstance::<_, ITaskService>(&TaskScheduler, None, CLSCTX_INPROC_SERVER)
+            && s.Connect(&VARIANT::default(), &VARIANT::default(), &VARIANT::default(), &VARIANT::default()).is_ok()
+            && let Ok(f) = s.GetFolder(&BSTR::from("\\")) {
+            ordner_aufgaben(&f, &mut aufgaben);
         }
     }
     json!({ "aufgaben": aufgaben, "dienste": dienste() })

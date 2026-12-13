@@ -47,7 +47,7 @@ pub fn reg_text(typ: u32, d: &[u8]) -> String {
     if typ != REG_SZ.0 && typ != REG_EXPAND_SZ.0 {
         return String::new();
     }
-    let w: Vec<u16> = d.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
+    let w: Vec<u16> = d.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|c| *c != 0).collect();
     String::from_utf16_lossy(&w)
 }
 
