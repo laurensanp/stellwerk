@@ -54,7 +54,7 @@
   /* Meldeleuchte mit Beschriftung statt Pille: dieselbe Sprache wie die Lampen auf den Feldern */
   .marke { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
   #a-geheim code { font: 13px Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
-  #a-geheim .befehl { max-width: 30ch; } :is(#geheim-neu, #termin) .pn-kopf p { overflow-wrap: anywhere; }
+  #a-geheim .befehl { max-width: min(30ch, 20vw); } :is(#geheim-neu, #termin) .pn-kopf p { overflow-wrap: anywhere; }
   #a-geheim td:last-child { white-space: nowrap; }
   #a-geheim td:last-child button + button { margin-left: 8px; }
   .marke::before { content: ""; flex: none; border-radius: 50%; }
@@ -63,7 +63,7 @@
   .tabelle .trenner button { margin-left: 10px; }
 
   .tabelle .schalter { margin: 0; padding: 0; }
-  .tabelle .befehl { display: block; max-width: 52ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabelle .befehl { display: block; max-width: min(52ch, 34vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Planung: eine Karte (Map) zum Herumziehen, darauf ein Baum pro Projekt: Wurzel als Gravurschild, Striche zu vier farbigen Spaltenköpfen */
   #a-planung { position: relative; display: flex; flex-direction: column; height: calc(100% - 4px); padding-bottom: 20px; }
@@ -306,7 +306,7 @@
   .p-liste { list-style: none; margin: 0; padding: 0; background: #ffffff; border: 1px solid #f3f5f9; border-radius: 6px; }
   .p-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-top: 1px solid #f3f5f9; cursor: pointer; }
   .p-liste .p-zeile:first-child { border-top: 0; }
-  .p-zeile .titel { flex: 1 1 240px; margin: 0; }
+  .p-zeile .titel { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; margin: 0; }
   .p-zeile .projekt { font-size: 12px; }
   .p-zeile .etiketten { margin: 0; }
   .teil-zahl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
@@ -1282,6 +1282,14 @@
     .sg-woche .sg-tag > :not(time) { grid-column: 2; margin: 0 !important; padding: 9px 0 8px; }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
+  /* @schmal-feinschliff: lange Wörter umbrechen, Tippflächen groß genug */
+  .sg .leise { overflow-wrap: anywhere; }
+  #a-planung .rueck-angebot { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); } #a-planung .rueck-angebot > span:first-child { min-width: 0; overflow-wrap: anywhere; } #a-planung .rueck-angebot button { flex: none; }
+  .terminal .monitor-kopf h3 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 860px) {
+    :is(#projekt-neu, #geheim-neu, #termin) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
+    .sg-woche .sg-tag button.leise { min-height: 40px; } .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
+  }
 </style>
 </head>
 <body>
@@ -1767,9 +1775,12 @@ if (document.querySelector('meta[name=csrf]')) {
   }
 }
 
+// Netz weg, oder der Tunnel antwortet statt des Stellwerks (kein JSON)
+const ohneNetz = () => { throw Object.assign(new Error('Keine Verbindung zum Stellwerk.'), { ohneNetz: true }); };
 async function post(pfad, daten, nochmal) {
-  const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Stellwerk': '1', 'X-CSRF': document.querySelector('meta[name=csrf]')?.content || '' }, body: JSON.stringify(daten) });
-  const j = await r.json();
+  const r = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Stellwerk': '1', 'X-CSRF': document.querySelector('meta[name=csrf]')?.content || '' }, body: JSON.stringify(daten) }).catch(ohneNetz);
+  if (r.status === 413) throw new Error('Zu groß. Archiviere erst fertige Karten oder kürze den Text.');
+  const j = await r.json().catch(ohneNetz);
   // In einem anderen Reiter neu angemeldet: diese Seite hat noch das Token der alten Sitzung. Neues holen, einmal wiederholen.
   if (r.status === 403 && !nochmal && j.fehler?.startsWith('CSRF')) {
     const neu = new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelector('meta[name=csrf]');
@@ -2292,7 +2303,7 @@ suche.addEventListener('input', sprungSuchen);
 suche.addEventListener('focus', async () => {
   sprungSuchen();
   if (planung) return;
-  try { sprungKarten = await (await fetch('/api/planung')).json(); } catch { return; }
+  try { sprungKarten = await planungHolen(); } catch { return; }
   if (document.activeElement === suche) sprungSuchen();
 });
 suche.addEventListener('blur', sprungZu);
@@ -2367,7 +2378,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
-    else if (ansicht === 'planung') { planung = await (await fetch('/api/planung')).json(); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
+    else if (ansicht === 'planung') { planung = await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; }); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
     else if (ansicht === 'updates') updatesZeigen(await (await fetch('/api/updates' + (neu ? '?neu=1' : ''))).json());
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
   const seite = document.getElementById('a-' + ansicht);
@@ -2503,7 +2514,7 @@ const ghAdresse = (url, text) => {
 };
 function sgFaden(n) {
   if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Unbeantwortet');
-  if (n.id === 'fehler' || n.id === 'kalender') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', n.name || 'GitHub'), knoten('p', 'leise', n.text)); return el; }
+  if (['fehler', 'kalender', 'planung'].includes(n.id)) { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', n.name || 'GitHub'), knoten('p', 'leise', n.text)); return el; }
   const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
   const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
   if (n.id === 'folge') {
@@ -2569,7 +2580,7 @@ function sgZeit(iso, zone) {
 function sgTermine() {
   const uhr = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0);
   return (sgKalender.termine || []).flatMap(x => {
-    const von = sgZeit(x.von, x.ganz ? '' : x.zone), bis = sgZeit(x.bis, x.ganz ? '' : x.zone), letzter = new Date(Math.max(von, bis - 1));
+    const von = sgZeit(x.von, x.ganz ? '' : x.zone), bis = sgZeit(x.bis, x.ganz ? '' : x.zone_bis ?? x.zone), letzter = new Date(Math.max(von, bis - 1));
     if (letzter < Date.now()) return [];
     const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
     const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
@@ -2711,7 +2722,7 @@ async function signaleHolen() {
   const holen = async pfad => { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
   const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
-  const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung')]);
+  const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung').catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
   sgWeg = s.weg;
   sgWocheZeigen(plan, s.ablauf);
   const pcDinge = [
@@ -2728,6 +2739,7 @@ async function signaleHolen() {
   const ohne = g.anmelden && document.querySelector('meta[name=nutzer]')?.dataset.quelle === 'passwort';
   const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt && !sgWeg.includes(x.id + ' ' + x.zeit)).slice(0, 1);   // nur das neueste
   sgSetzen(sgPost, [
+    ...(plan.fehler ? [{ id: 'planung', name: 'Planung', text: plan.fehler }] : []),
     ...(k.fehler ? [{ id: 'kalender', name: 'Kalender', text: k.fehler }] : []),
     ...(g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
@@ -3151,26 +3163,30 @@ function planungSpaeter(ms) {
     try {
       await planungSenden();
       pMeldung('Gespeichert ' + new Date().toLocaleTimeString('de-DE'));
-      if (planung.karten.some(k => k.spalte === FERTIG && k.wieder)) planungAbgleichen(true);   // @wieder-js: Server hat die Wiederholung angelegt, sonst löschte der nächste Speicherstand sie
+      if (planung.karten.some(k => k.spalte === FERTIG && k.wieder)) planungAbgleichen(true).catch(() => {});   // @wieder-js: Server hat die Wiederholung angelegt, sonst löschte der nächste Speicherstand sie
     } catch (e) {
-      // Netz weg (TypeError) oder der Tunnel antwortet statt des Stellwerks (kein JSON): Änderung behalten und nachreichen
-      if (e instanceof TypeError || e instanceof SyntaxError) {
+      if (e.ohneNetz) {   // Änderung behalten und nachreichen
         pMeldung('Keine Verbindung. Wird gespeichert, sobald sie wieder da ist. Seite bitte offen lassen.');
         return speicherZeit || planungSpaeter(3000);
       }
       // 409: ein Skript oder ein anderer Tab war schneller. Deren Stand gewinnt, die eigene letzte Änderung ist weg; das sagen wir offen
       pMeldung('Nicht gespeichert: ' + e.message + ' Neu geladen, bitte die letzte Änderung wiederholen.');
-      planungAbgleichen(true);
+      planungAbgleichen(true).catch(() => {});
     }
   }, ms);
 }
 // Stand vom Server holen und neu zeichnen, wenn sich dort etwas geändert hat (Skripte melden über /api/karte).
 // Nicht mitten im Bearbeiten, Ziehen oder Speichern.
+async function planungHolen() {   // unlesbar ist nicht leer, sonst überschriebe das nächste Speichern alles
+  const r = await fetch('/api/planung').catch(ohneNetz), d = await r.json().catch(ohneNetz);
+  if (!r.ok) throw new Error(d.fehler || r.status);
+  return d;
+}
 async function planungAbgleichen(immer) {
   const sperre = () => speicherZeit || speichert || zieht || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
     || planA.querySelector('.schnell input')?.value.trim();   // angetippter Titel ohne Fokus ginge beim Neuzeichnen verloren
   if (!immer && sperre()) return;
-  const neu = await (await fetch('/api/planung')).json();
+  const neu = await planungHolen();
   if (!immer && (sperre() || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
   const fokus = document.activeElement?.closest?.('.zettel')?.dataset.id;
   planung = neu;
@@ -3268,6 +3284,15 @@ function blickSetzen(x, y, z = blick.z) {
   localStorage.setItem('planung-blick', JSON.stringify(blick));
   planA.dispatchEvent(new Event('blick'));   // Minimap folgt
 }
+// Mit Tab erreichte Karten ins Bild schieben. Der Browser würde die Fläche dafür selbst scrollen, dann stimmen Blick und Minimap nicht mehr
+flaeche.addEventListener('scroll', () => flaeche.scrollTo(0, 0));
+flaeche.addEventListener('focusin', ev => {
+  flaeche.scrollTo(0, 0);
+  if (!welt.contains(ev.target) || !ev.target.matches(':focus-visible')) return;
+  const f = flaeche.getBoundingClientRect(), r = ev.target.getBoundingClientRect(), m = 24;
+  const dx = Math.max(0, f.left + m - r.left) || Math.min(0, f.right - m - r.right), dy = Math.max(0, f.top + m - r.top) || Math.min(0, f.bottom - m - r.bottom);
+  if (dx || dy) blickSetzen(blick.x + dx, blick.y + dy);
+});
 // Zoomen um einen Punkt der Fläche (px vom linken oberen Rand), der Punkt bleibt dabei stehen; ohne Punkt um die Mitte
 function zoomen(z, px = flaeche.clientWidth / 2, py = flaeche.clientHeight / 2) {
   z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
@@ -3813,7 +3838,7 @@ async function projektPlanungHolen() {
   if (projektPlanungLaeuft || Date.now() - projektPlanungZeit < 10000) return;
   projektPlanungLaeuft = true; projektPlanungZeit = Date.now();
   try {
-    projektPlanung = await (await fetch('/api/planung')).json();
+    projektPlanung = await planungHolen();
     for (const k of Object.values(karten)) if (k.daten) planungZeile(k);
   } catch (e) { /* nächster Versuch in 10 s */ }
   projektPlanungLaeuft = false;
@@ -3887,7 +3912,7 @@ function archivKnopf() {
   b.title = 'Karten, die vor über 14 Tagen fertig wurden, aus allen Bäumen ins Archiv verschieben (planung-archiv.json)';
   b.addEventListener('click', async () => {
     b.disabled = true;
-    try { const { zahl } = await post('/api/archivieren', { tage: 14 }); await planungAbgleichen(true); pMeldung(zahl === 1 ? '1 Karte archiviert' : zahl + ' Karten archiviert'); }
+    try { const { zahl } = await post('/api/archivieren', { tage: 14 }); await planungAbgleichen(true).catch(() => {}); pMeldung(zahl === 1 ? '1 Karte archiviert' : zahl + ' Karten archiviert'); }
     catch (e) { pMeldung('Archivieren ging nicht: ' + e.message); b.disabled = false; }
   });
   return b;
@@ -3910,7 +3935,7 @@ async function archivZeichnen() {
       zurueck.title = `„${z.titel}“ wieder nach Fertig legen`;
       zurueck.addEventListener('click', async () => {
         zurueck.disabled = true;
-        try { await post('/api/archiv/zurueck', { id: z.id }); await planungAbgleichen(true); pMeldung(`„${z.titel}“ zurückgeholt`); archivZeichnen(); }
+        try { await post('/api/archiv/zurueck', { id: z.id }); await planungAbgleichen(true).catch(() => {}); pMeldung(`„${z.titel}“ zurückgeholt`); archivZeichnen(); }
         catch (e) { pMeldung('Zurückholen ging nicht: ' + e.message); zurueck.disabled = false; }
       });
       li.append(knoten('span', 'titel', z.titel), knoten('span', 'wann', z.fertig ? new Date(z.fertig * 1000).toLocaleDateString('de-DE') : '–'), zurueck);
