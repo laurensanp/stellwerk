@@ -524,7 +524,7 @@ impl Anfrage<'_> {
         let l = self.l;
         let einst = l.einst().unwrap_or_default();
         let r = match pfad {
-            "/api/planung" => Ok(crate::planung::laden(&l.ordner)),
+            "/api/planung" => crate::planung::laden(&l.ordner),
             "/api/kalender" => Ok(crate::kalender::bericht(l)),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
             "/api/projekte" => l.projekte.antwort(&einst).map_err(|_| "Projekte nicht lesbar.".into()).map(|mut d| {

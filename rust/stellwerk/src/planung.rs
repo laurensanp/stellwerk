@@ -19,19 +19,21 @@ fn stand(datei: &Path) -> u64 {
     datei.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_micros() as u64)
 }
 
-/// planung.json; keine Datei heißt leere Tafel
+/// planung.json; keine Datei heißt leere Tafel, falsche Form heißt nicht lesbar: sonst überschriebe sie das nächste Speichern
 fn lesen(datei: &Path) -> Result<Value, String> {
     match std::fs::read_to_string(datei) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
-        r => r.ok().and_then(|t| serde_json::from_str(&t).ok()).ok_or("planung.json ist nicht lesbar.".into()),
+        r => r.ok().and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
+            .filter(|d: &Value| d.is_object() && (d["karten"].is_null() || d["karten"].is_array())).ok_or("planung.json ist nicht lesbar.".into()),
     }
 }
 
-pub fn laden(ordner: &Path) -> Value {
+pub fn laden(ordner: &Path) -> Result<Value, String> {
+    let _g = SPERRE.lock().unwrap(); // alte Karten mit neuem Stand löschten beim Speichern, was dazwischen kam
     let datei = ordner.join("planung.json");
-    let d = lesen(&datei).unwrap_or(json!({}));
+    let d = lesen(&datei)?;
     let oder = |k: &str, leer: Value| d.get(k).filter(|v| !v.is_null() && *v != &json!([]) && *v != &json!({})).cloned().unwrap_or(leer);
-    json!({"spalten": SPALTEN, "karten": oder("karten", json!([])), "baeume": oder("baeume", json!({})), "stand": stand(&datei)})
+    Ok(json!({"spalten": SPALTEN, "karten": oder("karten", json!([])), "baeume": oder("baeume", json!({})), "stand": stand(&datei)}))
 }
 
 /// Karten aus planung-archiv.json, zuletzt fertig gewordene zuerst; keine Datei heißt leeres Archiv.
@@ -266,12 +268,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&o);
         std::fs::create_dir_all(&o).unwrap();
         assert_eq!(archiv(&o).unwrap(), json!({"karten": []}));
-        assert_eq!(laden(&o)["stand"], 0);
+        assert_eq!(laden(&o).unwrap()["stand"], 0);
         std::fs::write(o.join("planung-archiv.json"), r#"{"karten":[{"id":"a","fertig":1},{"id":"b"},{"id":"c","fertig":5}]}"#).unwrap();
         let ids: Vec<_> = archiv(&o).unwrap()["karten"].as_array().unwrap().iter().map(|k| k["id"].clone()).collect();
         assert_eq!(ids, [json!("c"), json!("a"), json!("b")]);
-        std::fs::write(o.join("planung.json"), r#"{"karten":[{"id":"x"}]}"#).unwrap();
-        let p = laden(&o);
+        std::fs::write(o.join("planung.json"), "\u{feff}{\"karten\":[{\"id\":\"x\"}]}").unwrap();
+        let p = laden(&o).unwrap();
         assert_eq!(p["karten"][0]["id"], "x");
         assert_eq!(p["baeume"], json!({}));
         assert!(p["stand"].as_u64().unwrap() > 0);
@@ -301,35 +303,55 @@ mod tests {
         // nach „Fertig“: genau eine Wiederholung, auch beim zweiten Speichern
         karte(&o, &json!({"id": id, "spalte": 3, "projekt": "anderes", "notiz_dazu": "fertig"})).unwrap();
         karte(&o, &json!({"id": id, "spalte": 3})).unwrap();
-        let p = laden(&o);
+        let p = laden(&o).unwrap();
         let (a, b) = (&p["karten"][0], &p["karten"][1]);
         assert_eq!(p["karten"].as_array().unwrap().len(), 2);
         assert_eq!((&a["titel"], &a["projekt"], &a["notiz"], &a["wieder"]), (&json!("A"), &json!("p"), &json!("- [x] eins\nfertig"), &Value::Null));
         assert!(a["fertig"].as_i64().unwrap() > 0);
         assert_eq!((&b["spalte"], &b["bis"], &b["notiz"], &b["wieder"]), (&json!(1), &json!("2026-12-18"), &json!("- [ ] eins\nfertig"), &json!("woche")));
         // ganze Tafel: veralteter Stand und Ungültiges ändern nichts
-        let tafel = |karten: Value, baeume: Value| json!({"stand": laden(&o)["stand"], "karten": karten, "baeume": baeume});
+        let tafel = |karten: Value, baeume: Value| json!({"stand": laden(&o).unwrap()["stand"], "karten": karten, "baeume": baeume});
         assert_eq!(speichern(&o, &json!({"stand": 1, "karten": []})).unwrap_err(), VERALTET);
         assert_eq!(b["uhr"], "09:30", "die Wiederholung behält ihre Uhrzeit");
         for falsch in [json!([{"id": "x", "titel": "t", "spalte": 4}]), json!([{"id": "x", "titel": "t", "spalte": 0, "bis": "2026-02-30"}]), json!([7]), json!({})] {
             assert!(speichern(&o, &tafel(falsch, json!({}))).is_err());
         }
         assert!(speichern(&o, &tafel(json!([]), json!({"p": {"x": 1e7, "y": 0}}))).is_err());
-        assert_eq!(laden(&o)["karten"], p["karten"]);
+        assert_eq!(laden(&o).unwrap()["karten"], p["karten"]);
         // ins Archiv und zurück, mit alter Fertig-Zeit
         speichern(&o, &tafel(json!([{"id": "alt", "titel": "t", "spalte": 3, "fertig": 5}, b]), json!({"p": {"x": 1.6, "y": -2}, "neu": null}))).unwrap();
         assert!(archivieren(&o, &json!({"tage": true})).is_err() && archivieren(&o, &json!({"tage": 0})).is_err());
         assert_eq!(archivieren(&o, &json!({})).unwrap()["zahl"], 1);
         assert_eq!(archivieren(&o, &json!({"tage": 1})).unwrap()["zahl"], 0);
-        assert_eq!((laden(&o)["karten"].as_array().unwrap().len(), &laden(&o)["baeume"]), (1, &json!({"p": {"x": 2, "y": -2}, "neu": null})));
+        assert_eq!((laden(&o).unwrap()["karten"].as_array().unwrap().len(), &laden(&o).unwrap()["baeume"]), (1, &json!({"p": {"x": 2, "y": -2}, "neu": null})));
         zurueck(&o, "alt").unwrap();
         assert!(zurueck(&o, "alt").is_err());
-        assert_eq!((&laden(&o)["karten"][1]["fertig"], &archiv(&o).unwrap()["karten"]), (&json!(5), &json!([])));
+        assert_eq!((&laden(&o).unwrap()["karten"][1]["fertig"], &archiv(&o).unwrap()["karten"]), (&json!(5), &json!([])));
         // kaputte Datei nie überschreiben, keine .neu-Reste
-        std::fs::write(o.join("planung.json"), "{halb").unwrap();
-        assert!(karte(&o, &json!({"titel": "x"})).is_err() && speichern(&o, &json!({"karten": []})).is_err());
-        assert_eq!(std::fs::read_to_string(o.join("planung.json")).unwrap(), "{halb");
+        for kaputt in ["", "{halb", "null", "[]", r#"{"karten": {"id": "x"}}"#] {
+            std::fs::write(o.join("planung.json"), kaputt).unwrap();
+            assert_eq!(laden(&o).unwrap_err(), "planung.json ist nicht lesbar.", "{kaputt}");
+            assert!(karte(&o, &json!({"titel": "x"})).is_err() && speichern(&o, &json!({"karten": []})).is_err());
+            assert_eq!(std::fs::read_to_string(o.join("planung.json")).unwrap(), kaputt);
+        }
         assert!(!o.join("planung.json.neu").exists());
+        let _ = std::fs::remove_dir_all(&o);
+    }
+
+    #[test]
+    fn inhalt_passt_zum_stand() {
+        let o = std::env::temp_dir().join(format!("stellwerk-stand-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&o);
+        std::fs::create_dir_all(&o).unwrap();
+        std::thread::scope(|s| {
+            let skript = s.spawn(|| (0..200).for_each(|i| drop(karte(&o, &json!({"titel": format!("k{i}")})).unwrap())));
+            let mut gesehen = HashMap::new();
+            while !skript.is_finished() {
+                let p = laden(&o).unwrap();
+                let n = liste(&p, "karten").len();
+                assert_eq!(*gesehen.entry(p["stand"].as_u64()).or_insert(n), n);
+            }
+        });
         let _ = std::fs::remove_dir_all(&o);
     }
 
@@ -340,7 +362,7 @@ mod tests {
         let setzen = |bis: Value, uhr: &str| speichern(&o, &json!({"karten": [{"id": "u", "titel": "t", "spalte": 1, "bis": bis, "uhr": uhr}]}));
         for (bis, uhr, soll) in [(json!("2026-12-11"), "23:59", json!("23:59")), (Value::Null, "10:00", Value::Null), (json!("2026-12-11"), "", Value::Null)] {
             setzen(bis, uhr).unwrap();
-            assert_eq!(laden(&o)["karten"][0]["uhr"], soll);
+            assert_eq!(laden(&o).unwrap()["karten"][0]["uhr"], soll);
         }
         for uhr in ["24:00", "9:30", "09:60", "+9:30", "0930"] {
             assert!(setzen(json!("2026-12-11"), uhr).is_err(), "{uhr}");
