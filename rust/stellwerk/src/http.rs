@@ -506,6 +506,7 @@ impl Anfrage<'_> {
         let l = self.l;
         let einst = l.einst().unwrap_or_default();
         let r = match pfad {
+            "/api/angefangen" => Ok(json!(crate::signale::angefangen(l))),
             "/api/planung" => Ok(crate::planung::laden(&l.ordner)),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
             "/api/projekte" => l.projekte.antwort(&einst).map_err(|_| "Projekte nicht lesbar.".into()).map(|mut d| {
@@ -947,7 +948,7 @@ pub mod tests {
         let r = frage("GET", "/api/geheimnisse", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
         assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
-        for p in ["programme", "signale", "github"] {
+        for p in ["programme", "signale", "github", "angefangen"] {
             assert!(frage("GET", &format!("/api/{p}"), "", "", "").starts_with("HTTP/1.1 401"), "{p}");
         }
         // Posteingang: Passwort-Sitzung sieht ihn nicht und antwortet nicht

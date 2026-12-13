@@ -1204,7 +1204,7 @@
   .sg h3 { margin: 0; font: 600 17px/1.3 var(--schrift); letter-spacing: -.005em; overflow-wrap: anywhere; }
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
   .sg-woche { grid-column: 1 / -1; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .sg-tag { flex: 1 1 0; min-width: 0; min-height: 104px; padding: 12px 8px 10px; background: var(--flaeche); }
+  .sg-tag { flex: 1 1 0; min-width: 0; padding: 12px 8px 14px; background: var(--flaeche); }
   .sg-tag:first-child { border-radius: 12px 0 0 12px; } .sg-tag:last-child { border-radius: 0 12px 12px 0; }
   .sg-tag.voll { flex-grow: 2.6; } .sg-tag.heute { background: var(--flaeche-3); }
   .sg-tag time { display: block; padding: 0 6px; white-space: nowrap; color: var(--text-3); font-size: 12.5px; }
@@ -1221,7 +1221,13 @@
   .sg-link { padding: 9px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche-2); color: var(--text); font: 500 13px/1 var(--text-schrift); text-decoration: none; } .sg-link:hover { background: var(--flaeche-3); border-color: var(--rand-stark); } .sg-faden > .leise + .sg-tun { margin-top: 12px; }
   .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
   .sg-mehr { margin-top: 26px; }
-  .sg-faden + .sg-faden { margin-top: 30px; }
+  .sg .sg-post > * + * { margin-top: 34px; } .sg .sg-post > .sg-zuletzt + * { margin-top: 12px; }
+  .sg-repo { margin: 0 -10px; } .sg-repo:first-of-type, .sg-idee:nth-child(3) { margin-top: 10px; } .sg-repo > :not(summary) { margin-inline: 10px; } .sg-repo .sg-log { margin-block: 8px 0; } .sg-repo[open] { padding-bottom: 12px; }
+  .sg-repo summary, .sg-karte { box-sizing: border-box; padding: 9px 10px; border-radius: 8px; cursor: pointer; } .sg-repo summary:hover, .sg .sg-karte:hover { background: var(--flaeche-2); }
+  .sg-repo summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; list-style: none; } .sg-repo summary::-webkit-details-marker { display: none; }
+  .sg-repo b { font-weight: 500; font-size: 15px; } .sg-repo small, .sg-karte small { display: block; overflow: hidden; color: var(--text-2); font-size: 13px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+  .sg-repo[open] small { white-space: normal; } .sg-zahl { color: var(--text-2); font-size: 13.5px; white-space: nowrap; }
+  .sg-idee { display: flex; align-items: center; gap: 8px; margin-left: -10px; } .sg .sg-karte { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 15px/1.4 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
   .sg-faden h3 a { color: inherit; text-decoration: none; } .sg-faden h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .sg-faden h3 + .leise { margin-top: 2px; }
   .sg-sagt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; }
@@ -1230,14 +1236,16 @@
   .sg-antwort { grid-column: 2; display: flex; align-items: end; gap: 8px; margin-top: 6px; }
   .sg .sg-antwort textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 200px; box-sizing: border-box; padding: 7px 14px; border: 1px solid var(--rand-stark); border-radius: 18px; background: transparent; color: var(--text); font: 400 14px/20px var(--text-schrift); resize: none; field-sizing: content; }
   .sg-antwort button { min-height: 36px; } .sg-sagt .sg-meldung { grid-column: 2; }
-  .sg-folge { margin-top: 30px; } .sg-folge summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text-2); font-size: 14px; cursor: pointer; list-style: none; }
+  .sg-folge summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text-2); font-size: 14px; cursor: pointer; list-style: none; }
   .sg-folge summary::-webkit-details-marker { display: none; } .sg-folge summary .ico { transition: transform .2s; } .sg-folge[open] summary .ico { transform: rotate(90deg); }
   .sg-folge ul { margin: 6px 0 12px; padding: 0; list-style: none; }
   .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
   .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
   .sg.eine { grid-template-columns: minmax(0, 660px); } .sg > [hidden] { display: none; }
   @media (max-width: 760px) {
-    .sg { grid-template-columns: minmax(0, 1fr); gap: 40px; } .sg-woche { order: 3; display: grid; }
+    .sg, .sg.eine { grid-template-columns: minmax(0, 1fr); gap: 36px; } .sg-woche { order: 3; display: grid; }
+    .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg [data-id=angefangen] { order: 2; }   /* eine Spalte: was drängt zuerst */
+    .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -24px; }
     .sg-tag { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; min-height: 0; padding: 8px; } .sg-tag:not(.voll) { display: none; }
     .sg-tag > :not(time) { grid-column: 2; margin-top: 0 !important; padding-block: 8px; }
     .sg-tag:first-child, .sg-tag:last-child { border-radius: 0; } .sg-woche { overflow: hidden; border-radius: 12px; }
@@ -2289,6 +2297,32 @@ function sgDing(d) {
     el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit, 'Beendet, bemerkt '), ...(d.zeilen.length ? [log] : []), tun, m);
     return el;
   }
+  if (d.art === 'angefangen') {
+    el.append(knoten('h3', '', 'Angefangen in ' + anzahl(d.repos.length, 'Repo', 'Repos')), knoten('p', 'leise', 'Liegt nur auf diesem PC, noch nicht auf GitHub.'));
+    for (const r of d.repos) {
+      const auf = knoten('details', 'sg-repo'), s = knoten('summary'), was = knoten('span');  auf.name = 'sg-repo';
+      was.append(knoten('b', '', r.name), knoten('small', '', r.commit));
+      s.append(was, knoten('span', 'sg-zahl', [r.voraus && anzahl(r.voraus, 'Commit', 'Commits'), r.zahl && anzahl(r.zahl, 'Datei', 'Dateien')].filter(Boolean).join(', ')));
+      auf.append(s);
+      if (r.zeit) auf.append(sgWann(new Date(r.zeit * 1000).toISOString(), 'Letzter Commit '));
+      if (r.zahl) auf.append(knoten('div', 'sg-log', r.dateien.join('\n') + (r.zahl > r.dateien.length ? `\nund ${r.zahl - r.dateien.length} weitere` : '')));
+      el.append(auf);
+    }
+    return el;
+  }
+  if (d.art === 'ideen') {
+    el.append(knoten('h3', '', 'Was als Nächstes?'), knoten('p', 'leise', 'Heute steht nichts an. Das liegt noch bei deinen Ideen.'));
+    for (const k of d.karten) {
+      const z = knoten('div', 'sg-idee'), b = knoten('button', 'sg-karte', k.titel.replace(/\s*#[\p{L}\d_-]+/gu, '') || k.titel); b.type = 'button';
+      if (k.projekt) b.append(knoten('small', '', k.projekt));
+      b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); });
+      const los = sgKnopf('Anfangen', async () => { await post('/api/karte', { id: k.id, spalte: DRAN }); await signaleLaden(true); }, m);
+      los.setAttribute('aria-label', 'Anfangen: ' + k.titel);
+      z.append(b, los); el.append(z);
+    }
+    el.append(m);
+    return el;
+  }
   const t = knoten('div'); el.classList.add('sg-quer');
   if (d.art === 'haengt') {
     t.append(knoten('h3', '', d.name + ' reagiert nicht'), knoten('p', 'leise', d.titel));
@@ -2312,6 +2346,8 @@ const ghAdresse = (url, text) => {
   return a;
 };
 function sgFaden(n) {
+  if (n.art) return sgDing(n);
+  if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Zuletzt besprochen');
   if (n.id === 'anmelden') {
     const el = knoten('article', 'sg-faden'), tun = knoten('div', 'sg-tun'), a = knoten('a', 'sg-link', 'Mit GitHub anmelden');
     a.href = '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale'); tun.append(a);
@@ -2334,7 +2370,7 @@ function sgFaden(n) {
   h.append(ghAdresse(n.url, n.titel));
   if (!n.wer) {   // niemand hat etwas geschrieben: geschlossen, zusammengeführt, Prüflauf
     const links = knoten('div'); links.append(h, sgWann(n.zeit, n.repo + ', ' + (n.lage ? n.lage.toLowerCase() + ' ' : '')));
-    el.classList.add('sg-quer'); el.append(links, sgKnopf('Gelesen', gelesen([n.id]), m), m);
+    el.classList.add('sg-quer'); el.append(links, ...(n.alt ? [] : [sgKnopf('Gelesen', gelesen([n.id]), m), m]));
     return el;
   }
   el.append(h, knoten('p', 'leise', n.repo));
@@ -2346,10 +2382,12 @@ function sgFaden(n) {
     if (!t) return gelesen([n.id])();
     feld.disabled = true;
     try { await post('/api/github', { ids: [n.id], antwort: t }); feld.value = ''; } finally { feld.disabled = false; }
-    await signaleLaden(true);
+    los.hidden = n.alt; await signaleLaden(true);
+    if (n.alt) m.textContent = 'Auf GitHub gesendet.';
   }, m);
+  los.hidden = n.alt;   // schon gelesen: der Knopf kommt erst mit einer Antwort
   feld.rows = 1; feld.maxLength = 10000; feld.placeholder = 'Antworten'; feld.setAttribute('aria-label', 'Antwort auf ' + n.titel + ', erscheint auf GitHub');
-  feld.addEventListener('input', () => { los.textContent = feld.value.trim() ? 'Senden' : 'Gelesen'; });
+  feld.addEventListener('input', () => { const da = feld.value.trim(); los.textContent = da ? 'Senden' : 'Gelesen'; los.hidden = n.alt && !da; });
   feld.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && feld.value.trim()) { ev.preventDefault(); los.click(); } });
   f.addEventListener('submit', ev => ev.preventDefault());
   if (n.nr) f.append(feld);
@@ -2397,7 +2435,7 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
 async function signaleHolen() {
   const holen = async pfad => { const r = await fetch(pfad), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] }))];
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/angefangen').catch(() => [])];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung')]);
   sgWocheZeigen(plan, s.ablauf);
   const pcDinge = [
@@ -2405,12 +2443,17 @@ async function signaleHolen() {
     ...prog.programme.filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
   ];
   if (!sgPc.dataset.da || pcDinge.length) sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
-  const [g, u] = await Promise.all(langsam);
+  const [g, u, repos] = await Promise.all(langsam);
   const neu = u.projekte.filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
   sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
+  if (repos.length) sgUpdates.push({ art: 'angefangen', id: 'angefangen', repos });
   sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
-  const n = g.nachrichten || [], laut = n.filter(x => !x.folge), folge = n.filter(x => x.folge);
-  sgSetzen(sgPost, g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : [...laut, ...(folge.length ? [{ id: 'folge', liste: folge }] : [])], sgFaden);
+  const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt);
+  const ideen = sgTage(plan, null)[0].dinge.length ? [] : plan.karten.filter(k => !k.spalte).slice(-4).reverse().map(k => ({ id: k.id, titel: k.titel, projekt: k.projekt }));
+  sgSetzen(sgPost, [
+    ...(g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
+    ...(ideen.length ? [{ art: 'ideen', id: 'ideen', karten: ideen }] : []), ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []),
+  ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
   sgPc.hidden = !sgPc.children.length; sgPost.hidden = !sgPost.children.length;
   $(sgA, '.sg').classList.toggle('eine', sgPc.hidden !== sgPost.hidden);

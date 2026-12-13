@@ -70,7 +70,9 @@ Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
 - **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges und „Dran“ bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`).
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
-- **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter.
+- **Angefangen:** Repos unter `~\git` mit geänderten Dateien oder Commits, die noch nicht auf GitHub sind.
+- **Was als Nächstes?** An Tagen ohne fällige Karte vier Ideen aus der Planung, „Anfangen“ schiebt eine nach „Dran“.
+- **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso die drei letzten schon gelesenen Gespräche.
 
 Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` oder `notifications`). Sehen kann ihn nur, wer im Stellwerk mit demselben GitHub-Konto angemeldet ist.
 
