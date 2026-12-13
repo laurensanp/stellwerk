@@ -274,7 +274,9 @@
   .faellig { display: inline-block; margin-top: 6px; padding: 1px 7px; border-radius: 9px;
     font: 500 12px/1.4 var(--schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dran-liste .faellig { margin: 0 0 0 4px; }
-  .zettel-form input[type="date"] { font: inherit; }
+  .bis-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .zettel-form input[type="date"] { font: inherit; flex: 1; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
+  .p-zeile:has(> .zettel-form) { background: none !important; box-shadow: none !important; }
 
   /* @export-css: Planung als Markdown kopieren; der Knopf nutzt den Stil der Kopfknöpfe */
 
@@ -309,17 +311,6 @@
   .ring { width: 14px; height: 14px; border-radius: 50%;
     mask: radial-gradient(circle, transparent 3.5px, #aab4c6 4px); }
   .p-zeile > .zettel-form, .plan-sicht .zettel-form { flex: 1; max-width: 560px; position: sticky; left: 0; }
-  .zl { position: relative; width: max-content; min-width: 100%; background: #ffffff; border: 1px solid #f3f5f9; border-radius: 6px; }
-  .zl-kopf, .zl .p-zeile { display: grid; grid-template-columns: 240px auto; gap: 0; padding: 0; flex-wrap: nowrap; }
-  .zl-kopf { position: sticky; top: 0; z-index: 2; background: #ffffff; border-bottom: 1px solid #f3f5f9; font-size: 12px; }
-  .zl-kopf span { display: inline-block; width: var(--woche, 112px); padding: 6px; box-sizing: border-box; border-left: 1px solid #f3f5f9; }
-  .zl-name { position: sticky; left: 0; z-index: 1; display: flex; flex-direction: column; padding: 6px 12px; background: inherit; overflow: hidden; }
-  .zl-name .titel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
-  .zl-spur { position: relative; height: 40px; }
-  .zl-balken { position: absolute; top: 13px; height: 14px; min-width: 6px; border-radius: 7px; overflow: hidden; }
-  .zl-balken > span { display: block; height: 100%; }
-  .zl-punkt { position: absolute; top: 14px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
-  .zl-heute { position: absolute; top: 0; bottom: 0; z-index: 1; width: 2px; pointer-events: none; }
   /* @teil-css: Teilaufgaben direkt auf dem Zettel abhaken */
   .teile { cursor: pointer; }
   .teil-liste { position: absolute; left: 8px; right: 8px; top: 100%; z-index: 7; margin-top: 4px; padding: 6px 8px; list-style: none;
@@ -755,7 +746,7 @@
   .spalte.ziel { box-shadow: 0 0 0 1px var(--rand-stark); background: var(--flaeche-2); }
   .spalte h3 .neu-karte { background: transparent; border-color: transparent; color: inherit; }
   .spalte h3 .neu-karte:hover:not(:disabled) { background: var(--flaeche-3); border-color: var(--rand-stark); }
-  .zettel, .zettel-form, .p-liste, .zl, .zl-kopf, .zl-name, .teil-liste, .etikett-pop, .mehr-menue { background-color: var(--flaeche-2); border-color: var(--rand); color: var(--text); }
+  .zettel, .zettel-form, .p-liste, .teil-liste, .etikett-pop, .mehr-menue { background-color: var(--flaeche-2); border-color: var(--rand); color: var(--text); }
   .zettel { box-shadow: none; border-radius: 8px; }
   .zettel:hover { border-color: var(--rand-stark); box-shadow: none; }
   .zettel .notiz, .zettel .wieder { color: var(--text-2); }
@@ -805,12 +796,6 @@
   .p-zeile.dringend { box-shadow: none; background: color-mix(in oklab, var(--rot) 10%, var(--flaeche-2)); }
   .p-zeile .projekt, .teil-zahl { color: var(--text-3); }
   .ring { background: conic-gradient(var(--gruen) var(--p), var(--rand-stark) 0); }
-  .zl-kopf { color: var(--text-3); }
-  .zl-kopf span { border-left-color: var(--rand); }
-  .zl-spur { background: repeating-linear-gradient(90deg, var(--rand) 0 1px, transparent 1px var(--woche, 112px)); }
-  .zl-balken { background: color-mix(in oklab, var(--blau) 25%, var(--flaeche-2)); } .zl-balken > span, .zl-punkt { background: var(--blau); }
-  .zl-balken.vorbei { background: color-mix(in oklab, var(--rot) 25%, var(--flaeche-2)); } .zl-balken.vorbei > span { background: var(--rot); }
-  .zl-heute { background: var(--text-3); }
   .zettel.such-aktuell { outline-color: var(--gelb); }
   .auswahl-rahmen { border-color: var(--text-2); background: rgba(255,255,255,.04); }
   .baum.gewaehlt { outline-color: var(--text-2); }
@@ -826,7 +811,6 @@
   .p-plus-zeile { padding: 4px 8px; border-top: 1px solid var(--rand); list-style: none; }
   .p-plus { border: 0; background: none; color: var(--text-3); padding: 6px 4px; }
   .p-plus:hover:not(:disabled) { background: none; color: var(--text); }
-  .zl-balken, .zl-punkt { touch-action: none; }
 
   /* @detail: Master-Detail. Die Seitenleiste ist die Projektliste, rechts steht nur das gewählte Projekt groß:
      Name, Zustand, zwei Live-Verläufe (CPU, RAM, letzte 2 Minuten), Werte, darunter sein Log. Tasten oben rechts. */
@@ -905,7 +889,7 @@
     .mon-flaeche { min-width: 0; }
     .mon-zeile { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
   }
-  /* @schmal: nichts scrollt seitlich, außer der Karte der Planung. Tabellen werden Blöcke, die Zeitleiste passt sich der Breite an */
+  /* @schmal: nichts scrollt seitlich, außer der Karte der Planung. Tabellen werden Blöcke */
   @media (max-width: 860px) {
     html, body { overflow-x: clip; }
     input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }   /* darunter zoomt iOS beim Antippen hinein, und die Seite rutscht */
@@ -914,12 +898,6 @@
     .tabelle thead { display: none; }
     .mon-tab th, .mon-tab td { padding-right: 8px; overflow-wrap: anywhere; }
     .plan-sicht { overflow-x: hidden; }
-    .zl { width: auto; }
-    .zl-heute { z-index: 0; }   /* hinter den Titeln, die hier über der Spur stehen */
-    .zl-kopf, .zl .p-zeile { grid-template-columns: minmax(0, 1fr); }
-    .zl-kopf > span { display: none; }
-    .zl-kopf > div { display: flex; overflow: hidden; }
-    .zl-kopf span { flex: none; overflow: hidden; white-space: nowrap; }
   }
   /* @handy: Kopf mit einer Zeile, Reiter unten, 16 px Rand, je Eintrag das Wichtigste links und der Zustand rechts */
   @media (max-width: 860px) {
@@ -1089,7 +1067,7 @@
   .ls-roh[open] > summary::before, .plan-sicht details[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
   .mehr-menue .m-titel { line-height: 1.35; } .planung-kopf .mehr { margin-left: auto; } .mehr.springen summary .pfeil { width: 6px; height: 6px; margin: -3px 2px 0 4px; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } .plan-sicht summary .leise { margin-left: 0; } .marke { vertical-align: top; }
   /* @liste: Planung als Liste, ein Projekt je Zeile */
-  #a-planung.als-liste :is(.projekt-filter, .neue-projekte) { display: none; }
+  #a-planung.als-liste :is(.projekt-filter, .neue-projekte), #a-planung.als-zeit .neue-projekte { display: none; }
   #plan-liste { width: 100%; } #plan-liste > * { max-width: 1100px; }
   .p-projekt, .p-rest { border-bottom: 1px solid var(--rand); } .p-rest > .p-projekt { margin-left: 20px; } .p-rest > .p-projekt:last-child { border: 0; }
   .plan-sicht :is(.p-projekt, .p-rest) > summary { min-height: 48px; cursor: pointer; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
@@ -1113,6 +1091,54 @@
     .klapp, button.klapp, button.klapp:hover:not(:disabled) { padding-inline: 0; background: none !important; }
   }
 
+  /* @zeit: Planung als Zeitleiste. Immer so breit wie die Seite; links die Karte, in der Mitte die Wochen, rechts der Termin */
+  .zl, .zl-ohne { max-width: 1100px; }
+  .zl-kopf, .zl .p-zeile { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) 96px; gap: 0 16px; align-items: center; padding: 0; }
+  .zl-kopf { position: sticky; top: 0; z-index: 2; height: 32px; background: var(--grund); }
+  .zl-kopf > div { grid-column: 2; position: relative; height: 18px; font-size: 12px; line-height: 18px; color: var(--text-3); white-space: nowrap; }
+  .zl-kopf span { position: absolute; } .zl-kopf .jetzt { transform: translateX(-50%); font-weight: 600; color: var(--text); }
+  .zl-gruppe h4 { margin: 0; padding: 14px 0 6px; font: 500 13px/1.5 var(--text-schrift); color: var(--text-3); } .zl-gruppe.vorbei h4 { color: var(--rot); }
+  .zl-gruppe:not(:has(.p-zeile:not(.such-weg))) { display: none; }
+  .zl .p-zeile { min-height: 52px; } .zl .p-zeile.zieht { opacity: 1; }
+  .zl-name { min-width: 0; } .zl-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zl-spur { position: relative; align-self: stretch; background: linear-gradient(90deg, var(--rand) 1px, transparent 1px) 0 0 / calc(100% / var(--wochen)) 100%; }
+  .zl-spur::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--heute); width: 2px; margin-left: -1px; background: var(--text-2); pointer-events: none; }
+  .zl-balken { --farbe: var(--blau); position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in oklab, var(--farbe) 35%, var(--grund)); cursor: ew-resize; touch-action: pan-y; }
+  .zl-balken > span { display: block; height: 100%; background: var(--farbe); }
+  .zl-balken.in-dran { --farbe: var(--akzent); } .zl-balken.vorbei { --farbe: var(--rot); } .zl-balken.davor { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .zl-wann { text-align: right; font-size: 14px; white-space: nowrap; } .zl-wann small { display: block; font-size: 12px; color: var(--text-3); } .zl-wann.vorbei { color: var(--rot); } .zl-wann.bald { color: var(--gelb); }
+  .plan-sicht .zl .zettel-form { grid-column: 1 / -1; margin: 8px 0; }
+  @media (min-width: 861px) { #plan-zeit { margin-inline: -10px; padding-inline: 10px; } #plan-zeit .p-zeile:hover { box-shadow: -10px 0 var(--flaeche-3), 10px 0 var(--flaeche-3); } }   /* Text an der Kante der Seite, nur der Hover ragt hinaus */
+  .zl-leer { margin: 0; padding: 14px 0; max-width: 60ch; color: var(--text-2); }
+  .zl-ohne { margin-top: 18px; border-top: 1px solid var(--rand); } .plan-sicht .zl-ohne > summary { min-height: 48px; cursor: pointer; color: var(--text-2); }
+  .zl-ohne .p-zeile { flex-wrap: nowrap; padding: 6px 0; } .zl-ohne .zl-name { flex: 1; } .zl-ohne button { flex: none; }
+  @media (max-width: 860px) {
+    .zl-kopf { position: static; padding: 0 14px; } .zl-kopf, .zl .p-zeile { grid-template-columns: minmax(0, 1fr) auto; } .zl-kopf > div, .zl-spur { grid-column: 1 / -1; }
+    .zl-gruppe { margin-bottom: 8px; padding: 0 14px 6px; border-radius: 20px; background: var(--flaeche); } .zl-gruppe h4 { padding: 12px 0 4px; }
+    .zl .p-zeile { padding: 8px 0 10px; }
+    .zl-spur { order: 1; height: 24px; margin-top: 4px; } .zl-balken { background: color-mix(in oklab, var(--farbe) 35%, var(--flaeche)); } .zl-ohne { border: 0; margin-top: 0; padding: 0 14px; border-radius: 20px; background: var(--flaeche); } .zl-ohne .p-zeile { padding: 8px 0; }
+  }
+
+  /* @weich: was auftaucht, blendet ein; Farben wechseln weich. Auf- und Zuklappen, Umsortieren und die Karte macht @weich-js */
+  @keyframes auftauchen { from { opacity: 0; translate: 0 6px; } } @keyframes einblenden { from { opacity: 0; } } @keyframes aufploppen { from { opacity: 0; scale: .97; translate: 0 -4px; } }
+  .geht-zu > summary::before { transform: rotate(-45deg) !important; } .geht-zu > :is(.klapp, .prog-kopf) > .ico { transform: none !important; }
+  .ansicht:not(#_) .sicht-wahl { position: relative; }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, summary, select, input, textarea, .p-zeile, .tabelle tr, .marke) { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
+    .ablesung::after { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+    html:not(.app) .ansicht:not(#a-planung), html:not(.app) main#liste, html:not(.app) main#liste > .feld, .monitor { animation: auftauchen .24s cubic-bezier(.2, .8, .2, 1); }
+    html:not(.app) #a-planung, #a-planung .rueck-angebot, html:not(.app).tafel-offen .tafel { animation: einblenden .2s ease-out; }
+    .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
+    .terminal { animation: hochfahren .28s cubic-bezier(.2, .8, .2, 1); }
+    dialog[open] { animation: fenster-auf .2s cubic-bezier(.2, .8, .2, 1); } dialog[open]::backdrop { animation: einblenden .2s; }
+    dialog, .etikett-pop, .tasten-hilfe, .dran { transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; } dialog:not([open]), :is(.etikett-pop, .tasten-hilfe, .dran)[hidden] { opacity: 0; pointer-events: none; }
+    .sicht-wahl button { transition: color .15s; }   /* die Fläche gehört der Kuppe, sonst blitzt sie beim Laden auf */
+    .sicht-wahl.kuppe::before { transition: transform .28s cubic-bezier(.2, .8, .2, 1), width .28s cubic-bezier(.2, .8, .2, 1); }
+    @media (max-width: 860px) { #a-planung :is(.dran, .tasten-hilfe) { animation-name: auftauchen; } }
+  }
+  .sicht-wahl.kuppe::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 0; width: var(--w); transform: translateX(var(--x)); border-radius: 6px; background: var(--akzent); }
+  .ansicht:not(#_) .sicht-wahl.kuppe.kuppe button[aria-pressed="true"] { background: none; box-shadow: none; }
+
   /* @glas: nur was über anderem schwebt (Kopf und Leiste am Handy, Menüs, Fenster, Hinweise). Inhalt selbst bleibt ruhig und deckend. */
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
@@ -1127,8 +1153,8 @@
     :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
     .kopf { position: absolute; inset: 0 0 auto; z-index: 15; background: none; border: 0; }
     .kopf::before { content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
-      background: linear-gradient(color-mix(in srgb, var(--grund) 88%, transparent) 45%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-      -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+      background: linear-gradient(color-mix(in srgb, var(--grund) 97%, transparent) 72%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
     .inhalt, .tafel, html.tafel-zu .tafel { padding-top: var(--kopf, 56px); padding-bottom: var(--leiste); scroll-padding-block: var(--kopf, 56px) var(--leiste); }
     html:is(.gleit-vor, .gleit-zurueck) .kopf { view-transition-name: kopf; }
 
@@ -1147,7 +1173,7 @@
     /* Umschalter: Kapsel mit heller Kuppe */
     .ansicht:not(#_) .sicht-wahl { border-radius: 23px; }
     .ansicht:not(#_) .sicht-wahl button { border-radius: 20px; }
-    .ansicht:not(#_) .sicht-wahl button[aria-pressed="true"] { background: var(--flaeche-3); box-shadow: var(--glas-kante); color: var(--text); }
+    .ansicht:not(#_) .sicht-wahl button[aria-pressed="true"] { background: var(--flaeche-3); color: var(--text); } .sicht-wahl.kuppe::before { top: 3px; bottom: 3px; border-radius: 20px; background: var(--flaeche-3); box-shadow: var(--glas-kante); }
 
     /* Jede Seite: links der Stand, rechts die Tasten in derselben Zeile; ein Umschalter bekommt die Zeile darüber für sich */
     .ansicht:has(> .info):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 12px; }
@@ -1493,6 +1519,62 @@
 const karten = {};   // name -> { el, daten, datei }
 const $ = (el, s) => el.querySelector(s);
 const schmal = matchMedia('(max-width: 860px)');
+// @weich-js: gemeinsame Übergänge, alle gleich schnell; wer im System weniger Bewegung will, bekommt keine
+const wenigBewegung = matchMedia('(prefers-reduced-motion: reduce)'), WEICH = { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+const einblenden = el => { if (!wenigBewegung.matches) el.animate([{ opacity: 0 }, { opacity: 1 }], WEICH); };
+// Auf- und zuklappen über die Höhe, damit alles darunter mitgleitet. setzen(an) schaltet den Zustand sofort um
+function aufklappen(el, auf, setzen, danach) {
+  const h0 = el.offsetHeight;
+  el.gleitet?.cancel(); el.style.overflow = el.style.boxSizing = ''; el.classList.remove('geht-zu');
+  setzen(auf);
+  if (wenigBewegung.matches || !h0) return danach?.();
+  const h1 = el.offsetHeight;
+  if (!auf) { setzen(true); el.classList.add('geht-zu'); }   // der Inhalt bleibt, bis die Klappe zu ist
+  el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box';
+  const a = el.gleitet = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { ...WEICH, fill: 'forwards' });   // hält die Höhe, bis unten umgeschaltet ist
+  a.onfinish = () => { a.cancel(); el.style.overflow = el.style.boxSizing = ''; el.classList.remove('geht-zu'); if (!auf) setzen(false); danach?.(); };
+}
+// Jedes <details> auf der Seite, außer den schwebenden Menüs
+document.addEventListener('click', ev => {
+  const d = ev.target.closest?.('summary')?.parentElement;
+  if (!d || ev.defaultPrevented || d.matches('.mehr, .profil')) return;
+  ev.preventDefault();
+  const auf = !d.open || d.classList.contains('geht-zu'), name = d.name || d.dataset.gruppe;
+  if (auf && name) {   // Gruppe mit gleichem name: das andere weich schließen, der Browser würde es hart zuschlagen
+    for (const x of document.querySelectorAll(`details[name="${name}"][open]`)) if (x !== d) {
+      x.removeAttribute('name'); x.dataset.gruppe = name;
+      aufklappen(x, false, an => { x.open = an; }, () => { x.name = name; });
+    }
+    d.name = name;
+  }
+  aufklappen(d, auf, an => { d.open = an; });
+});
+// Neu sortiert oder neu gezeichnet: was schon da war, gleitet an seinen neuen Platz, Neues blendet ein. masstab: Zoom der Karte
+function umziehen(wo, was, tun, masstab = 1) {
+  if (wenigBewegung.matches) return tun();
+  const messen = () => {
+    const m = new Map(), rahmen = wo.getBoundingClientRect();
+    for (const el of wo.querySelectorAll(was)) {
+      const q = el.getBoundingClientRect(), baum = el.parentElement.closest('.baum'), zu = baum ? baum.getBoundingClientRect() : rahmen;
+      if (q.height) m.set(baum ? baum.dataset.k + '|' + el.dataset.id : el.dataset.id ?? el.dataset.k ?? el, [el, q.left - zu.left, q.top - zu.top]);
+    }
+    return m;
+  };
+  const vorher = messen(); tun();
+  if (!vorher.size) return;
+  for (const [k, [el, x, y]] of messen()) {
+    const alt = vorher.get(k), dx = alt && (alt[1] - x) / masstab, dy = alt && (alt[2] - y) / masstab;
+    if (!alt) einblenden(el); else if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], WEICH);
+  }
+}
+// Umschalter: die Kuppe gleitet zur gewählten Taste
+for (const w of document.querySelectorAll('.sicht-wahl')) {
+  const setzen = () => {
+    const b = w.querySelector('[aria-pressed="true"]'); if (!b?.offsetWidth) return;
+    w.style.setProperty('--x', b.offsetLeft + 'px'); w.style.setProperty('--w', b.offsetWidth + 'px'); w.classList.add('kuppe');
+  };
+  new ResizeObserver(setzen).observe(w); new MutationObserver(setzen).observe(w, { attributes: true, attributeFilter: ['aria-pressed'], subtree: true });
+}
 const kurz = pfad => (pfad || '').split('\\').pop();
 
 let pc = {};   // Gesamtlast des PCs aus der letzten Abfrage
@@ -2005,6 +2087,8 @@ function suchen() {
   const w = suche.value.trim().toLowerCase();
   for (const el of document.querySelectorAll(SUCHBAR))
     el.classList.toggle('such-weg', !!w && !suchText(el).includes(w));
+  const ohne = document.querySelector('.zl-ohne');
+  if (w && ohne?.querySelector('[data-id]:not(.such-weg)')) ohne.open = true;
   listeSuchen(w);
 }
 suche.addEventListener('input', suchen);
@@ -2059,6 +2143,8 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'planung') { planung = await (await fetch('/api/planung')).json(); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
     else if (ansicht === 'updates') updatesZeigen(await (await fetch('/api/updates' + (neu ? '?neu=1' : ''))).json());
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
+  const seite = document.getElementById('a-' + ansicht);
+  if (seite && !seite.dataset.da) { seite.dataset.da = '1'; for (const el of seite.children) if (!el.matches('header')) einblenden(el); }   // statt hart für „Lädt …“ einzuspringen
 }
 
 // Bausteine jeder Seite: oben eine Zeile Stand (antippen erklärt die Seite), darunter Listen, Fremdes in einer Klappgruppe
@@ -2075,7 +2161,15 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
   const t = $(document.getElementById('a-' + id), '.tabelle'), kopf = knoten('tbody', 'klapp-kopf'), rest = knoten('tbody'), k = knoten('button', 'klapp');
   k.type = 'button'; k.setAttribute('aria-expanded', String(!!AUF[id]));
   k.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-auf"/></svg>'; k.append(knoten('span', '', text), knoten('small', '', klein));
-  k.addEventListener('click', () => { AUF[id] = !AUF[id]; neuZeichnen(); $(t, '.klapp').focus(); });
+  k.addEventListener('click', () => {
+    const rahmen = t.parentElement, h0 = rahmen.offsetHeight, auf = AUF[id] = !AUF[id], fertig = () => { rahmen.style.overflow = ''; if (!auf) neuZeichnen(); };
+    if (auf) { neuZeichnen(); $(t, '.klapp').focus(); } else k.setAttribute('aria-expanded', 'false');
+    if (wenigBewegung.matches) return fertig();
+    rahmen.style.overflow = 'hidden';
+    if (auf) $(t, '.klapp .ico').animate([{ transform: 'none' }, { transform: 'rotate(90deg)' }], WEICH);
+    const a = rahmen.animate([{ height: h0 + 'px' }, { height: (auf ? rahmen.offsetHeight : h0 - rest.offsetHeight) + 'px' }], { ...WEICH, fill: 'forwards' });
+    a.onfinish = () => { a.cancel(); fertig(); };
+  });
   t.append(kopf, rest);
   zeile(kopf, [k], 'trenner'); kopf.rows[0].cells[0].colSpan = t.tHead.rows[0].cells.length;
   return AUF[id] ? rest : null;
@@ -2113,7 +2207,9 @@ function progZeile(p) {
   z.name.type = 'button'; z.name.setAttribute('aria-expanded', 'false'); z.meldung.setAttribute('role', 'status'); z.innen.hidden = true;
   z.kopf.addEventListener('click', ev => {   // die ganze Zeile, auch Symbol und Zahlen; nur die Knöpfe darin nicht
     if (ev.target.closest('.prog-tasten')) return;
-    z.innen.hidden = !z.li.classList.toggle('offen'); z.name.setAttribute('aria-expanded', String(!z.innen.hidden));
+    const auf = z.innen.hidden || z.li.classList.contains('geht-zu');
+    if (auf) for (const x of progZeilen.values()) if (x !== z && x.li.matches('.offen:not(.geht-zu)')) x.kopf.click();   // nur eines offen
+    z.name.setAttribute('aria-expanded', String(auf)); aufklappen(z.li, auf, an => { z.li.classList.toggle('offen', an); z.innen.hidden = !an; });
   });
   text.append(z.name, z.titel); z.kopf.append(bild, text, z.cpu, z.ram, z.tasten, pfeil); z.li.append(z.kopf, z.innen, z.meldung);
   return z;
@@ -2147,6 +2243,7 @@ function programmeZeigen(d, sofort) {
   const wie = { name: (a, b) => a.name.localeCompare(b.name, 'de'), cpu: (a, b) => b.cpu - a.cpu, ram: (a, b) => b.ram - a.ram }[progSort], nach = (a, b) => progUm ? wie(b, a) : wie(a, b);
   const da = new Set(d.programme.map(p => p.id)), offen = d.programme.filter(p => p.fenster.length), hinten = d.programme.filter(p => !p.fenster.length);
   for (const [id, z] of progZeilen) if (!da.has(id)) { z.li.remove(); progZeilen.delete(id); }
+  umziehen(progSicht, '.prog > li', () => {
   for (const [ul, liste] of [[document.getElementById('prog-offen'), offen], [document.getElementById('prog-hinten'), hinten]]) {
     const ruhig = !sofort && (ul.matches(':hover') || ul.contains(document.activeElement));   // beim Zielen springt nichts weg
     for (const p of [...liste].sort(nach)) {
@@ -2158,6 +2255,7 @@ function programmeZeigen(d, sofort) {
     const soll = [...liste].sort(nach).map(p => progZeilen.get(p.id).li);
     if (!ruhig && soll.some((li, i) => ul.children[i] !== li)) ul.append(...soll);
   }
+  });
   const ram = l => speicher(l.reduce((s, p) => s + p.ram, 0)), rest = $(progSicht, '.prog-hinten');
   $(progSicht, '.stand').textContent = offen.length ? (offen.length === 1 ? '1 Programm' : offen.length + ' Programme') + ' offen, zusammen ' + ram(offen) + ' RAM.'
     : 'Gerade ist kein Fenster offen. Sobald du am PC ein Programm startest, steht es hier.';
@@ -2259,7 +2357,7 @@ document.querySelector('#a-verlauf .sicht-wahl').addEventListener('click', ev =>
   if (!b) return;
   reiter = b.dataset.reiter;
   for (const x of document.querySelectorAll('[data-reiter]')) x.setAttribute('aria-pressed', String(x === b));
-  for (const x of document.querySelectorAll('#a-verlauf [data-r]')) x.hidden = x.dataset.r !== reiter;
+  for (const x of document.querySelectorAll('#a-verlauf [data-r]')) if (x.hidden !== (x.dataset.r !== reiter)) { x.hidden = !x.hidden; einblenden(x); }
   verlaufStand();
 });
 
@@ -2522,7 +2620,7 @@ const aufgeklappt = new Set();                 // Bäume, deren alte Fertig-Kart
 let schnell = null;                            // offene Schnell-Eingabe {k, s}
 
 // Schnell-Eingabe: Titel tippen, Enter, nächste Karte. Esc oder leer verlassen schließt. Projekt = Baum.
-function schnellOeffnen(k, s) { schnell = { k, s, fokus: true }; brettZeichnen(); }
+function schnellOeffnen(k, s) { formulareZu(); schnell = { k, s, fokus: true }; brettZeichnen(); }
 function schnellFeld(k, s) {
   const f = knoten('form', 'schnell'), ein = knoten('input');
   ein.placeholder = 'Titel, Enter für die nächste'; ein.maxLength = 200; ein.setAttribute('aria-label', `Neue Karte in ${planung.spalten[s]}, ${projektName(k)}`);
@@ -2608,8 +2706,16 @@ function zoomen(z, px = flaeche.clientWidth / 2, py = flaeche.clientHeight / 2) 
   z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
   blickSetzen(px - (px - blick.x) / blick.z * z, py - (py - blick.y) / blick.z * z, z);
 }
+// Sprünge auf der Karte fliegen: erst rechnen, dann vom alten zum neuen Blick gleiten
+function fliegen(tun) {
+  for (const el of [welt, flaeche]) el.flug?.cancel();
+  const bild = () => [{ transform: welt.style.transform }, { backgroundPosition: flaeche.style.backgroundPosition, backgroundSize: flaeche.style.backgroundSize }], von = bild();
+  tun();
+  if (!wenigBewegung.matches) bild().forEach((nach, i) => { const el = [welt, flaeche][i]; el.flug = el.animate([von[i], nach], { ...WEICH, duration: 320 }); });
+}
 // Alle Bäume ins Bild, höchstens 100 %
-function allesZeigen() {
+const allesZeigen = () => fliegen(allesEinpassen);
+function allesEinpassen() {
   const els = [...welt.querySelectorAll('.baum')];
   if (!els.length) return blickSetzen(24, 24, 1);
   const r = els.map(el => ({ ...planung.baeume[el.dataset.k], b: el.offsetWidth, h: el.offsetHeight }));
@@ -2620,7 +2726,8 @@ function allesZeigen() {
   blickSetzen((flaeche.clientWidth - b * zz) / 2 - x0 * zz, Math.max(24, (flaeche.clientHeight - h * zz) / 2) - y0 * zz, zz);
 }
 // Baum k in die Mitte des sichtbaren Bereichs holen (oben bündig, wenn er höher ist)
-function zuBaum(k) {
+const zuBaum = k => fliegen(() => baumHolen(k));
+function baumHolen(k) {
   const lage = planung.baeume[k], el = welt.querySelector(`.baum[data-k="${CSS.escape(k)}"]`);
   if (!lage || !el) return;
   const z = blick.z;
@@ -2637,7 +2744,9 @@ function baumEinpassen() {
 }
 
 // Karte mit dieser id in die Mitte holen, bei mindestens 100 % Zoom, und auswählen (für Dran-Liste und Suche)
-function zuKarte(id) {
+const zuKarte = id => fliegen(() => karteHolen(id));
+function karteHolen(id) {
+  for (const a of welt.getAnimations({ subtree: true })) a.cancel();   // unten wird gemessen
   if (flaeche.hidden) {   // Liste oder Zeitleiste: zur Zeile, ein Filter darf sie nicht verstecken
     if (projektFilter.value) { projektFilter.value = ''; sichtZeichnen(); }
     const row = planA.querySelector(`.plan-sicht:not([hidden]) [data-id="${CSS.escape(id)}"]`);
@@ -2678,7 +2787,8 @@ function baeumePlatzieren(neue) {   // eigener Name: platzieren() setzt den Moni
 }
 const baumLage = el => { const l = planung.baeume[el.dataset.k]; el.style.left = l.x + 'px'; el.style.top = l.y + 'px'; };
 
-function brettZeichnen(fokusId) {
+function brettZeichnen(fokusId) { umziehen(welt, '.baum, .zettel', () => brettBauen(fokusId), blick.z); }
+function brettBauen(fokusId) {
   welt.replaceChildren();
   const neue = [];
   for (const k of baumSchluessel()) {
@@ -2686,7 +2796,7 @@ function brettZeichnen(fokusId) {
     welt.append(el);
     if (planung.baeume[k]) baumLage(el); else neue.push(el);
   }
-  if (neue.length) { baeumePlatzieren(neue); planungSpeichern(); }
+  if (neue.length && flaeche.offsetWidth) { baeumePlatzieren(neue); planungSpeichern(); }   // verborgen misst alles 0 und läge übereinander; sichtZeigen() holt es nach
   $(planA, '.map-leer').hidden = welt.childElementCount > 0;
   baumAuswahl();
   planungZahl();
@@ -2843,10 +2953,10 @@ function zettelKnoten(z) {
   }
   li.addEventListener('dragstart', ev => { zieht = z; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', z.id); li.classList.add('zieht'); });
   li.addEventListener('dragend', () => { zieht = null; li.classList.remove('zieht'); });
-  li.addEventListener('dblclick', () => li.replaceWith(zettelForm(z, z.spalte)));
+  li.addEventListener('dblclick', () => zettelBearbeiten(z));
   li.addEventListener('keydown', ev => {
     if (ev.target !== li) return;
-    if (ev.key === 'Enter') { ev.preventDefault(); li.replaceWith(zettelForm(z, z.spalte)); return; }
+    if (ev.key === 'Enter') { ev.preventDefault(); return zettelBearbeiten(z); }
     // 1–4 schiebt in die Spalte
     if (!ev.altKey && !ev.ctrlKey && /^[1-4]$/.test(ev.key)) {
       ev.preventDefault();
@@ -2868,6 +2978,12 @@ function zettelKnoten(z) {
 }
 
 // Bearbeiten oder neu anlegen, direkt an der Stelle der Karte. k: Baum, in dem eine neue Karte entsteht
+// Nur ein Formular ist offen: vor dem nächsten schließt das alte und speichert, was darin geändert wurde. Danach ist alles neu gezeichnet
+function formulareZu() { for (const f of planA.querySelectorAll('.zettel-form')) f.zu(); }
+function zettelBearbeiten(z) {
+  formulareZu();
+  welt.querySelector(`.zettel[data-id="${CSS.escape(z.id)}"]`)?.replaceWith(zettelForm(z, z.spalte));
+}
 function zettelForm(z, s, k) {
   const f = knoten('form', 'zettel-form');
   const titel = knoten('input'); titel.value = z?.titel || ''; titel.placeholder = 'Was ist zu tun?'; titel.maxLength = 200;
@@ -2895,7 +3011,8 @@ function zettelForm(z, s, k) {
     knoepfe.append(weg);
   }
   const wieder = knoten('select'); wieder.setAttribute('aria-label', 'Wiederholen'); wieder.append(new Option('Wiederholen: nie', ''), ...Object.entries(WIEDER).map(([w, t]) => new Option(t, w, false, z?.wieder === w)));   // @wieder-js
-  f.append(titel, projekt, notiz, bis, wieder, knoepfe);
+  const bisZeile = knoten('label', 'bis-zeile'); bisZeile.append(knoten('span', '', 'Fällig bis'), bis);   // ein leeres Datumsfeld zeigt iOS ohne jeden Text
+  f.append(titel, projekt, notiz, bisZeile, wieder, knoepfe);
   const spalte = sicht === 'liste' || z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, die Liste zeigt leere Spalten nicht
   if (!z && sicht === 'liste') projekt.hidden = true;   // steht schon darüber
   if (spalte) {
@@ -2914,6 +3031,8 @@ function zettelForm(z, s, k) {
     brettZeichnen(z.id); planungSpeichern();
   });
   ab.addEventListener('click', () => brettZeichnen(z?.id));
+  const stand = () => [...f.elements].map(e => e.value).join('\n'), vorher = stand();
+  f.zu = () => stand() !== vorher && titel.value.trim() ? f.requestSubmit() : brettZeichnen();
   f.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); brettZeichnen(z?.id); } });
   if (!z || !schmal.matches) requestAnimationFrame(() => titel.focus({ preventScroll: true }));   // schmal klappte sonst bei jedem Antippen die Tastatur auf
   return f;
@@ -3012,11 +3131,10 @@ document.addEventListener('keydown', ev => {
   schnellOeffnen(k, 0);
 });
 // Menü „Mehr“: schließt nach der Wahl, bei Klick daneben und mit Esc
-// Alle Klappmenüs im Kopf (⋯, Zu Projekt): ein Punkt gewählt, ein anderes geöffnet oder daneben geklickt → zu
+// Alle Klappmenüs im Kopf (⋯, Zu Projekt): ein Punkt gewählt oder daneben geklickt → zu
 const menues = [...planA.querySelectorAll('details.mehr')];
 for (const m of menues) {
   m.addEventListener('click', ev => { if (ev.target.closest('.mehr-menue button')) m.open = false; });
-  m.addEventListener('toggle', () => { if (m.open) for (const n of menues) if (n !== m) n.open = false; });
 }
 document.addEventListener('click', ev => { for (const m of menues) if (m.open && !m.contains(ev.target)) m.open = false; });
 window.addEventListener('keydown', ev => {
@@ -3025,8 +3143,8 @@ window.addEventListener('keydown', ev => {
 }, true);
 $(planA, '.zoom').addEventListener('click', ev => {
   const z = ev.target.closest('[data-z]')?.dataset.z;
-  if (z === '0') return Math.abs(blick.z - 1) < .01 ? allesZeigen() : zoomen(1);   // 100 % ↔ alles zeigen
-  if (z !== undefined) zoomen(blick.z * (z === '1' ? 1.25 : 0.8));
+  if (z === '0') return Math.abs(blick.z - 1) < .01 ? allesZeigen() : fliegen(() => zoomen(1));   // 100 % ↔ alles zeigen
+  if (z !== undefined) fliegen(() => zoomen(blick.z * (z === '1' ? 1.25 : 0.8)));
 });
 blickSetzen(blick.x, blick.y);
 // die App lädt die Seite, bevor ihr Fenster eine Breite hat: sobald sich die Breite ändert, neu einpassen
@@ -3237,7 +3355,7 @@ async function archivZeichnen() {
 function uebersichtHeim() { for (const el of [archivEl, woche, dranPanel]) { const heim = flaeche.hidden ? planA : flaeche; if (el.parentElement !== heim) heim.append(el); } }
 function archivZeigen(an) {
   archivEl.hidden = !an; archivKnopfKopf.setAttribute('aria-expanded', String(an));
-  if (an) { if (!woche.hidden) wocheZeigen(false); archivZeichnen(); $(archivEl, 'button').focus(); }   // beide liegen oben rechts
+  if (an) { archivZeichnen(); $(archivEl, 'button').focus(); }
   else if (archivEl.contains(document.activeElement)) archivKnopfKopf.focus();
 }
 archivKnopfKopf.addEventListener('click', () => archivZeigen(archivEl.hidden));
@@ -3279,7 +3397,8 @@ function wocheZeichnen() {
 }
 function wocheZeigen(an) {
   woche.hidden = !an; wocheKnopf.setAttribute('aria-expanded', String(an));
-  if (an) { if (!hilfe.hidden) hilfeZeigen(false); wocheZeichnen(); $(woche, 'button').focus(); }   // beide liegen oben rechts else if (woche.contains(document.activeElement)) wocheKnopf.focus();
+  if (an) { wocheZeichnen(); $(woche, 'button').focus(); }
+  else if (woche.contains(document.activeElement)) wocheKnopf.focus();
 }
 wocheKnopf.addEventListener('click', () => wocheZeigen(woche.hidden));
 $(woche, '[data-x="woche-zu"]').addEventListener('click', () => wocheZeigen(false));
@@ -3581,7 +3700,7 @@ function teilAuf(id, fokusNr = 0) {
   for (const t of ['pointerdown', 'dblclick', 'dragstart']) ul.addEventListener(t, ev => ev.stopPropagation());
   ul.addEventListener('mousedown', () => { li.draggable = false; });   // Häkchen klicken zieht nicht die Karte
   li.append(ul);
-  teilOffen = { id, el: ul };
+  teilOffen = { id, el: ul }; nurEines(ul);
   ul.querySelectorAll('input')[Math.min(fokusNr, nrn.length - 1)].focus({ preventScroll: true });
 }
 // Esc zählt wie ein Popover: vor allem anderen, schließt nur die Liste
@@ -3773,6 +3892,7 @@ function teilZeigen(teil) { tafel.dataset.teil = teil; tafel.scrollTop = 0; leis
 document.getElementById('reiter').addEventListener('click', ev => {
   const t = ev.target.closest('button')?.dataset.tab;
   if (!t) return;
+  if (inApp && !ev.target.closest('[aria-current]')) einblenden(document.querySelector('.rahmen'));
   if (t === 'projekte' || t === 'mehr') return teilZeigen(t);
   leisteSetzen(false); ansehen(t);
 });
@@ -3806,7 +3926,6 @@ const sichtEl = { liste: $(planA, '#plan-liste'), zeit: $(planA, '#plan-zeit') }
 const SICHT_WAHL = schmal.matches ? 'planung-sicht-schmal' : 'planung-sicht';
 let sicht = localStorage.getItem(SICHT_WAHL) || (schmal.matches ? 'liste' : 'karte');
 const WOCHE_MS = 7 * 864e5;
-let WOCHE_PX = 112;   // Spaltenbreite, steht als --woche im CSS; schmal teilt zeitZeichnen() die Breite auf alle Wochen auf
 // Angelegt steckt in der id: im Browser 'k' + ms (Basis 36) + 4 Zufallszeichen, vom Server 'k' + µs (hex)
 function angelegtAm(z) {   // eigener Name: angelegt(id) gehört zur Woche
   const ok = t => t > 1.5e12 && t < 4e12 ? t : null;
@@ -3842,7 +3961,8 @@ function zeileKnoten(z) {
 // Liste: eine Zeile je Projekt, höchstens eines offen. listeOffen: 'p' + Projekt, '' = alle zu, null = noch nie gewählt
 let listeOffen = localStorage.getItem('planung-liste-offen');
 function listeMerken(w) { listeOffen = w; localStorage.setItem('planung-liste-offen', w); }
-function listeZeichnen() {
+function listeZeichnen() { umziehen(sichtEl.liste, '[data-id]', listeBauen); }
+function listeBauen() {
   const el = sichtEl.liste, fertigOffen = !!el.querySelector('.p-fertig[open]'), restOffen = !!el.querySelector('.p-rest[open]');
   const ks = planung.karten.filter(z => !etikettFilter || etiketten(z.titel).includes(etikettFilter)), von = k => ks.filter(z => (z.projekt || '') === k);
   const alle = [...new Set([...baumSchluessel(), ...Object.keys(karten)])].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
@@ -3875,7 +3995,8 @@ function projektKnoten(k, ks, fertigOffen) {
   d.lastChild.before(plus);
   d.addEventListener('toggle', () => {
     if (suche.value.trim()) return;   // die Suche klappt selbst auf
-    if (d.open) listeMerken('p' + k); else if (listeOffen === 'p' + k) listeMerken('');
+    const auf = sichtEl.liste.querySelector('.p-projekt[open]:not(.geht-zu)');   // am Zustand ablesen: bei schnellem Hin und Her kommt toggle verspätet
+    listeMerken(auf ? 'p' + auf.dataset.k : '');
   });
   return d;
 }
@@ -3892,47 +4013,63 @@ function listeSuchen(w) {
   }
   $(sichtEl.liste, '.p-rest')?.classList.add('such-weg');
 }
-function zeitZeichnen() {
-  const heute = Date.now(), tagEnde = iso => { const [j, m, t] = iso.split('-').map(Number); return new Date(j, m - 1, t, 23, 59).getTime(); };
-  const zeilen = gefiltert().filter(z => z.spalte !== FERTIG).map(z => {
-    const start = z.spalte === DRAN && z.dran_seit ? z.dran_seit * 1000 : angelegtAm(z) ?? heute;
-    return { z, start, ende: z.bis ? Math.max(tagEnde(z.bis), start) : null };
-  }).sort((a, b) => a.start - b.start);
-  // Von Montag der frühesten Karte (höchstens 12 Wochen zurück) bis 3 Wochen nach dem letzten Termin, mindestens 8 Wochen
-  const montag = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
-  const t0 = montag(Math.max(heute - 12 * WOCHE_MS, Math.min(heute, ...zeilen.map(r => r.start))));
-  const wochen = Math.max(8, Math.ceil((Math.max(heute, ...zeilen.map(r => r.ende || 0)) - t0) / WOCHE_MS) + 3);
-  WOCHE_PX = schmal.matches ? ((sichtEl.zeit.clientWidth || innerWidth - 64) - 2) / wochen : 112;
-  const jede = Math.ceil(52 / WOCHE_PX);   // so viele Wochen teilen sich ein Datum, damit es lesbar bleibt
-  const x = t => Math.max(0, (t - t0) / WOCHE_MS * WOCHE_PX);
+// Zeitleiste: was wann fällig ist, von letzter Woche (oder der ältesten überfälligen Karte) bis nach dem letzten Termin
+const tagVon = iso => { const [j, m, t] = iso.split('-').map(Number); return new Date(j, m - 1, t, 12); };   // mittags, damit die Zeitumstellung keinen Tag kostet
+const tageBis = z => Math.round((tagVon(z.bis) - new Date().setHours(12, 0, 0, 0)) / 864e5);
+function wannFuellen(el, z) {
+  const t = tageBis(z), b = bisEtikett(z);
+  el.className = 'zl-wann ' + b.art;
+  el.replaceChildren(t < -1 ? `seit ${-t} Tagen` : t === -1 ? 'seit gestern' : t === 0 ? 'heute' : t === 1 ? 'morgen' : t < 21 ? `in ${t} Tagen` : `in ${Math.round(t / 7)} Wochen`, knoten('small', '', b.text.slice(4)));
+}
+function zeitZeichnen() { umziehen(sichtEl.zeit, '[data-id]', zeitBauen); }
+function zeitBauen() {
+  const el = sichtEl.zeit, jetzt = Date.now(), montag = new Date(new Date().setHours(0, 0, 0, 0)); montag.setDate(montag.getDate() - (montag.getDay() + 6) % 7);
+  const ks = gefiltert().filter(z => z.spalte !== FERTIG), mit = ks.filter(z => z.bis).sort((a, b) => a.bis.localeCompare(b.bis)), ohne = ks.filter(z => !z.bis);
+  const ohneOffen = !mit.length || !!el.querySelector('.zl-ohne[open]');
+  const wochenAb = t => Math.floor((t - montag) / WOCHE_MS), zahlen = mit.map(z => wochenAb(tagVon(z.bis)));
+  const von = Math.max(-4, Math.min(-1, ...zahlen)), bis = Math.min(26, Math.max(5, ...zahlen.map(w => w + 2))), wochen = bis - von;
+  const t0 = montag.getTime() + von * WOCHE_MS, x = t => Math.min(100, Math.max(0, (t - t0) / (wochen * WOCHE_MS) * 100));
   const zl = knoten('div', 'zl'), kopf = knoten('div', 'zl-kopf'), tage = knoten('div');
-  zl.style.setProperty('--woche', WOCHE_PX + 'px');
+  zl.style.setProperty('--wochen', wochen); zl.style.setProperty('--heute', x(jetzt) + '%');
+  const breite = Math.min(1100, el.clientWidth || innerWidth - 32) - (schmal.matches ? 28 : 388), jede = Math.ceil(wochen * 60 / breite);   // so viele Wochen teilen sich ein Datum, damit es lesbar bleibt
   for (let w = 0; w < wochen; w += jede) {
-    const s = knoten('span', '', new Date(t0 + w * WOCHE_MS).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }));
-    s.style.width = jede * WOCHE_PX + 'px'; tage.append(s);
+    const s = knoten('span', '', new Date(t0 + w * WOCHE_MS + 432e5).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })), l = w / wochen * breite, h = x(jetzt) / 100 * breite;
+    if (l + 50 > breite || l < h + 26 && l + 50 > h - 22) continue;   // ragte hinaus oder läge unter „Heute“
+    s.style.left = 100 * w / wochen + '%'; tage.append(s);
   }
-  kopf.append(knoten('span', '', 'Karte'), tage); kopf.firstChild.style.border = '0';
-  zl.append(kopf);
-  for (const { z, start, ende } of zeilen) {
-    const row = knoten('div', 'p-zeile' + (etiketten(z.titel).includes('dringend') ? ' dringend' : '')), name = knoten('div', 'zl-name'), spur = knoten('div', 'zl-spur');
-    row.dataset.id = z.id; row.title = z.titel;
-    name.append(knoten('span', 'titel', etikettFrei(z.titel)), knoten('span', 'projekt', projektName(z.projekt)));
-    spur.style.width = wochen * WOCHE_PX + 'px';
-    if (ende) {
-      const t = teilStand(z), b = knoten('div', 'zl-balken' + (bisEtikett(z).art === 'vorbei' ? ' vorbei' : '')), voll = knoten('span');
-      b.style.left = x(start) + 'px'; b.style.width = x(ende) - x(start) + 'px';
-      voll.style.width = (t.alle ? 100 * t.fertig / t.alle : 0) + '%';
-      b.title = bisEtikett(z).text + (t.alle ? `, ${t.fertig}/${t.alle} erledigt` : '');
-      b.append(voll); spur.append(b);
-    } else { const p = knoten('div', 'zl-punkt'); p.style.left = x(start) + 'px'; p.title = 'Ohne Termin'; spur.append(p); }
-    row.append(name, spur);
-    zl.append(row);
+  const heute = knoten('span', 'jetzt', 'Heute'); heute.style.left = x(jetzt) + '%'; tage.append(heute);
+  kopf.append(tage); zl.append(kopf);
+  for (const [name, passt] of [['Überfällig', z => tageBis(z) < 0], ['Diese Woche', z => tageBis(z) >= 0 && wochenAb(tagVon(z.bis)) === 0], ['Nächste Woche', z => wochenAb(tagVon(z.bis)) === 1], ['Später', z => wochenAb(tagVon(z.bis)) > 1]]) {
+    const hier = mit.filter(passt); if (!hier.length) continue;
+    const g = knoten('section', 'zl-gruppe' + (name === 'Überfällig' ? ' vorbei' : '')); g.append(knoten('h4', '', name));
+    for (const z of hier) {
+      const row = zeitZeile(z), spur = knoten('div', 'zl-spur'), wann = knoten('div'), b = knoten('div', 'zl-balken'), voll = knoten('span'), t = teilStand(z);
+      const start = z.spalte === DRAN && z.dran_seit ? z.dran_seit * 1000 : angelegtAm(z) ?? jetzt, ende = x(tagVon(z.bis).getTime() + 432e5), links = Math.min(x(start), ende);
+      b.classList.toggle('in-dran', z.spalte === DRAN); b.classList.toggle('vorbei', tageBis(z) < 0); b.classList.toggle('davor', start < t0);
+      b.style.left = `min(${links}%, 100% - 12px)`; b.style.width = ende - links + '%'; voll.style.width = t.alle ? 100 * t.fertig / t.alle + '%' : '100%';
+      b.title = 'Seitlich ziehen: Termin ändern'; b.append(voll); spur.append(b);
+      wannFuellen(wann, z); row.append(spur, wann); g.append(row);
+    }
+    zl.append(g);
   }
-  if (!zeilen.length) zl.append(knoten('p', 'leise', 'Keine offenen Karten.'));
-  const linie = knoten('div', 'zl-heute'); linie.style.left = (schmal.matches ? 0 : 240) + x(heute) + 'px'; linie.title = 'Heute';
-  zl.append(linie);
-  sichtEl.zeit.replaceChildren(zl);
-  zeitBedienbar(t0);
+  if (mit.length) el.replaceChildren(zl);
+  else el.replaceChildren(knoten('p', 'zl-leer', ohne.length ? 'Noch hat keine offene Karte einen Termin. Gib unten einer Karte einen, dann steht sie hier.' : 'Keine offenen Karten.'));
+  if (ohne.length) {
+    const d = knoten('details', 'zl-ohne'); d.open = ohneOffen;
+    d.append(knoten('summary', '', `Ohne Termin (${ohne.length})`), ...ohne.map(z => {
+      const row = zeitZeile(z), k = knoten('button', '', 'Termin setzen'); k.type = 'button';
+      k.addEventListener('click', () => { sichtWahl = z.id; const f = $(zeileBearbeiten(row, z), 'input[type="date"]'); f.focus(); try { f.showPicker(); } catch (e) { /* kann der Browser nicht, das Feld ist trotzdem gewählt */ } });
+      row.append(k); return row;
+    }));
+    el.append(d);
+  }
+  zeitBedienbar(wochen * WOCHE_MS);
+}
+function zeitZeile(z) {
+  const row = knoten('div', 'p-zeile' + (etiketten(z.titel).includes('dringend') ? ' dringend' : '')), name = knoten('div', 'zl-name'), t = teilStand(z);
+  row.dataset.id = z.id; row.title = z.titel;
+  name.append(knoten('span', 'titel', etikettFrei(z.titel)), knoten('span', 'projekt', projektName(z.projekt) + (t.alle ? `, ${t.fertig} von ${t.alle} erledigt` : '')));
+  row.append(name); return row;
 }
 function sichtZeichnen() {
   if (!planung) return;
@@ -3942,6 +4079,7 @@ function sichtZeichnen() {
   if (sicht === 'liste') listeZeichnen(); else if (sicht === 'zeit') zeitZeichnen();
 }
 function sichtZeigen(s) {
+  formulareZu();
   sicht = s; localStorage.setItem(SICHT_WAHL, s);
   for (const b of planA.querySelectorAll('[data-sicht]')) b.setAttribute('aria-pressed', String(b.dataset.sicht === s));
   flaeche.hidden = s !== 'karte'; sichtEl.liste.hidden = s !== 'liste'; sichtEl.zeit.hidden = s !== 'zeit';
@@ -3949,12 +4087,14 @@ function sichtZeigen(s) {
   $(planA, '.kopf-gruppe[aria-label="Ansicht"]').hidden = s !== 'karte';
   $(planA, 'details.springen').style.display = s === 'karte' ? '' : 'none';
   planA.classList.toggle('als-liste', s === 'liste');   // dort ist die Liste selbst die Projektwahl
+  planA.classList.toggle('als-zeit', s === 'zeit');
   if (s === 'liste' && projektFilter.value) listeMerken(projektFilter.value);
   uebersichtHeim();
+  if (s === 'karte' && planung && baumSchluessel().some(k => !planung.baeume[k])) brettZeichnen();
   sichtZeichnen();
   if (planung && schmal.matches) baumEinpassen();
 }
-$(planA, '.sicht-wahl').addEventListener('click', ev => { const b = ev.target.closest('[data-sicht]'); if (b) sichtZeigen(b.dataset.sicht); });
+$(planA, '.sicht-wahl').addEventListener('click', ev => { const b = ev.target.closest('[data-sicht]'); if (b && b.dataset.sicht !== sicht) { sichtZeigen(b.dataset.sicht); einblenden(sichtEl[sicht] ?? flaeche); } });
 projektFilter.addEventListener('change', () => { sichtZeichnen(); if (schmal.matches) baumEinpassen(); });
 planA.addEventListener('karte-neu', sichtZeichnen);
 let sichtBreite = innerWidth;   // am Handy meldet schon die ein- und ausfahrende Adressleiste resize
@@ -3965,9 +4105,16 @@ sichtZeigen(sicht);
 // Ziehen verschiebt (Liste: Spalte und Reihenfolge, Zeitleiste: Fälligkeit), Tasten wie auf dem Zettel.
 let sichtWahl = null;   // id der gewählten Zeile, überlebt das Neuzeichnen
 function sichtAendern(z, text) { sichtWahl = z?.id ?? sichtWahl; brettZeichnen(); planungSpeichern(); if (text) pMeldung(text); }
-function zeileBearbeiten(row, z) { row.replaceChildren(zettelForm(z, z.spalte)); if (!schmal.matches) $(row, 'input')?.focus(); }
+function zeileBearbeiten(row, z) {
+  formulareZu();
+  if (!row.isConnected) row = sichtEl[sicht].querySelector(`[data-id="${CSS.escape(z.id)}"]`);
+  if (!row) return;
+  aufklappen(row, true, () => row.replaceChildren(zettelForm(z, z.spalte)), () => row.scrollIntoView({ block: 'nearest', behavior: wenigBewegung.matches ? 'auto' : 'smooth' }));
+  if (!schmal.matches) $(row, 'input')?.focus();
+  return row;
+}
 function teileAufklappen(row, z) {
-  const alt = $(row, '.p-teile'); if (alt) return alt.remove();
+  const alt = $(row, '.p-teile'); planA.querySelector('.p-teile')?.remove(); if (alt) return;   // auch davon nur eine offen
   const ul = knoten('ul', 'p-teile'), zeilen = (z.notiz || '').split('\n');
   zeilen.forEach((t, i) => {
     if (!TEIL.test(t)) return;
@@ -4011,7 +4158,10 @@ function zeileBedienbar(row, z) {
   });
 }
 function neuInSicht(d) {
-  const plus = $(d, '.p-plus'); if (!plus) return $(d, '.p-neu input')?.focus();
+  if ($(d, '.p-neu')) return $(d, '.p-neu input').focus();
+  formulareZu();
+  if (!d.isConnected) { d = sichtEl.liste.querySelector(`.p-projekt[data-k="${CSS.escape(d.dataset.k)}"]`); if (!d) return; d.open = true; }
+  const plus = $(d, '.p-plus'); if (!plus) return;
   const neu = knoten('div', 'p-neu'); neu.append(zettelForm(null, 0, d.dataset.k)); plus.replaceWith(neu); $(neu, 'input').focus();
 }
 // Liste: Zeilen ziehen; Ziel ist eine Zeile (davor einsortieren) oder die Gruppe (ans Ende)
@@ -4035,25 +4185,27 @@ function listeBedienbar() {
     });
   }
 }
-// Zeitleiste: Balken oder Punkt seitlich ziehen setzt die Fälligkeit (ganze Tage)
-function zeitBedienbar(t0) {
+// Zeitleiste: Balken seitlich ziehen verschiebt den Termin um ganze Tage
+function zeitBedienbar(dauerMs) {
   for (const row of sichtEl.zeit.querySelectorAll('.p-zeile[data-id]')) {
-    const z = planung.karten.find(x => x.id === row.dataset.id);
+    const z = planung.karten.find(x => x.id === row.dataset.id), griff = $(row, '.zl-balken');
     zeileBedienbar(row, z);
-    const griff = $(row, '.zl-balken, .zl-punkt'), spur = $(row, '.zl-spur');
-    if (!griff) continue;
-    griff.title += '\nSeitlich ziehen: Fälligkeit ändern'; griff.style.cursor = 'ew-resize';
-    griff.addEventListener('pointerdown', ev => {
-      ev.preventDefault(); ev.stopPropagation(); griff.setPointerCapture(ev.pointerId);
-      const tag = px => { const d = new Date(t0 + (px - spur.getBoundingClientRect().left) / WOCHE_PX * WOCHE_MS); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      let ziel = null;
-      const zug = e => { ziel = tag(e.clientX); griff.title = 'bis ' + ziel.toLocaleDateString('de-DE'); pMeldung('Fällig bis ' + ziel.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })); };
-      griff.addEventListener('pointermove', zug);
-      griff.addEventListener('pointerup', () => {
-        griff.removeEventListener('pointermove', zug);
-        if (ziel && iso(ziel) !== z.bis) { z.bis = iso(ziel); sichtAendern(z); }
-      }, { once: true });
+    griff?.addEventListener('pointerdown', ev => {
+      if (ev.button) return;
+      ev.preventDefault(); griff.setPointerCapture(ev.pointerId);
+      const breite = griff.parentElement.clientWidth, weite = griff.offsetWidth, ab = new AbortController();
+      let neu = null;
+      griff.addEventListener('pointermove', e => {
+        const px = e.clientX - ev.clientX; if (!neu && Math.abs(px) < 5) return;   // ein Antippen ist kein Ziehen
+        const d = tagVon(z.bis); d.setDate(d.getDate() + Math.round(px / breite * dauerMs / 864e5)); neu = d.toLocaleDateString('sv');   // sv schreibt 2026-12-31
+        row.classList.add('zieht'); griff.style.width = weite + px + 'px'; wannFuellen($(row, '.zl-wann'), { ...z, bis: neu });
+      }, { signal: ab.signal });
+      const ende = e => {
+        ab.abort(); row.classList.remove('zieht'); if (!neu) return;
+        row.addEventListener('click', e => e.stopImmediatePropagation(), { capture: true, once: true });   // der Klick nach dem Loslassen öffnet sonst am Handy das Formular
+        if (e.type === 'pointerup' && neu !== z.bis) { z.bis = neu; sichtAendern(z, z.titel + ': ' + bisEtikett(z).text); } else zeitZeichnen();
+      };
+      for (const t of ['pointerup', 'pointercancel']) griff.addEventListener(t, ende, { signal: ab.signal });
     });
   }
 }
@@ -4071,6 +4223,19 @@ document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Ka
   const d = $(sichtEl.liste, '.p-projekt[open]') ?? $(sichtEl.liste, '.p-projekt');
   if (d) { d.open = true; neuInSicht(d); }
 }, true);
+
+// @popup-js: auf allen Seiten ist höchstens ein Menü, Schild oder Fenster offen; geht eines auf, schließt es das vorige. Neue hier eintragen: Element → Schließen
+const popups = new Map([
+  ...[...document.querySelectorAll('details.mehr, details.profil')].map(d => [d, () => { d.open = false; }]),
+  ...[...document.querySelectorAll('dialog')].map(d => [d, () => d.close()]),
+  [hilfe, () => hilfeZeigen(false)], [archivEl, () => archivZeigen(false)], [woche, () => wocheZeigen(false)], [dranPanel, () => dranZeigen(false)], [etikettPop, () => etikettPopZeigen(false)],
+]);
+const popupOffen = el => 'open' in el ? el.open : !el.hidden;
+function nurEines(neu) {
+  for (const [el, zu] of popups) if (el !== neu && popupOffen(el)) zu();
+  if (teilOffen && teilOffen.el !== neu) teilZu();   // die Teilaufgaben entstehen erst beim Öffnen
+}
+for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el)) nurEines(el); }).observe(el, { attributeFilter: ['open', 'hidden'] });
 
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
 const start = new URLSearchParams(location.search), startTab = start.get('tab');

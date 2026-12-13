@@ -100,6 +100,8 @@ Was nicht zu den eigenen Projekten gehört, steht in einer Klappgruppe darunter.
 2. `<section class="ansicht" id="a-name">` mit `.ansicht-kopf` (Tasten in `.seiten-tasten`), `details.info` und `table.tabelle`.
 3. In `ansichtLaden()` laden, mit `tabelleLeeren`, `zeile`, `klappGruppe` und `standSetzen` zeichnen.
 4. Daten als eigenes Rust-Modul in `rust/stellwerk/src`, Route in `http.rs`, dort auch der Test, dass sie ohne Anmeldung 401 liefert.
+5. Nichts springen lassen: `<details>` und Klappgruppen gleiten von selbst, für Umsortieren und Einblenden gibt es `umziehen` und `einblenden` (`@weich-js`).
+6. Ein neues Menü oder Fenster in `popups` eintragen (`@popup-js`), dann ist immer nur eines offen.
 
 ## Neue Projekte einbinden
 
@@ -143,6 +145,7 @@ Gespeichert in `planung.json` im Installordner.
 
 - Freie Fläche ziehen oder Strg + Mausrad (hoch/runter) bzw. Umschalt + Mausrad (seitlich) bewegt die Karte, das Mausrad zoomt. Strg + Ziehen wählt mehrere Bäume aus, die man dann an einer Wurzel gemeinsam verschiebt. Einen Baum zieht man an seinem Namen, Karten zieht man in andere Spalten und Bäume.
 - **Liste:** eine Zeile pro Projekt mit der Zahl offener Karten, höchstens ein Projekt ist aufgeklappt. Darin stehen nur die Spalten mit Karten, „Fertig“ bleibt zu. Projekte ohne Karten sammelt „Ohne Karten“ am Ende. Die Suche klappt die Treffer auf.
+- **Zeitleiste:** zeigt, was wann fällig ist, gruppiert in Überfällig, Diese Woche, Nächste Woche und Später. Den Balken seitlich ziehen verschiebt den Termin. Karten ohne Termin stehen zugeklappt darunter, dort setzt „Termin setzen“ einen.
 - **Fällig bis:** Eine Karte kann ein Datum haben (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
 - **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
   „Etiketten“ im Menü ⋯ listet alle Etiketten mit der Zahl offener Karten.
