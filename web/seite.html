@@ -292,7 +292,7 @@
   .etikett-anzeige button { padding: 2px 9px; font-size: 13px; }
   /* @sichten-css: Planung als Liste und Zeitleiste */
   .sicht-wahl { order: 0; gap: 0; padding: 2px; border: 1px solid #dde3ec; border-radius: 6px; background: rgba(15,27,51,0.02); }
-  #a-planung .sicht-wahl button { height: 30px; padding: 0 12px; box-shadow: none; margin: 0; }
+  .ansicht:not(#_) .sicht-wahl button { height: 30px; padding: 0 12px; box-shadow: none; margin: 0; }
   .projekt-filter { order: 0; height: 32px; }
   #a-planung .kopf-gruppe[hidden], #a-planung .map[hidden], .plan-sicht[hidden], .baum.p-weg { display: none; }
   .plan-sicht { flex: 1; min-height: 420px; overflow: auto; }
@@ -349,13 +349,7 @@
   .leer-text { padding: 28px 0; color: var(--grau); }
 
   /* Stellwerk-Seite: oben ein Typenschild wie an einer Maschine, darunter das Einstellpult */
-  .typenschild { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px 22px; max-width: 980px;
     margin-bottom: 30px; padding: 20px 22px; }
-  .typenschild .lampe { width: 30px; height: 30px; }
-  .ts-name { display: flex; align-items: baseline; gap: 14px; }
-  .ts-name h2 { margin: 0; font: 600 28px/1 var(--schrift); font-stretch: condensed; }
-  .ls-zustand { font-size: 14px; }
-  .ts-knopf { grid-column: 3; grid-row: 1; }
   .ts-daten { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 4px 0 0;
     padding-top: 14px; border-top: 1px solid #dde3ec; font-size: 14px; }
   .ts-daten dt { font-size: 12px; margin-bottom: 3px; }
@@ -402,8 +396,6 @@
   .pn-haken label { display: flex; gap: 9px; align-items: center; font-size: 14px; cursor: pointer; }
   .pn-haken input { width: 16px; height: 16px; margin: 0; }
   .pn-fuss { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; padding: 14px 22px 18px; border-top: 1px solid #dde3ec; }
-  button.pn-los:not(:disabled) { box-shadow: 0 2px 0 #194d88; }
-  @media (max-width: 700px) { .typenschild { grid-template-columns: auto 1fr; } .ts-knopf { grid-column: 1 / -1; grid-row: auto; justify-self: start; } }
   .logs { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; }
   .logblock header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
   .logblock header b { font-weight: 600; }
@@ -672,17 +664,27 @@
   .marke.neu::before, .marke.netz::before { background: var(--gelb); box-shadow: none; }
 
   /* Programme: eine Zeile je Programm, aufgeklappt seine Fenster. Die ganze Zeile klappt auf, die Knöpfe liegen darüber. */
-  #a-programme .stand { margin: 0 0 14px; }
+  
   .prog { list-style: none; margin: 0; padding: 0; max-width: 1100px; font-variant-numeric: tabular-nums; }
   .prog > li { border-bottom: 1px solid var(--rand); }
   .prog > li:last-child { border-bottom: 0; }
-  .prog-kopf { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) 56px 72px 208px 16px; align-items: center; gap: 0 14px; min-height: 60px; padding: 8px 12px 8px 10px; border-radius: 8px; }
+  .prog-kopf, .prog-spalten { display: grid; grid-template-columns: 32px minmax(0, 1fr) 56px 72px 208px 16px; align-items: center; gap: 0 14px; padding: 8px 12px 8px 10px; }
+  .prog-kopf { position: relative; min-height: 60px; border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s; }
+  .prog-kopf:active:not(:has(.prog-tasten:active)) { background: var(--flaeche-2) !important; }
+  .prog-innen { animation: prog-auf .2s cubic-bezier(.2, .8, .2, 1); } @keyframes prog-auf { from { opacity: 0; transform: translateY(-4px); } }
+  #a-programme .prog-wahl { display: none; }
+  .prog-spalten { max-width: 1100px; padding-block: 0; border-bottom: 1px solid var(--rand); }
+  .prog-spalten button, .prog-spalten button:hover:not(:disabled), .prog-spalten button:active:not(:disabled) { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-3); font: 500 13px/1 var(--text-schrift); cursor: pointer; }
+  .prog-spalten button:first-child { grid-column: 2; justify-self: start; }
+  .prog-spalten button:hover:not(:disabled), .prog-spalten button[aria-pressed="true"]:not(:disabled) { color: var(--text); }
+  .prog-spalten .ico { width: 14px; height: 14px; visibility: hidden; transform: rotate(90deg); } .prog-spalten [aria-pressed="true"] .ico { visibility: visible; } .prog-spalten .hoch .ico { transform: rotate(-90deg); }
   .prog-kopf:hover, .prog > .offen > .prog-kopf { background: var(--flaeche); }
   .prog-bild { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 7px; }
   .prog-bild.ohne { background: var(--flaeche-3); color: var(--text-2); font: 600 15px/1 var(--schrift); }
   .prog-text { min-width: 0; display: grid; gap: 3px; }
   .prog-name, .prog-name:hover:not(:disabled), .prog-name:active:not(:disabled) { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 600 15px/1.3 var(--text-schrift); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prog-name::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+  .prog-name { position: static; }   /* der Fokusrahmen liegt um die ganze Zeile */
+  .prog-name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
   .prog-name:focus-visible { outline: 0 !important; } .prog-name:focus-visible::after { outline: 2px solid var(--akzent); outline-offset: -2px; }
   .prog-titel { color: var(--text-2); font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .prog-titel.haengt, .prog-fenster .haengt { color: #ff7a7e; }
@@ -702,16 +704,14 @@
   .prog-meldung { margin: 0; padding: 0 12px 12px 56px; color: var(--gelb); font-size: 13px; }
   .prog-meldung:empty { display: none; }
   .prog-hinten { max-width: 1100px; margin-top: 22px; }
-  .prog-hinten > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-weight: 600; cursor: pointer; list-style: none; }
-  .prog-hinten > summary::-webkit-details-marker { display: none; }
-  .prog-hinten > summary:hover { background: var(--flaeche); color: var(--text); }
-  .prog-hinten > summary .ico { color: var(--text-3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); } .prog-hinten[open] > summary .ico { transform: rotate(90deg); }
-  .prog-hinten > summary small { color: var(--text-3); font-weight: 400; font-size: 13px; }
-  @media (prefers-reduced-motion: reduce) { .prog-kopf > .ico, .prog-hinten > summary .ico { transition: none; } }
-  @media (max-width: 1100px) { .prog-kopf { grid-template-columns: 32px minmax(0, 1fr) 56px 72px 16px; } .prog-kopf .prog-tasten { display: none; } }   /* die Knöpfe stehen dann aufgeklappt bei den Fenstern */
-  .typenschild { background: var(--flaeche); color: var(--text); box-shadow: none; border: 1px solid var(--rand); border-radius: 10px; }
-  .ts-name h2 { color: var(--text); }
-  .ls-zustand, .ts-daten dt { color: var(--text-3); }
+  .klapp { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-weight: 600; cursor: pointer; list-style: none; }
+  .klapp::-webkit-details-marker { display: none; }
+  .klapp:hover { background: var(--flaeche); color: var(--text); }
+  .klapp .ico { color: var(--text-3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); } .prog-hinten[open] > .klapp .ico { transform: rotate(90deg); }
+  .klapp small { color: var(--text-3); font-weight: 400; font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { .prog-kopf > .ico, .klapp .ico, .prog-kopf { transition: none; } .prog-innen { animation: none; } }
+  @media (max-width: 1100px) { .prog-kopf, .prog-spalten { grid-template-columns: 32px minmax(0, 1fr) 56px 72px 16px; } .prog-kopf .prog-tasten { display: none; } }   /* die Knöpfe stehen dann aufgeklappt bei den Fenstern */
+  .ts-daten dt { color: var(--text-3); }
   .ts-daten { border-top-color: var(--rand); }
   .ls-leiste { border-top-color: var(--rand); }
   .chronik .e::before { background: var(--rand); }
@@ -780,10 +780,10 @@
   .faellig.vorbei, .dran-liste .faellig.vorbei { background: color-mix(in oklab, var(--rot) 24%, var(--flaeche)); color: #ff8a8d; }
   .planung-meldung, #a-planung .planung-meldung, #a-planung .rueck-angebot { background: var(--flaeche-3); color: var(--text); border: 1px solid var(--rand-stark); }
   #a-planung .rueck-angebot button { background: var(--flaeche-2); color: var(--text); }
-  #a-planung .sicht-wahl, #a-planung .planung-kopf .kopf-gruppe[aria-label="Ansicht"] { border: 1px solid var(--rand); background: var(--flaeche); box-shadow: none; padding: 2px; border-radius: 8px; }
-  #a-planung .sicht-wahl button, #a-planung .planung-kopf .kopf-gruppe[aria-label="Ansicht"] button { border: 0; background: transparent; color: var(--text-2); border-radius: 6px; }
+  .ansicht:not(#_) .sicht-wahl, #a-planung .planung-kopf .kopf-gruppe[aria-label="Ansicht"] { border: 1px solid var(--rand); background: var(--flaeche); box-shadow: none; padding: 2px; border-radius: 8px; }
+  .ansicht:not(#_) .sicht-wahl button, #a-planung .planung-kopf .kopf-gruppe[aria-label="Ansicht"] button { border: 0; background: transparent; color: var(--text-2); border-radius: 6px; }
   #a-planung .planung-kopf .kopf-gruppe[aria-label="Ansicht"] > * + * { border-left-color: var(--rand); }
-  #a-planung .sicht-wahl button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); box-shadow: none; font-weight: 600; }
+  .ansicht:not(#_) .sicht-wahl button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); box-shadow: none; font-weight: 600; }
   #a-planung .mehr.springen summary, #a-planung .projekt-filter, #a-planung .planung-kopf .etikett-anzeige > button:not(.etikett) {
     background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px; box-shadow: none; color: var(--text-2); font: 500 13px/1 var(--text-schrift); }
   #a-planung .projekt-filter { height: 36px; padding: 0 10px; }
@@ -952,12 +952,12 @@
     .rahmen { position: relative; }
     .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; transform: none; opacity: 1; visibility: hidden; transition: none; }
     html.tafel-offen .tafel { visibility: visible; }
-    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste, .tafel[data-teil="mehr"] > section:not(:has(button:not(.in-leiste))) { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
+    .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste, .tafel[data-teil="mehr"] > section:not(:has(button:not(.in-leiste, [hidden]))) { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
     .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; }
     .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
     .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
     .tafel .wert { font-size: 14px; }
-    .tafel #tafel-liste button[aria-current="true"]:not(:hover) { background: none; }   /* hier ist noch nichts gewählt */
+    .tafel button:is([aria-current], [aria-pressed="true"]):not(:hover) { background: none; color: var(--text); }   /* hier ist noch nichts gewählt */
     .tafel > nav { display: flex; flex-direction: column; } .tafel[data-teil="projekte"] .tafel-kopf { order: 1; } .tafel-kopf h2 { display: none; }
     .tafel .proj-neu, .tafel .proj-neu:hover { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; margin: 0; padding: 0 12px; gap: 14px; font-size: 16px; color: var(--text-3); }
     .proj-neu::after { content: "Projekt hinzufügen"; }
@@ -966,10 +966,7 @@
     .inhalt { scrollbar-gutter: auto; }
     .monitor button, #a-stellwerk button, .ls-roh summary { min-height: 44px; } .ls-roh summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .ansicht { padding: 12px 16px 24px; }
-    #a-programme > .hinweis:not(.stand) { display: none; }
-    #a-programme .ansicht-kopf .gruppe { display: flex; flex: 1 0 100%; gap: 0; margin: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--flaeche); }
-    #a-programme .ansicht-kopf .gruppe button { flex: 1; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
-    #a-programme .ansicht-kopf .gruppe button[aria-pressed="true"] { background: var(--flaeche-3); color: var(--text); }
+    .prog-spalten { display: none; } #a-programme .prog-wahl { display: block; } .prog-wahl select { min-height: 44px; padding: 0 10px; border-radius: 10px; font-family: inherit; }
     .prog-kopf { grid-template-columns: 36px minmax(0, 1fr) auto 16px; gap: 0 12px; min-height: 64px; padding: 8px 4px; } .prog-bild { width: 36px; height: 36px; }
     .prog-name { font-size: 16px; }
     .prog-wert { grid-column: 3; font-size: 13px; line-height: 1.5; } .prog-cpu { grid-row: 1; align-self: end; } .prog-ram { grid-row: 2; align-self: start; }
@@ -977,14 +974,11 @@
     .prog-innen { padding: 0 4px 16px; } .prog-meldung { padding: 0 4px 12px; }
     .prog-fenster li { flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--rand); } .prog-fenster span { flex: 1 0 100%; margin: 0 0 4px; }
     .prog button:not(.prog-name) { flex: 1; min-height: 44px; font-size: 15px; } .prog-fuss { flex-wrap: wrap; } .prog-fuss span { flex: 1 0 100%; }
-    .ansicht-kopf { gap: 10px; margin-bottom: 12px; } #a-autostart .ansicht-kopf, #a-ports .ansicht-kopf { margin: 0; }
-    #a-autostart > .hinweis, #a-updates > .hinweis, #a-verlauf .hinweis { display: none; }
-    #a-ports > .hinweis { margin: 0 0 4px; font-size: 13px; color: var(--text-3); }
+    .ansicht-kopf { gap: 10px; margin-bottom: 12px; }
 
     /* Umschalter: gleich breite Felder über die ganze Zeile */
-    #a-planung .sicht-wahl, #a-verlauf .ansicht-kopf .gruppe { display: flex; flex: 1 0 100%; gap: 0; margin: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--flaeche); }
-    #a-planung .sicht-wahl button, #a-verlauf .ansicht-kopf .gruppe button { flex: 1; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
-    #a-verlauf .ansicht-kopf .gruppe button[aria-pressed="true"] { background: var(--flaeche-3); color: var(--text); }
+    .ansicht:not(#_) .sicht-wahl { display: flex; flex: 1 0 100%; gap: 0; margin: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--flaeche); }
+    .ansicht:not(#_) .sicht-wahl button { flex: 1; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
 
     /* Projekt: Zustand, große Tasten, zwei kleine Verläufe, Werte */
     main#liste { margin: 0; }
@@ -1012,7 +1006,7 @@
     #a-planung .projekt-filter { order: 1; flex: 1 1 120px; }
     #a-planung .kopf-gruppe.werkzeuge { display: contents; } #a-planung .mehr { order: 2; }
     #a-planung [data-x="ordnen"], #a-planung .mehr.springen { display: none !important; }   /* der Filter springt schmal selbst zum Projekt */
-    #a-planung .planung-kopf .zoom-wert { min-width: 60px; height: 40px; min-height: 40px; }
+    #a-planung .planung-kopf .zoom-wert { min-width: 60px; height: 44px; border-radius: 10px; }
     .minimap { display: none; }
     #a-planung .planung-meldung, #a-planung .rueck-angebot { bottom: calc(var(--leiste) + 15px); }   /* über den Reitern */
     #a-planung .planung-meldung:empty, #a-planung .neue-projekte:empty, #a-planung .baum-neu { display: none; }
@@ -1025,15 +1019,14 @@
     .mehr-menue kbd, .mehr-menue section[aria-label="Hilfe"] { display: none; }   /* Tastenkürzel ohne Tastatur */
 
     /* Tabellen als Liste */
-    .tabelle tr:not(.trenner) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rand); }
+    .tabelle tr:not(.trenner) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px; }
     .tabelle td, .tabelle .trenner td { padding: 0; border: 0; overflow-wrap: anywhere; }
-    .tabelle .trenner td { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 4px; }
     .tabelle tr:not(.trenner) td:first-child { font-size: 16px; font-weight: 600; }
     .tabelle td:first-child .klein { font-weight: 400; }
     .tabelle td:not(:first-child) { font-size: 13px; color: var(--text-2); }
     #a-autostart .befehl, #a-autostart td:nth-child(3), #a-ports td .klein, #a-updates td:nth-child(2) .klein, #a-updates td:nth-child(3) .klein { display: none; }
     #a-autostart td:nth-child(4) { grid-area: 1 / 2 / span 2; }
-    #a-autostart .schalter { display: grid; place-items: center; min-width: 52px; min-height: 44px; font-size: 0; }
+    #a-autostart .schalter { display: grid; place-content: center; gap: 0; line-height: 0; min-width: 52px; min-height: 44px; font-size: 0; }
     #a-autostart .hebel { width: 46px; height: 26px; border-radius: 13px; }
     #a-autostart .hebel::after { width: 22px; height: 22px; }
     #a-autostart .schalter[aria-checked="true"] .hebel::after { left: 22px; }
@@ -1048,9 +1041,10 @@
     #a-geheim td:nth-child(4) { grid-column: 1 / -1; }
     #a-geheim td button { min-height: 44px; padding: 0 16px; }
     #a-updates td:nth-child(4) { grid-area: 1 / 2; }
-    #a-updates td:nth-child(2), #a-updates td:nth-child(3) { grid-column: 1 / -1; }
+    #a-updates td:nth-child(2), #a-updates td:nth-child(3) { grid-column: 1; }
     #a-updates td:nth-child(2)::before { content: "Installiert: "; color: var(--text-3); } #a-updates td:nth-child(3)::before { content: "GitHub: "; color: var(--text-3); }
-    #a-updates .stand-zelle { gap: 10px; }
+    #a-updates .stand-zelle { gap: 10px; } #a-updates .stand-zelle:has(button) { flex-direction: column; align-items: flex-end; }
+    #a-updates td:first-child .klein { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #a-updates td:nth-child(4) { grid-row: 1 / span 3; }
 
     .chronik { --zeit: 42px; }
     .chronik .tag { padding-left: 0; margin: 22px 0 4px; }
@@ -1068,9 +1062,97 @@
     .gleit-vor::view-transition-old(inhalt), .gleit-zurueck::view-transition-old(inhalt) { animation-direction: normal; }
     .gleit-vor::view-transition-new(inhalt), .gleit-zurueck::view-transition-new(inhalt) { animation-direction: reverse; animation-timing-function: cubic-bezier(1, 0, .68, .28); }
     html.app dialog[open] { animation: fenster-auf .25s cubic-bezier(.32, .72, 0, 1); }
-    html.app :is(.inhalt, .tafel) { padding-bottom: var(--leiste); }
-    html.app #a-planung :is(.dran, .tasten-hilfe) { bottom: 0; padding-bottom: var(--leiste); background: color-mix(in srgb, var(--flaeche) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
   }
+  /* @seite: gleicher Aufbau für jede Ansicht. Kopf mit Tasten rechts, eine Zeile Stand mit Erklärung, dann der Inhalt, alles höchstens 1100 px breit */
+  .ansicht:not(#a-planung) > *, main#liste > * { max-width: 1100px; }
+  .seiten-tasten { display: flex; gap: 8px; margin-left: auto; } .ansicht-kopf > .sicht-wahl:last-child { margin-left: auto; }
+  .info { margin: 0 0 16px; font-size: 14px; } .info .hinweis { margin: 6px 0 0; font-size: inherit; animation: prog-auf .2s cubic-bezier(.2, .8, .2, 1); }
+  .info > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; border-radius: 6px; color: var(--text-2); cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+  .info > summary::-webkit-details-marker { display: none; } .info .ico { flex: none; width: 16px; height: 16px; color: var(--text-3); }
+  .info > summary:hover .ico, .info[open] .ico { color: var(--text); }
+  button.klapp, button.klapp:hover:not(:disabled), button.klapp:active:not(:disabled) { width: 100%; margin: 0 !important; border: 0; background: none; box-shadow: none; text-align: left; font: 600 14px/1.5 var(--text-schrift); color: var(--text-2); }
+  button.klapp:hover:not(:disabled) { background: var(--flaeche); color: var(--text); } .klapp[aria-expanded="true"] .ico { transform: rotate(90deg); }
+  .tabelle .trenner td { padding: 14px 0 0; border: 0; } .tabelle tbody:empty { display: none; }
+  .ts-daten { margin: 0 0 28px; padding: 16px 0; border: solid var(--rand); border-width: 1px 0; }
+  main#liste { margin: 28px 32px 40px; }
+  main#liste > .feld, main#liste > .feld:hover { border: 0; border-radius: 0; background: none; } main#liste > .feld > .pult { padding: 0; } main#liste .feld .tasten { top: 0; right: 0; }
+  main#liste .feld .schild h2 { font: 600 24px/1.15 var(--schrift); letter-spacing: -.01em; } main#liste .feld + .monitor { margin-top: 20px; border: 1px solid var(--rand); border-radius: 12px; }
+  @media (prefers-reduced-motion: reduce) { .info .hinweis { animation: none; } }
+  /* Auswahlfelder: eigener Pfeil mit festem Abstand, der des Browsers klebt am Rand und rückt den Text ein */
+  select { -webkit-appearance: none; appearance: none; padding-right: 34px !important; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6a8ae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px !important; }
+  select:not(:has(option)) { display: none; }
+  /* ein Aufklapp-Pfeil für alles */
+  :is(.plan-sicht, .ls-roh) summary { display: flex; align-items: center; gap: 8px; list-style: none; } :is(.plan-sicht, .ls-roh) summary::-webkit-details-marker { display: none; }
+  .ls-roh > summary::before, .plan-sicht summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 0 2px; border: solid var(--text-3); border-width: 0 1.75px 1.75px 0; transform: rotate(-45deg); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+  .ls-roh[open] > summary::before, .plan-sicht details[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+  .mehr-menue .m-titel { line-height: 1.35; } .planung-kopf .mehr { margin-left: auto; } .mehr.springen summary .pfeil { width: 6px; height: 6px; margin: -3px 2px 0 4px; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } .plan-sicht summary .leise { margin-left: 0; } .marke { vertical-align: top; }
+  @media (min-width: 861px) {   /* Text und Symbole beginnen und enden genau an der Kante der Seite, nur der Hover ragt darüber hinaus */
+    .prog-kopf { margin-inline: -10px; padding-inline: 10px; } .prog-spalten { padding-inline: 0; } .prog-innen { padding-inline: 46px 0; } .prog-meldung { padding-inline: 46px 0; }
+    .klapp, button.klapp, button.klapp:hover:not(:disabled) { padding-inline: 0; background: none !important; }
+  }
+
+  /* @glas: nur was über anderem schwebt (Kopf und Leiste am Handy, Menüs, Fenster, Hinweise). Inhalt selbst bleibt ruhig und deckend. */
+  :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
+    --glas-filter: blur(22px) saturate(180%);
+    --glas-kante: inset 0 0 0 .5px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.12); }
+  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, #geheim-neu {
+    background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
+    border-color: transparent; box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
+  .profil-menue, #a-planung :is(.mehr-menue, .tasten-hilfe, .dran) { border-radius: 14px; } .profil-menue button, .mehr-menue button { border-radius: 9px; }
+  #projekt-neu, #geheim-neu { border-radius: 20px; } :is(#projekt-neu, #geheim-neu)::backdrop { background: rgba(0,0,0,.45); }
+  @media (max-width: 860px) {
+    /* Der Inhalt läuft unter Kopf und Leiste durch; --kopf misst das Skript */
+    :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
+    .kopf { position: absolute; inset: 0 0 auto; z-index: 15; background: none; border: 0; }
+    .kopf::before { content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
+      background: linear-gradient(color-mix(in srgb, var(--grund) 88%, transparent) 45%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .inhalt, .tafel, html.tafel-zu .tafel { padding-top: var(--kopf, 56px); padding-bottom: var(--leiste); scroll-padding-block: var(--kopf, 56px) var(--leiste); }
+    html:is(.gleit-vor, .gleit-zurueck) .kopf { view-transition-name: kopf; }
+
+    .kopf .suche, .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled), .prog-wahl select {
+      background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); border: 0; box-shadow: var(--glas-kante); border-radius: 22px; }
+    .kopf .suche { padding: 0 16px; } .prog-wahl select { padding: 0 16px; background-position: right 14px center !important; } .prog-wahl select { padding-right: 38px !important; }
+    .kopf .anpassen:active:not(:disabled) { background: var(--flaeche-3); }
+
+    .reiter { position: absolute; z-index: 31; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 4px; border: 0; border-radius: 32px;
+      background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 30px rgba(0,0,0,.4); }
+    .reiter button, .reiter button:hover:not(:disabled), .reiter button:active:not(:disabled) { height: 52px; border-radius: 28px; }
+    .reiter button[aria-current="page"], .reiter button[aria-current="page"]:hover:not(:disabled) { background: rgba(255,255,255,.09); }
+    body.mit-terminal .reiter { display: none; }
+    #a-planung :is(.dran, .tasten-hilfe) { bottom: 0; padding-bottom: var(--leiste); border-radius: 24px 24px 0 0; box-shadow: var(--glas-kante), 0 0 0 100vmax rgba(0,0,0,.5); }
+
+    /* Umschalter: Kapsel mit heller Kuppe */
+    .ansicht:not(#_) .sicht-wahl { border-radius: 23px; }
+    .ansicht:not(#_) .sicht-wahl button { border-radius: 20px; }
+    .ansicht:not(#_) .sicht-wahl button[aria-pressed="true"] { background: var(--flaeche-3); box-shadow: var(--glas-kante); color: var(--text); }
+
+    /* Jede Seite: links der Stand, rechts die Tasten in derselben Zeile; ein Umschalter bekommt die Zeile darüber für sich */
+    .ansicht:has(> .info):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 12px; }
+    .ansicht:has(> .info) > * { grid-column: 1 / -1; min-width: 0; }
+    .ansicht > .info { grid-area: 1 / 1; margin: 0 0 8px; } .info > summary { min-height: 44px; } .ansicht:has(> .info) > .ansicht-kopf { grid-area: 1 / 2; align-self: start; margin: 0; }
+    .ansicht:has(> .info) > .ansicht-kopf:has(.sicht-wahl) { grid-area: 1 / 1 / auto / -1; } .ansicht-kopf:has(.sicht-wahl) + .info { grid-area: 2 / 1 / auto / -1; margin-top: 4px; }
+    .ansicht:not(#a-planung) button:not(.prog-name, .schalter, .klapp) { border-radius: 22px; } .klapp { padding: 0 14px; }
+
+    /* Listen: eine Gruppe wie in iOS, Trennlinien ab dem Text */
+    .prog, .tabelle tbody:not(.klapp-kopf), .tafel .tasten-leiste, #tafel-liste, .ts-daten { border: 0; border-radius: 20px; background: var(--flaeche); overflow: hidden; }
+    .tabelle td.strich { display: none; }
+    .tabelle tr + tr, .ts-daten div + div { background: linear-gradient(var(--rand), var(--rand)) 14px 0 / 100% 1px no-repeat; }
+    .tabelle .trenner td { padding: 8px 0 0; } .tabelle button:not(.klapp, .schalter) { border-color: transparent; background: var(--flaeche-3); }
+    .ts-daten { display: block; padding: 0; } .ts-daten div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 14px; } .ts-daten dt { margin: 0; font-size: 15px; } .ts-daten dd { text-align: right; }
+    .tafel { padding-left: 16px !important; padding-right: 16px !important; } .tafel .tasten-leiste button, #tafel-liste button { border-radius: 0; } .tafel > section > h2 { padding: 8px 14px; }
+    main#liste { margin: 0; } main#liste > .feld > .pult { padding: 4px 16px 24px; }
+    .prog > li { border: 0; }
+    .prog > li + li::before { content: ""; display: block; height: 1px; margin-left: 62px; background: var(--rand); }
+    .prog-kopf { padding: 8px 14px; border-radius: 0; } .prog-name::after { border-radius: 20px; }
+    .prog-innen { padding: 2px 14px 16px; } .prog-meldung { padding: 0 14px 14px; }
+    .prog button:not(.prog-name) { border-color: transparent; border-radius: 22px; background: var(--flaeche-3); }
+    .prog button.halt:not(:disabled) { background: color-mix(in srgb, var(--rot) 16%, transparent); } .prog button:not(.prog-name):active:not(:disabled) { filter: brightness(1.25); }
+    .prog-fenster li:first-child { border: 0; }
+  }
+  @media (prefers-reduced-transparency: reduce) { :root { --glas: var(--flaeche-3); --glas-dicht: var(--flaeche-2); --glas-filter: none; } .kopf::before { background: var(--grund); } }
 </style>
 </head>
 <body>
@@ -1094,6 +1176,7 @@
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
   <symbol id="i-einst" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-programme" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.5v4.5M12 8v.01"/></symbol>
   <symbol id="i-auf" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-ports" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
   <symbol id="i-verlauf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
@@ -1110,15 +1193,25 @@
 </svg>
 <aside class="tafel" id="tafel" aria-label="Übersicht">
   <section>
-    <h2 id="t-system">System</h2>
-    <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-system">
-      <button data-ansicht="planung"><svg class="ico"><use href="#i-planung"/></svg><span class="name">Planung</span><b class="wert" id="n-planung"></b></button>
-      <button data-ansicht="programme"><svg class="ico"><use href="#i-programme"/></svg><span class="name">Programme</span><b class="wert" id="n-programme"></b></button>
-      <button data-ansicht="autostart"><svg class="ico"><use href="#i-autostart"/></svg><span class="name">Autostart</span><b class="wert" id="n-autostart"></b></button>
-      <button data-ansicht="ports"><svg class="ico"><use href="#i-ports"/></svg><span class="name">Ports</span><b class="wert" id="n-ports"></b></button>
-      <button data-ansicht="geheim" hidden><svg class="ico"><use href="#i-geheim"/></svg><span class="name">Geheimnisse</span></button>
-      <button data-ansicht="verlauf"><svg class="ico"><use href="#i-verlauf"/></svg><span class="name">Verlauf und Logs</span></button>
-      <button data-ansicht="updates"><svg class="ico"><use href="#i-updates"/></svg><span class="name">Updates</span><b class="wert" id="n-updates"></b></button>
+    <h2 id="t-arbeit">Arbeit</h2>
+    <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-arbeit">
+      <button data-ansicht="planung" data-sf="checklist"><svg class="ico"><use href="#i-planung"/></svg><span class="name">Planung</span><b class="wert" id="n-planung"></b></button>
+      <button data-ansicht="verlauf" data-sf="clock" data-kurz="Verlauf"><svg class="ico"><use href="#i-verlauf"/></svg><span class="name">Verlauf und Logs</span></button>
+    </div>
+  </section>
+  <section>
+    <h2 id="t-pc">PC</h2>
+    <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-pc">
+      <button data-ansicht="programme" data-sf="macwindow"><svg class="ico"><use href="#i-programme"/></svg><span class="name">Programme</span><b class="wert" id="n-programme"></b></button>
+      <button data-ansicht="autostart" data-sf="play"><svg class="ico"><use href="#i-autostart"/></svg><span class="name">Autostart</span><b class="wert" id="n-autostart"></b></button>
+      <button data-ansicht="ports" data-sf="powerplug"><svg class="ico"><use href="#i-ports"/></svg><span class="name">Ports</span><b class="wert" id="n-ports"></b></button>
+    </div>
+  </section>
+  <section>
+    <h2 id="t-pflege">Pflege</h2>
+    <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-pflege">
+      <button data-ansicht="updates" data-sf="arrow.down.circle"><svg class="ico"><use href="#i-updates"/></svg><span class="name">Updates</span><b class="wert" id="n-updates"></b></button>
+      <button data-ansicht="geheim" data-sf="key" hidden><svg class="ico"><use href="#i-geheim"/></svg><span class="name">Geheimnisse</span></button>
     </div>
   </section>
   <nav aria-labelledby="t-projekte">
@@ -1136,7 +1229,7 @@
   <section>
     <h2 id="t-stellwerk">Stellwerk</h2>
     <div class="tasten-leiste" role="group" aria-labelledby="t-stellwerk">
-      <button data-ansicht="stellwerk" disabled><svg class="ico"><use href="#i-einst"/></svg><span class="name">Einstellungen</span></button>
+      <button data-ansicht="stellwerk" data-sf="slider.horizontal.3" disabled><svg class="ico"><use href="#i-einst"/></svg><span class="name">Einstellungen</span></button>
     </div>
   </section>
   <details class="profil" id="profil" hidden>
@@ -1154,7 +1247,7 @@
 <section class="ansicht" id="a-planung" hidden aria-labelledby="h-planung">
   <header class="ansicht-kopf planung-kopf"><h2 id="h-planung">Planung</h2><div class="kopf-gruppe sicht-wahl" role="group" aria-label="Darstellung"><button type="button" data-sicht="karte" aria-pressed="true">Karte</button><button type="button" data-sicht="liste" aria-pressed="false">Liste</button><button type="button" data-sicht="zeit" aria-pressed="false">Zeitleiste</button></div><select class="projekt-filter" aria-label="Nach Projekt filtern"></select><span class="leise planung-meldung" role="status"></span>
     <div class="kopf-gruppe" role="group" aria-label="Ansicht"><div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="0" class="zoom-wert" title="Klick: abwechselnd 100 % und alle Bäume ins Bild (0, A)">100 %</button></div><button type="button" data-x="ordnen" title="Alle Bäume lückenlos neu anordnen, rückgängig machbar (O)">Anordnen</button></div>
-    <div class="kopf-gruppe werkzeuge" role="group" aria-label="Werkzeuge"><form class="baum-neu"><select aria-label="Zu Projekt springen" hidden></select></form><details class="mehr springen"><summary title="Zu einem Projekt auf der Karte springen" aria-label="Zu Projekt springen">Zu Projekt <span aria-hidden="true">▾</span></summary><div class="mehr-menue springen-menue" role="menu"></div></details><details class="mehr"><summary title="Übersichten, Teilen, Hilfe" aria-label="Weitere Werkzeuge">⋯</summary><div class="mehr-menue"><section aria-label="Übersichten"><h3>Übersichten</h3><!-- @dran-knopf --><button type="button" data-x="dran" aria-pressed="false" aria-controls="dran-liste"><span class="m-titel">Dran <b class="dran-zahl"></b></span><span class="m-text">Alle Karten in „Dran“, über alle Projekte</span></button><button type="button" data-x="woche" aria-expanded="false" aria-controls="woche"><span class="m-titel">Woche</span><span class="m-text">Was in den letzten 7 Tagen fertig wurde</span></button><button type="button" data-x="archiv" aria-expanded="false" aria-controls="archiv"><span class="m-titel">Archiv</span><span class="m-text">Archivierte Karten ansehen und zurückholen</span></button><button type="button" data-x="etiketten" aria-expanded="false"><span class="m-titel">Etiketten</span><span class="m-text">Alle Etiketten mit Anzahl offener Karten, Klick filtert</span></button></section><section aria-label="Teilen"><h3>Teilen</h3><button type="button" data-x="als-text"><span class="m-titel">Als Text kopieren</span><kbd>Strg ⇧ C</kbd><span class="m-text">Offene Karten als Markdown in die Zwischenablage</span></button></section><section aria-label="Hilfe"><h3>Hilfe</h3><button type="button" data-x="hilfe" aria-expanded="false" aria-controls="tasten-hilfe"><span class="m-titel">Tastenkürzel</span><kbd>?</kbd><span class="m-text">Alle Tasten und Mausgesten der Planung</span></button></section></div></details></div></header>
+    <div class="kopf-gruppe werkzeuge" role="group" aria-label="Werkzeuge"><form class="baum-neu"><select aria-label="Zu Projekt springen" hidden></select></form><details class="mehr springen"><summary title="Zu einem Projekt auf der Karte springen" aria-label="Zu Projekt springen">Zu Projekt <span class="pfeil" aria-hidden="true"></span></summary><div class="mehr-menue springen-menue" role="menu"></div></details><details class="mehr"><summary title="Übersichten, Teilen, Hilfe" aria-label="Weitere Werkzeuge">⋯</summary><div class="mehr-menue"><section aria-label="Übersichten"><h3>Übersichten</h3><!-- @dran-knopf --><button type="button" data-x="dran" aria-pressed="false" aria-controls="dran-liste"><span class="m-titel">Dran <b class="dran-zahl"></b></span><span class="m-text">Alle Karten in „Dran“, über alle Projekte</span></button><button type="button" data-x="woche" aria-expanded="false" aria-controls="woche"><span class="m-titel">Woche</span><span class="m-text">Was in den letzten 7 Tagen fertig wurde</span></button><button type="button" data-x="archiv" aria-expanded="false" aria-controls="archiv"><span class="m-titel">Archiv</span><span class="m-text">Archivierte Karten ansehen und zurückholen</span></button><button type="button" data-x="etiketten" aria-expanded="false"><span class="m-titel">Etiketten</span><span class="m-text">Alle Etiketten mit Anzahl offener Karten, Klick filtert</span></button></section><section aria-label="Teilen"><h3>Teilen</h3><button type="button" data-x="als-text"><span class="m-titel">Als Text kopieren</span><kbd>Strg ⇧ C</kbd><span class="m-text">Offene Karten als Markdown in die Zwischenablage</span></button></section><section aria-label="Hilfe"><h3>Hilfe</h3><button type="button" data-x="hilfe" aria-expanded="false" aria-controls="tasten-hilfe"><span class="m-titel">Tastenkürzel</span><kbd>?</kbd><span class="m-text">Alle Tasten und Mausgesten der Planung</span></button></section></div></details></div></header>
   <div class="map" tabindex="0" aria-label="Planungskarte, Pfeiltasten bewegen die Karte"><div class="welt"></div><!-- @minimap-html --><section class="tasten-hilfe" id="tasten-hilfe" hidden aria-labelledby="hilfe-titel"><header><h3 id="hilfe-titel">Tastenkürzel</h3><button type="button" data-x="hilfe-zu">Schließen</button></header><dl>
 <dt>Ziehen</dt><dd>Freie Fläche bewegt die Karte, am Namen verschiebt man einen Baum, Karten auch in andere Bäume</dd><dt>Rad</dt><dd>Zoomen, mit <kbd>Strg</kbd> hoch und runter, mit <kbd>Umschalt</kbd> seitlich</dd><dt><kbd>Strg</kbd> + Ziehen</dt><dd>Bäume auswählen, an einer Wurzel ziehen verschiebt alle, <kbd>Esc</kbd> hebt auf</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Vergrößern, verkleinern, 100 %</dd>
@@ -1181,15 +1274,16 @@
 
 <section class="ansicht" id="a-programme" hidden aria-labelledby="h-programme">
   <header class="ansicht-kopf"><h2 id="h-programme">Programme</h2>
-    <div class="gruppe" role="group" aria-label="Sortieren nach"><button data-sort="name">Name</button><button data-sort="cpu">CPU</button><button data-sort="ram">RAM</button></div></header>
-  <p class="hinweis stand">Programme werden gelesen …</p>
+    <div class="prog-wahl"><select aria-label="Sortieren"><option value="name">Nach Name</option><option value="cpu">Nach CPU</option><option value="ram">Nach RAM</option></select></div></header>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Programme werden gelesen …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Was auf diesem PC gerade offen ist. „Schließen“ wirkt wie das X am Fenster, „Beenden erzwingen“ fragt nicht nach dem Speichern. Windows selbst und deine Projekte stehen hier nicht.</p></details>
+  <div class="prog-spalten" role="group" aria-label="Sortieren"><button data-sort="name">Name<svg class="ico"><use href="#i-auf"/></svg></button><button data-sort="cpu"><svg class="ico"><use href="#i-auf"/></svg>CPU</button><button data-sort="ram"><svg class="ico"><use href="#i-auf"/></svg>RAM</button></div>
   <ul class="prog" id="prog-offen" aria-label="Offene Programme"></ul>
-  <details class="prog-hinten" hidden><summary><svg class="ico"><use href="#i-auf"/></svg><span></span><small></small></summary><ul class="prog" id="prog-hinten" aria-label="Programme im Hintergrund"></ul></details>
+  <details class="prog-hinten" hidden><summary class="klapp"><svg class="ico"><use href="#i-auf"/></svg><span></span><small></small></summary><ul class="prog" id="prog-hinten" aria-label="Programme im Hintergrund"></ul></details>
 </section>
 
 <section class="ansicht" id="a-autostart" hidden aria-labelledby="h-autostart">
   <header class="ansicht-kopf"><h2 id="h-autostart">Autostart</h2></header>
-  <p class="hinweis">Alles, was mit Windows startet. Ausschalten wirkt wie im Task-Manager: Der Eintrag bleibt, startet aber nicht mehr. Einträge für alle Konten lassen sich nur mit Admin-Rechten ändern.</p>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Alles, was mit Windows startet. Ausschalten wirkt wie im Task-Manager: Der Eintrag bleibt, startet aber nicht mehr. Einträge für alle Konten lassen sich nur mit Admin-Rechten ändern.</p></details>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Programm</th><th>Quelle</th><th>Projekt</th><th>Startet</th></tr></thead><tbody></tbody>
   </table></div>
@@ -1197,16 +1291,15 @@
 
 <section class="ansicht" id="a-ports" hidden aria-labelledby="h-ports">
   <header class="ansicht-kopf"><h2 id="h-ports">Ports</h2></header>
-  <p class="hinweis">Jeder Port, auf dem ein Programm auf Verbindungen wartet. „Im Netz“ heißt: Auch andere Geräte im WLAN erreichen es, nicht nur dieser PC.</p>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Jeder Port, auf dem ein Programm auf Verbindungen wartet. „Im Netz“ heißt: Auch andere Geräte im WLAN erreichen es, nicht nur dieser PC.</p></details>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Port</th><th>Erreichbar</th><th>Programm</th><th>Projekt</th></tr></thead><tbody></tbody>
   </table></div>
 </section>
 
 <section class="ansicht" id="a-geheim" hidden aria-labelledby="h-geheim">
-  <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><button type="button" class="neu-suchen">Neu suchen</button><button type="button" class="pn-los neu-anmelden" hidden>Neu anmelden</button></header>
-  <p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Unterwegs geht das nur bis 10 Minuten nach der Anmeldung.</p>
-  <p class="hinweis stand" role="status"></p>
+  <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><div class="seiten-tasten"><button type="button" class="neu-suchen">Neu suchen</button><button type="button" class="pn-los neu-anmelden" hidden>Neu anmelden</button></div></header>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Unterwegs geht das nur bis 10 Minuten nach der Anmeldung.</p></details>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Name</th><th>Projekt</th><th>Wert</th><th>Hinweis</th><th>Ändern</th></tr></thead><tbody></tbody>
   </table></div>
@@ -1214,32 +1307,26 @@
 
 <section class="ansicht" id="a-verlauf" hidden aria-labelledby="h-verlauf">
   <header class="ansicht-kopf"><h2 id="h-verlauf">Verlauf und Logs</h2>
-    <div class="gruppe" role="group" aria-label="Ansicht wählen">
+    <div class="kopf-gruppe sicht-wahl" role="group" aria-label="Ansicht wählen">
       <button data-reiter="ereignisse" aria-pressed="true">Ereignisse</button><button data-reiter="logs" aria-pressed="false">Logs</button>
     </div></header>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Ereignisse: was hier gestartet, gestoppt oder gespeichert wurde, und wenn ein Projekt von selbst angeht oder endet. Logs: die letzten Zeilen jedes Projekts, das zuletzt geschriebene oben.</p></details>
   <div data-r="ereignisse">
-    <p class="hinweis">Was hier gestartet, gestoppt oder gespeichert wurde, und wenn ein Projekt von selbst angeht oder endet.</p>
     <ol class="chronik"></ol>
   </div>
   <div data-r="logs" hidden>
-    <p class="hinweis">Die letzten Zeilen jedes Logs, das zuletzt geschriebene oben.</p>
     <div class="logs"></div>
   </div>
 </section>
 
 <section class="ansicht" id="a-stellwerk" hidden aria-labelledby="h-stellwerk">
-  <!-- Typenschild: was hier läuft, wie an einer Maschine -->
-  <div class="typenschild">
-    <span class="lampe" aria-hidden="true"></span>
-    <div class="ts-name"><h2 id="h-stellwerk">Stellwerk</h2><span class="ls-zustand"></span></div>
+  <header class="ansicht-kopf"><h2 id="h-stellwerk">Einstellungen</h2><div class="seiten-tasten"><button data-ls="neustart" title="Startet das Stellwerk neu und lädt geänderte Dateien.">Neu starten</button></div></header>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Einstellungen des Stellwerks selbst. Die der Projekte findest du beim jeweiligen Projekt.</p></details>
     <dl class="ts-daten">
       <div><dt>Adresse</dt><dd><a class="ls-adresse"></a></dd></div>
-      <div><dt>Läuft seit</dt><dd class="ls-seit"></dd></div>
       <div><dt>Arbeitsspeicher</dt><dd class="ls-ram"></dd></div>
       <div><dt>Prozesse</dt><dd class="ls-prozesse"></dd></div>
     </dl>
-    <button data-ls="neustart" class="ts-knopf" title="Startet das Stellwerk neu und lädt geänderte Dateien.">Neu starten</button>
-  </div>
 
   <form class="ls-form" novalidate>
     <fieldset class="ls-feld">
@@ -1264,8 +1351,8 @@
 </section>
 
 <section class="ansicht" id="a-updates" hidden aria-labelledby="h-updates">
-  <header class="ansicht-kopf"><h2 id="h-updates">Updates</h2><span class="stand leise"></span><button data-x="pruefen">Jetzt prüfen</button></header>
-  <p class="hinweis">Vergleicht den installierten Stand mit GitHub: die Versionsnummer, wo das Projekt eine hat, sonst das Datum der installierten Dateien mit dem letzten Commit.</p>
+  <header class="ansicht-kopf"><h2 id="h-updates">Updates</h2><div class="seiten-tasten"><button data-x="pruefen">Jetzt prüfen</button></div></header>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Vergleicht den installierten Stand mit GitHub: die Versionsnummer, wo das Projekt eine hat, sonst das Datum der installierten Dateien mit dem letzten Commit.</p></details>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Projekt</th><th>Installiert</th><th>Auf GitHub</th><th>Stand</th></tr></thead><tbody></tbody>
   </table></div>
@@ -1755,7 +1842,7 @@ async function laden() {
     ablesen(document.getElementById('l-p-cpu'), prozent(summe('cpu')), summe('cpu'), 25);
     ablesen(document.getElementById('l-p-ram'), speicher(summe('ram')), summe('ram') / ram * 100, 25);
     ablesen(document.getElementById('l-pc-cpu'), prozent(pc.cpu || 0), pc.cpu || 0, 80);
-    ablesen(document.getElementById('l-pc-ram'), speicher(pc.ram || 0) + ' / ' + speicher(ram), (pc.ram || 0) / ram * 100, 85);
+    ablesen(document.getElementById('l-pc-ram'), (speicher(pc.ram || 0) + ' / ' + speicher(ram)).replace(/ GB(?= .*GB)/, ''), (pc.ram || 0) / ram * 100, 85);
     document.getElementById('stand').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE');
     // die offene Ansicht nachholen; die Planung gleicht sich selbst ab, wenn sie schon da war
     if (getrennt) { getrennt = false; if (ansicht !== 'planung' || !planung) ansichtLaden(); }
@@ -1802,11 +1889,9 @@ let lsDatei = null, lsStand = null, lsRohGeaendert = false;   // lsStand: zuletz
 
 function stellwerkZeigen(k) {
   const d = k.daten, el = lsEl(), port = d.ports[0];
-  $(el, '.typenschild').classList.toggle('an', d.prozesse.length > 0);
-  $(el, '.ls-zustand').textContent = d.prozesse.length ? 'läuft' : 'läuft nicht';
+  standSetzen('stellwerk', d.prozesse.length ? 'Das Stellwerk läuft seit ' + dauer(Math.max(...d.prozesse.map(p => p.sek))) + '.' : 'Das Stellwerk läuft nicht als installiertes Programm.');
   const a = $(el, '.ls-adresse');
   a.textContent = a.href = port ? 'http://localhost:' + port.port : '';
-  $(el, '.ls-seit').textContent = d.prozesse.length ? dauer(Math.max(...d.prozesse.map(p => p.sek))) : '–';
   $(el, '.ls-ram').textContent = speicher(d.ram);
   $(el, '.ls-prozesse').textContent = d.prozesse.map(p => `${p.name} (${p.pid})`).join(', ') || '–';
   if (!lsDatei && d.einstellungen[0]) stellwerkDatei(d.einstellungen[0]);
@@ -1923,7 +2008,7 @@ function ansehen(was) {
   }
   ortZeigen();
 }
-document.querySelector('.ansichten').addEventListener('click', ev => {
+for (const g of document.querySelectorAll('.ansichten')) g.addEventListener('click', ev => {
   const b = ev.target.closest('[data-ansicht]');
   if (b) ansehen(b.dataset.ansicht);
 });
@@ -1938,7 +2023,7 @@ function knoten(tag, klasse, text) {
 }
 function zeile(tbody, zellen, klasse) {
   const tr = knoten('tr', klasse), koepfe = tbody.parentElement.tHead.rows[0].cells;
-  zellen.forEach((z, i) => { const td = knoten('td'); td.dataset.kopf = koepfe[i].textContent; td.append(...[].concat(z)); tr.append(td); });
+  zellen.forEach((z, i) => { const td = knoten('td', z === '–' ? 'strich' : ''); td.dataset.kopf = koepfe[i].textContent; td.append(...[].concat(z)); tr.append(td); });
   tbody.append(tr);
 }
 
@@ -1955,9 +2040,29 @@ async function ansichtLaden(neu) {
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
 }
 
+// Bausteine jeder Seite: oben eine Zeile Stand (antippen erklärt die Seite), darunter Listen, Fremdes in einer Klappgruppe
+const standSetzen = (id, text) => { $(document.getElementById('a-' + id), '.stand').textContent = text; };
+const anzahl = (n, eins, viele) => n + ' ' + (n === 1 ? eins : viele);
+const AUF = { autostart: true };   // welche Klappgruppen offen sind
+function tabelleLeeren(id) {
+  const t = $(document.getElementById('a-' + id), '.tabelle');
+  while (t.tBodies[1]) t.tBodies[1].remove();
+  t.tBodies[0].replaceChildren();
+  return t.tBodies[0];
+}
+function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für die Zeilen, zugeklappt null
+  const t = $(document.getElementById('a-' + id), '.tabelle'), kopf = knoten('tbody', 'klapp-kopf'), rest = knoten('tbody'), k = knoten('button', 'klapp');
+  k.type = 'button'; k.setAttribute('aria-expanded', String(!!AUF[id]));
+  k.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-auf"/></svg>'; k.append(knoten('span', '', text), knoten('small', '', klein));
+  k.addEventListener('click', () => { AUF[id] = !AUF[id]; neuZeichnen(); $(t, '.klapp').focus(); });
+  t.append(kopf, rest);
+  zeile(kopf, [k], 'trenner'); kopf.rows[0].cells[0].colSpan = t.tHead.rows[0].cells.length;
+  return AUF[id] ? rest : null;
+}
+
 // Programme: Zeilen bleiben über die Abfragen hinweg dieselben, sonst verschwände der Knopf unter der Maus
 const progZeilen = new Map(), progSicht = document.getElementById('a-programme');
-let progSort = localStorage.getItem('programme-sort') || 'name', progDaten = null;
+let progSort = localStorage.getItem('programme-sort') || 'name', progUm = false, progDaten = null;   // progUm: andersherum
 async function progTun(z, was, fenster) {
   const { name, fenster: alle } = z.p;
   if (was === 'beenden' && !confirm(`Beenden von ${name} erzwingen?\n\nEs wird nicht gefragt, ob gespeichert werden soll. Nicht Gespeichertes geht verloren.`)) return;
@@ -1985,7 +2090,10 @@ function progZeile(p) {
   bild.addEventListener('error', () => { const b = knoten('span', 'prog-bild ohne', p.name.slice(0, 1).toUpperCase()); b.setAttribute('aria-hidden', 'true'); bild.replaceWith(b); });
   pfeil.setAttribute('class', 'ico'); pfeil.innerHTML = '<use href="#i-auf"/>';
   z.name.type = 'button'; z.name.setAttribute('aria-expanded', 'false'); z.meldung.setAttribute('role', 'status'); z.innen.hidden = true;
-  z.name.addEventListener('click', () => { z.innen.hidden = !z.li.classList.toggle('offen'); z.name.setAttribute('aria-expanded', String(!z.innen.hidden)); });
+  z.kopf.addEventListener('click', ev => {   // die ganze Zeile, auch Symbol und Zahlen; nur die Knöpfe darin nicht
+    if (ev.target.closest('.prog-tasten')) return;
+    z.innen.hidden = !z.li.classList.toggle('offen'); z.name.setAttribute('aria-expanded', String(!z.innen.hidden));
+  });
   text.append(z.name, z.titel); z.kopf.append(bild, text, z.cpu, z.ram, z.tasten, pfeil); z.li.append(z.kopf, z.innen, z.meldung);
   return z;
 }
@@ -2015,7 +2123,7 @@ const progLauf = p => 'Läuft seit ' + dauer(p.sek) + ', ' + (p.prozesse === 1 ?
 function programmeZeigen(d, sofort) {
   if (!d.programme) return;   // Fehlermeldung statt Liste: die alte Anzeige bleibt stehen
   progDaten = d;
-  const nach = { name: () => 0, cpu: (a, b) => b.cpu - a.cpu, ram: (a, b) => b.ram - a.ram }[progSort];   // der Server liefert nach Namen
+  const wie = { name: (a, b) => a.name.localeCompare(b.name, 'de'), cpu: (a, b) => b.cpu - a.cpu, ram: (a, b) => b.ram - a.ram }[progSort], nach = (a, b) => progUm ? wie(b, a) : wie(a, b);
   const da = new Set(d.programme.map(p => p.id)), offen = d.programme.filter(p => p.fenster.length), hinten = d.programme.filter(p => !p.fenster.length);
   for (const [id, z] of progZeilen) if (!da.has(id)) { z.li.remove(); progZeilen.delete(id); }
   for (const [ul, liste] of [[document.getElementById('prog-offen'), offen], [document.getElementById('prog-hinten'), hinten]]) {
@@ -2033,37 +2141,37 @@ function programmeZeigen(d, sofort) {
   $(progSicht, '.stand').textContent = offen.length ? (offen.length === 1 ? '1 Programm' : offen.length + ' Programme') + ' offen, zusammen ' + ram(offen) + ' RAM.'
     : 'Gerade ist kein Fenster offen. Sobald du am PC ein Programm startest, steht es hier.';
   rest.hidden = !hinten.length; $(rest, 'summary span').textContent = 'Im Hintergrund (' + hinten.length + ')'; $(rest, 'summary small').textContent = ram(hinten) + ' RAM';
-  for (const b of progSicht.querySelectorAll('[data-sort]')) b.setAttribute('aria-pressed', String(b.dataset.sort === progSort));
+  $(progSicht, '.prog-spalten').hidden = !offen.length; $(progSicht, '.prog-wahl select').value = progSort;
+  for (const b of progSicht.querySelectorAll('[data-sort]')) {
+    const an = b.dataset.sort === progSort, hoch = an && (progSort === 'name') !== progUm;   // Pfeil hoch: kleinstes oder A zuerst
+    b.setAttribute('aria-pressed', String(an)); b.classList.toggle('hoch', hoch);
+    b.title = 'Nach ' + b.textContent + ' sortieren' + (an ? ', jetzt ' + (b.dataset.sort === 'name' ? (hoch ? 'A bis Z' : 'Z bis A') : hoch ? 'niedrigste zuerst' : 'höchste zuerst') : '');
+  }
   document.getElementById('n-programme').textContent = offen.length || '';
 }
-$(progSicht, '.ansicht-kopf .gruppe').addEventListener('click', ev => {
+function progSortieren(nach, um) {
+  progUm = um; localStorage.setItem('programme-sort', progSort = nach);
+  if (progDaten) programmeZeigen(progDaten, true);
+}
+$(progSicht, '.prog-spalten').addEventListener('click', ev => {
   const s = ev.target.closest('[data-sort]')?.dataset.sort;
-  if (s) { localStorage.setItem('programme-sort', progSort = s); if (progDaten) programmeZeigen(progDaten, true); }
+  if (s) progSortieren(s, s === progSort && !progUm);   // noch ein Klick dreht die Richtung um
 });
+$(progSicht, '.prog-wahl select').addEventListener('change', ev => progSortieren(ev.target.value, false));
 
-let andereZeigen = false;   // Windows-Dienste belegen Dutzende Ports; erst auf Wunsch
 function portsZeigen(liste) {
-  const tb = $(document.getElementById('a-ports'), 'tbody');
-  tb.replaceChildren();
-  const fremde = liste.filter(p => !p.projekt);
-  if (!fremde.length || fremde.length === liste.length) andereZeigen = true;
-  let andere = false;
-  for (const p of liste) {
-    if (!p.projekt && !andere) {
-      andere = true;
-      const k = knoten('button', '', andereZeigen ? 'Ausblenden' : 'Zeigen');
-      k.setAttribute('aria-expanded', String(andereZeigen));
-      k.addEventListener('click', () => { andereZeigen = !andereZeigen; portsZeigen(liste); });
-      zeile(tb, [['Andere Programme (' + fremde.length + ', ' + fremde.filter(x => x.offen).length + ' im Netz)', k]], 'trenner');
-      tb.lastChild.firstChild.colSpan = 4;
-      if (!andereZeigen) break;
-    }
-    zeile(tb, [String(p.port),
-      p.offen ? knoten('span', 'marke netz', 'Im Netz') : knoten('span', 'marke', 'Nur dieser PC'),
-      [p.prozess, knoten('span', 'klein', 'PID ' + p.pid + ', ' + p.adressen.join(', '))],
-      p.projekt || '–']);
-  }
-  document.getElementById('n-ports').textContent = liste.filter(p => p.projekt).length || '';
+  const eigene = liste.filter(p => p.projekt), fremde = liste.filter(p => !p.projekt), netz = fremde.filter(p => p.offen).length;
+  const zeigen = (tb, p) => zeile(tb, [String(p.port),
+    p.offen ? knoten('span', 'marke netz', 'Im Netz') : knoten('span', 'marke', 'Nur dieser PC'),
+    [p.prozess, knoten('span', 'klein', 'PID ' + p.pid + ', ' + p.adressen.join(', '))],
+    p.projekt || '–']);
+  const tb = tabelleLeeren('ports');
+  for (const p of eigene) zeigen(tb, p);
+  AUF.ports ??= !eigene.length;   // Windows-Dienste belegen Dutzende Ports; erst auf Wunsch
+  const rest = fremde.length && klappGruppe('ports', 'Andere Programme (' + fremde.length + ')', netz + ' im Netz', () => portsZeigen(liste));
+  if (rest) for (const p of fremde) zeigen(rest, p);
+  standSetzen('ports', anzahl(eigene.length, 'Port', 'Ports') + ' von deinen Projekten, ' + eigene.filter(p => p.offen).length + ' davon im Netz erreichbar.');
+  document.getElementById('n-ports').textContent = eigene.length || '';
 }
 
 // Verlauf ruhig halten: „Update gestartet“ + „Update fertig“ werden eine Zeile mit Dauer,
@@ -2081,7 +2189,14 @@ function verdichten(liste) {   // neueste zuerst
   }
   return aus;
 }
+let verlaufDaten = null;
+function verlaufStand() {
+  if (!verlaufDaten) return;
+  const { ereignisse: e, logs: l } = verlaufDaten, z = (reiter === 'logs' ? l : e)[0]?.zeit;
+  standSetzen('verlauf', (reiter === 'logs' ? anzahl(l.length, 'Log', 'Logs') : anzahl(e.length, 'Ereignis', 'Ereignisse')) + (z ? ', zuletzt ' + zeitpunkt(z) : '') + '.');
+}
 function verlaufZeigen(d) {
+  verlaufDaten = d; verlaufStand();
   const ol = $(document.getElementById('a-verlauf'), '.chronik');
   ol.replaceChildren();
   if (!d.ereignisse.length) ol.append(knoten('li', 'leer-text', 'Noch nichts passiert. Hier erscheint, was gestartet, gestoppt oder gespeichert wird.'));
@@ -2118,19 +2233,19 @@ function verlaufZeigen(d) {
     logs.append(a);
   }
 }
-document.querySelector('#a-verlauf .gruppe').addEventListener('click', ev => {
+document.querySelector('#a-verlauf .sicht-wahl').addEventListener('click', ev => {
   const b = ev.target.closest('[data-reiter]');
   if (!b) return;
   reiter = b.dataset.reiter;
   for (const x of document.querySelectorAll('[data-reiter]')) x.setAttribute('aria-pressed', String(x === b));
   for (const x of document.querySelectorAll('#a-verlauf [data-r]')) x.hidden = x.dataset.r !== reiter;
+  verlaufStand();
 });
 
 let UPDATE = {};   // projekt -> neu (true/false/null) aus der letzten Update-Prüfung
 function updatesZeigen(d) {
-  const tb = $(document.getElementById('a-updates'), 'tbody');
-  tb.replaceChildren();
-  $(document.getElementById('a-updates'), '.stand').textContent = 'geprüft ' + zeitpunkt(d.stand);
+  const tb = tabelleLeeren('updates'), neue = d.projekte.filter(u => u.neu).length;
+  standSetzen('updates', (neue ? anzahl(neue, 'Update', 'Updates') + ' verfügbar' : 'Keine neuen Versionen') + ', geprüft ' + zeitpunkt(d.stand) + '.');
   for (const u of d.projekte) {
     const inst = [u.version ? 'Version ' + u.version : u.installiert ? zeitpunkt(u.installiert) : '–'];
     if (u.version && u.installiert) inst.push(knoten('span', 'klein', 'Dateien vom ' + zeitpunkt(u.installiert)));
@@ -2222,9 +2337,11 @@ document.querySelector('.schnellordner').addEventListener('click', async ev => {
 
 // Autostart: eine Zeile je Eintrag, der Kippschalter schaltet wie im Task-Manager
 function autostartZeigen(liste) {
-  const tb = $(document.getElementById('a-autostart'), 'tbody');
-  tb.replaceChildren();
+  const tb = tabelleLeeren('autostart'), fremde = liste.filter(e => !e.projekt);
+  const rest = fremde.length && klappGruppe('autostart', 'Andere Programme (' + fremde.length + ')', fremde.filter(e => e.an).length + ' an', () => autostartZeigen(liste));
+  standSetzen('autostart', anzahl(liste.length, 'Eintrag', 'Einträge') + ', ' + liste.filter(e => e.an).length + ' davon starten mit Windows.');
   for (const e of liste) {
+    if (!e.projekt && !rest) continue;
     const s = knoten('button', 'schalter');
     s.setAttribute('role', 'switch'); s.setAttribute('aria-checked', String(e.an));
     s.setAttribute('aria-label', e.name + ' startet mit Windows');
@@ -2240,7 +2357,7 @@ function autostartZeigen(liste) {
       ansichtLaden();
     });
     const befehl = knoten('span', 'klein befehl', e.befehl); befehl.title = e.befehl;
-    zeile(tb, [[e.name, befehl], e.quelle, e.projekt || '–', s]);
+    zeile(e.projekt ? tb : rest, [[e.name, befehl], e.quelle, e.projekt || '–', s]);
   }
   document.getElementById('n-autostart').textContent = liste.filter(e => e.an).length || '';
 }
@@ -2252,7 +2369,7 @@ document.querySelector('[data-ansicht="geheim"]').hidden = !inApp && !['localhos
 // nach der Anmeldung zurück hierher; mit /?app=1 vorn bleibt man in der App angemeldet
 const geheimAnmelden = () => { location.href = '/anmelden?zurueck=' + encodeURIComponent(!inApp ? '/?tab=geheim'
   : '/?app=1&leiste=' + LEISTE + '&tab=' + (LEISTE.includes('geheim') ? 'geheim' : 'mehr&seite=geheim')); };
-let windowsZeigen = false, gnEintrag = null;
+let gnEintrag = null;
 const geheimStand = t => { $(geheimA, '.stand').textContent = t; };
 async function geheimLaden(meldung) {
   const knopf = $(geheimA, '.neu-suchen'), an = $(geheimA, '.neu-anmelden');
@@ -2260,7 +2377,7 @@ async function geheimLaden(meldung) {
   try {
     const r = await fetch('/api/geheimnisse'), d = await r.json();
     knopf.hidden = !(an.hidden = !d.neu_anmelden);
-    if (d.neu_anmelden) { $(geheimA, 'tbody').replaceChildren(); return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.'); }
+    if (d.neu_anmelden) { tabelleLeeren('geheim'); return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.'); }
     if (!r.ok) throw new Error(d.fehler || r.status);
     geheimZeigen(d);
     const n = d.eintraege.length, offen = d.eintraege.filter(e => e.git).length;
@@ -2269,8 +2386,7 @@ async function geheimLaden(meldung) {
   finally { knopf.disabled = false; }
 }
 function geheimZeigen(d) {
-  const tb = $(geheimA, 'tbody');
-  tb.replaceChildren();
+  const tb = tabelleLeeren('geheim');
   const rang = { drin: 0, offen: 1 };
   d.eintraege.sort((a, b) => (rang[a.git] ?? 2) - (rang[b.git] ?? 2) || a.projekt.localeCompare(b.projekt) || a.ort.localeCompare(b.ort));
   for (const e of d.eintraege) {
@@ -2300,12 +2416,8 @@ function geheimZeigen(d) {
     zeile(tb, [[e.name, ort], e.projekt || '–', e.anfang ? knoten('code', '', e.anfang + '••••••') : knoten('span', 'leise', 'verdeckt'), hinweis.length ? hinweis : '–', aendern.length ? aendern : knoten('span', 'leise', 'nur Anzeige')]);
   }
   if (!d.windows.length) return;
-  const k = knoten('button', '', windowsZeigen ? 'Ausblenden' : 'Zeigen');
-  k.setAttribute('aria-expanded', String(windowsZeigen));
-  k.addEventListener('click', () => { windowsZeigen = !windowsZeigen; geheimZeigen(d); });
-  zeile(tb, [['Windows-Anmeldeinformationen (' + d.windows.length + ')', k]], 'trenner');
-  tb.lastChild.firstChild.colSpan = 5;
-  if (windowsZeigen) for (const n of d.windows) zeile(tb, [n, '–', knoten('span', 'leise', 'verdeckt'), '–', knoten('span', 'leise', 'nur Anzeige')]);
+  const rest = klappGruppe('geheim', 'Windows-Anmeldeinformationen (' + d.windows.length + ')', '', () => geheimZeigen(d));
+  if (rest) for (const n of d.windows) zeile(rest, [n, '–', knoten('span', 'leise', 'verdeckt'), '–', knoten('span', 'leise', 'nur Anzeige')]);
 }
 $(geheimA, '.neu-suchen').addEventListener('click', () => geheimLaden());
 $(geheimA, '.neu-anmelden').addEventListener('click', geheimAnmelden);
@@ -2496,7 +2608,7 @@ function zuBaum(k) {
 
 // schmal: den gefilterten (sonst ersten) Baum auf volle Breite holen, alle zusammen wären unlesbar klein
 function baumEinpassen() {
-  const el = !flaeche.hidden && welt.querySelector('.baum:not(.p-weg)');
+  const el = flaeche.clientWidth > 0 && welt.querySelector('.baum:not(.p-weg)');
   if (!el) return;
   blick.z = Math.min(1, Math.max(ZOOM_MIN, (flaeche.clientWidth - 16) / el.offsetWidth));
   const l = planung.baeume[el.dataset.k];
@@ -2895,6 +3007,14 @@ $(planA, '.zoom').addEventListener('click', ev => {
   if (z !== undefined) zoomen(blick.z * (z === '1' ? 1.25 : 0.8));
 });
 blickSetzen(blick.x, blick.y);
+// die App lädt die Seite, bevor ihr Fenster eine Breite hat: sobald sich die Breite ändert, neu einpassen
+let flaecheBreite = 0;
+new ResizeObserver(() => {
+  const b = flaeche.clientWidth;
+  if (!b || b === flaecheBreite) return;
+  flaecheBreite = b;
+  if (planung && schmal.matches) baumEinpassen();
+}).observe(flaeche);
 
 // @minimap-js: Minimap und Suche auf der Karte
 // Minimap: alle Bäume maßstäblich, der sichtbare Ausschnitt als gelber Rahmen; Klick oder Ziehen holt die Stelle in die Mitte
@@ -3594,7 +3714,9 @@ leisteKnopf.addEventListener('click', () => leisteSetzen(!leisteOffen()));
 
 // @reiter-js: schmal ersetzen fünf Reiter unten die Seitenleiste. Sie wird zur Seite „Projekte“ oder „Mehr“, jede Wahl darin öffnet das Detail
 const tafel = document.getElementById('tafel'), zurueck = document.getElementById('zurueck');
-const TITEL = { projekte: 'Projekte', mehr: 'Mehr', planung: 'Planung', verlauf: 'Verlauf', updates: 'Updates', programme: 'Programme', autostart: 'Autostart', ports: 'Ports', geheim: 'Geheimnisse', stellwerk: 'Einstellungen' };
+const TITEL = { projekte: 'Projekte', mehr: 'Mehr' };
+// Eine neue Ansicht braucht nur ihren Knopf im Menü: Titel (data-kurz, sonst der Name) und Symbol (data-sf, ein SF Symbol) liest auch die iPhone-App dort ab, die Kategorie ist die Überschrift darüber
+for (const b of tafel.querySelectorAll('[data-ansicht]')) TITEL[b.dataset.ansicht] = b.dataset.kurz || $(b, '.name').textContent;
 // Was neben „Mehr“ einen eigenen Reiter hat. In der App wählt man das selbst, sie schickt es als ?leiste=… mit.
 const LEISTE = (() => {
   const l = inApp && (new URLSearchParams(location.search).get('leiste') || sessionStorage.getItem('leiste'));
@@ -3606,6 +3728,8 @@ $(tafel, 'nav').classList.toggle('in-leiste', LEISTE.includes('projekte'));
 const leisteMelden = window.webkit?.messageHandlers?.leiste, leisteAnpassen = document.getElementById('leiste-anpassen');
 if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEventListener('click', () => leisteMelden.postMessage('')); }
 const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
+// am Handy schwebt der Kopf über dem Inhalt, der oben so viel Platz lässt; border-box, weil die App ihren oberen Rand erst nach dem Laden meldet
+new ResizeObserver(([k]) => wurzel.style.setProperty('--kopf', k.target.offsetHeight + 'px')).observe(document.querySelector('.kopf'), { box: 'border-box' });
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');

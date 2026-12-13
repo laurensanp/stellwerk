@@ -80,6 +80,27 @@ Fenster auf anderen virtuellen Desktops fehlen. Wer übers Netz angemeldet ist, 
 
 Der Code: `rust/stellwerk/src/programme.rs` (Liste und Befehle, `/api/programme`, `/api/programm`) und `fenster.rs` (Windows-API).
 
+## Aufbau der Seiten
+
+Das Menü hat feste Kategorien, jede Seite gehört in genau eine:
+
+| Kategorie | Frage dahinter | Seiten |
+|---|---|---|
+| Arbeit | Woran arbeite ich, was ist passiert? | Planung, Verlauf und Logs |
+| PC | Was läuft auf diesem PC? | Programme, Autostart, Ports |
+| Pflege | Was muss ich auf Stand oder sicher halten? | Updates, Geheimnisse |
+| Stellwerk | Wie ist das Stellwerk selbst eingestellt? | Einstellungen |
+
+Jede Seite ist gleich gebaut: Titel, rechts ihre Tasten, darunter eine Zeile mit dem aktuellen Stand (Klick erklärt die Seite), dann die Liste.
+Was nicht zu den eigenen Projekten gehört, steht in einer Klappgruppe darunter.
+
+**Neue Seite einbauen**, alles in `web/seite.html`:
+
+1. Knopf in der passenden Kategorie der Seitenleiste: `data-ansicht="name"` (nur Kleinbuchstaben), `data-sf` mit einem SF Symbol. Titel, Handy-Menü und die Auswahl in der iPhone-App entstehen daraus.
+2. `<section class="ansicht" id="a-name">` mit `.ansicht-kopf` (Tasten in `.seiten-tasten`), `details.info` und `table.tabelle`.
+3. In `ansichtLaden()` laden, mit `tabelleLeeren`, `zeile`, `klappGruppe` und `standSetzen` zeichnen.
+4. Daten als eigenes Rust-Modul in `rust/stellwerk/src`, Route in `http.rs`, dort auch der Test, dass sie ohne Anmeldung 401 liefert.
+
 ## Neue Projekte einbinden
 
 Ein Projekt taucht von selbst auf, wenn eins davon zutrifft:
