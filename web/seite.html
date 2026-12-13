@@ -924,7 +924,7 @@
     .reiter .ico { width: 22px; height: 22px; color: inherit; }
     .reiter button[aria-current="page"], .reiter button[aria-current="page"]:hover:not(:disabled) { color: var(--akzent); }
     .reiter button:focus-visible { outline-offset: -3px; }
-    body:has(#n-updates.neu) .reiter [data-tab="updates"]::after { content: ""; position: absolute; top: 8px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--gelb); }
+    body:has(#n-signale:not(:empty)) .reiter [data-tab="signale"]::after { content: ""; position: absolute; top: 8px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--gelb); }
     body:has(input:focus, textarea:focus) .reiter { display: none; }   /* Tastatur offen: Platz für das Feld */
 
     .rahmen { position: relative; }
@@ -1199,6 +1199,50 @@
     .prog-fenster li:first-child { border: 0; }
   }
   @media (prefers-reduced-transparency: reduce) { :root { --glas: var(--flaeche-3); --glas-dicht: var(--flaeche-2); --glas-filter: none; } .kopf::before { background: var(--grund); } }
+  /* @signale: was gerade zählt, jede Sache mit ihrem Inhalt statt als Hinweiszeile */
+  .sg { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px 48px; padding-top: 8px; }
+  .sg h3 { margin: 0; font: 600 17px/1.3 var(--schrift); letter-spacing: -.005em; overflow-wrap: anywhere; }
+  .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
+  .sg-woche { grid-column: 1 / -1; display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .sg-tag { flex: 1 1 0; min-width: 0; min-height: 104px; padding: 12px 8px 10px; background: var(--flaeche); }
+  .sg-tag:first-child { border-radius: 12px 0 0 12px; } .sg-tag:last-child { border-radius: 0 12px 12px 0; }
+  .sg-tag.voll { flex-grow: 2.6; } .sg-tag.heute { background: var(--flaeche-3); }
+  .sg-tag time { display: block; padding: 0 6px; white-space: nowrap; color: var(--text-3); font-size: 12.5px; }
+  .sg-tag b { margin-right: 6px; font: 600 24px/1 var(--schrift); font-variant-numeric: tabular-nums; } .sg-tag.voll b { color: var(--text); }
+  .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
+  .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 400 14px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .sg-tag time + * { margin-top: 6px; } .sg-tag button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .sg-tag small { display: block; font-size: 12.5px; color: var(--text-2); } .sg-tag .frist, .sg-tag .frist small { color: var(--gelb); }
+  .sg-ding + .sg-ding { margin-top: 34px; }
+  .sg-quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; } .sg-quer .sg-meldung { grid-column: 1 / -1; }
+  .sg-log { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: color-mix(in oklab, var(--grund) 60%, #000); color: var(--text-2); font: 12.5px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .sg-log .schlimm { color: #ff9a9d; }
+  .sg-tun { display: flex; flex-wrap: wrap; gap: 8px; } .sg-ding > .leise + .sg-tun { margin-top: 12px; }
+  .sg-link { padding: 9px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche-2); color: var(--text); font: 500 13px/1 var(--text-schrift); text-decoration: none; } .sg-link:hover { background: var(--flaeche-3); border-color: var(--rand-stark); } .sg-faden > .leise + .sg-tun { margin-top: 12px; }
+  .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
+  .sg-mehr { margin-top: 26px; }
+  .sg-faden + .sg-faden { margin-top: 30px; }
+  .sg-faden h3 a { color: inherit; text-decoration: none; } .sg-faden h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .sg-faden h3 + .leise { margin-top: 2px; }
+  .sg-sagt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; }
+  .sg-kopf { width: 34px; height: 34px; margin-top: 2px; border-radius: 50%; background: var(--flaeche-3); object-fit: cover; }
+  .sg-blase { justify-self: start; max-width: 100%; box-sizing: border-box; padding: 10px 15px; border-radius: 4px 16px 16px 16px; background: var(--flaeche-2); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sg-antwort { grid-column: 2; display: flex; align-items: end; gap: 8px; margin-top: 6px; }
+  .sg .sg-antwort textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 200px; box-sizing: border-box; padding: 7px 14px; border: 1px solid var(--rand-stark); border-radius: 18px; background: transparent; color: var(--text); font: 400 14px/20px var(--text-schrift); resize: none; field-sizing: content; }
+  .sg-antwort button { min-height: 36px; } .sg-sagt .sg-meldung { grid-column: 2; }
+  .sg-folge { margin-top: 30px; } .sg-folge summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text-2); font-size: 14px; cursor: pointer; list-style: none; }
+  .sg-folge summary::-webkit-details-marker { display: none; } .sg-folge summary .ico { transition: transform .2s; } .sg-folge[open] summary .ico { transform: rotate(90deg); }
+  .sg-folge ul { margin: 6px 0 12px; padding: 0; list-style: none; }
+  .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
+  .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
+  .sg.eine { grid-template-columns: minmax(0, 660px); } .sg > [hidden] { display: none; }
+  @media (max-width: 760px) {
+    .sg { grid-template-columns: minmax(0, 1fr); gap: 40px; } .sg-woche { order: 3; display: grid; }
+    .sg-tag { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; min-height: 0; padding: 8px; } .sg-tag:not(.voll) { display: none; }
+    .sg-tag > :not(time) { grid-column: 2; margin-top: 0 !important; padding-block: 8px; }
+    .sg-tag:first-child, .sg-tag:last-child { border-radius: 0; } .sg-woche { overflow: hidden; border-radius: 12px; }
+    .sg .sg-antwort textarea { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -1221,6 +1265,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
   <symbol id="i-einst" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-signale" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M12 16v5M9 21h6M12 7v.01M12 12v.01"/></symbol>
   <symbol id="i-programme" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.5v4.5M12 8v.01"/></symbol>
   <symbol id="i-auf" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
@@ -1241,6 +1286,7 @@
   <section>
     <h2 id="t-arbeit">Arbeit</h2>
     <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-arbeit">
+      <button data-ansicht="signale" data-sf="bell"><svg class="ico"><use href="#i-signale"/></svg><span class="name">Signale</span><b class="wert" id="n-signale"></b></button>
       <button data-ansicht="planung" data-sf="checklist"><svg class="ico"><use href="#i-planung"/></svg><span class="name">Planung</span><b class="wert" id="n-planung"></b></button>
       <button data-ansicht="verlauf" data-sf="clock" data-kurz="Verlauf"><svg class="ico"><use href="#i-verlauf"/></svg><span class="name">Verlauf und Logs</span></button>
     </div>
@@ -1289,6 +1335,16 @@
 </aside>
 <div class="inhalt">
 <main id="liste"></main>
+
+<section class="ansicht" id="a-signale" hidden aria-labelledby="h-signale">
+  <header class="ansicht-kopf"><h2 id="h-signale">Signale</h2></header>
+  <div class="sg">
+    <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
+    <div class="sg-pc" role="group" aria-label="Am PC"></div>
+    <div class="sg-post" role="group" aria-label="GitHub"></div>
+    <p class="leise sg-ruhig" hidden>Alles ruhig. Nichts am PC und keine neue Nachricht auf GitHub.</p>
+  </div>
+</section>
 
 <section class="ansicht" id="a-planung" hidden aria-labelledby="h-planung">
   <header class="ansicht-kopf planung-kopf"><h2 id="h-planung">Planung</h2><div class="kopf-gruppe sicht-wahl" role="group" aria-label="Darstellung"><button type="button" data-sicht="karte" aria-pressed="true">Karte</button><button type="button" data-sicht="liste" aria-pressed="false">Liste</button><button type="button" data-sicht="zeit" aria-pressed="false">Zeitleiste</button></div><select class="projekt-filter" aria-label="Nach Projekt filtern"></select><span class="leise planung-meldung" role="status"></span>
@@ -1406,10 +1462,10 @@
 </div>
 </div>
 <nav class="reiter" id="reiter" aria-label="Hauptmenü">
+  <button type="button" data-tab="signale"><svg class="ico"><use href="#i-signale"/></svg>Signale</button>
   <button type="button" data-tab="projekte"><svg class="ico"><use href="#i-projekte"/></svg>Projekte</button>
   <button type="button" data-tab="planung"><svg class="ico"><use href="#i-planung"/></svg>Planung</button>
   <button type="button" data-tab="verlauf"><svg class="ico"><use href="#i-verlauf"/></svg>Verlauf</button>
-  <button type="button" data-tab="updates"><svg class="ico"><use href="#i-updates"/></svg>Updates</button>
   <button type="button" data-tab="mehr"><svg class="ico"><use href="#i-mehr"/></svg>Mehr</button>
 </nav>
 
@@ -1928,7 +1984,7 @@ let seitenStand = null;
 function seiteErneuern(neu) {
   seitenStand ??= neu;
   if (neu === seitenStand || speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
-    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert)) return;
+    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea')].some(t => t.value.trim())) return;
   const u = new URL(location.href);
   u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);
   location.replace(u);
@@ -2088,7 +2144,7 @@ lsEl().addEventListener('click', ev => {
 let ansicht = 'projekte', reiter = 'ereignisse', tick = 0;
 // Suche: blendet in der offenen Ansicht alles aus, was den Text nicht enthält; gilt auch nach jedem Neuladen
 const suche = document.getElementById('suche');
-const SUCHBAR = '#liste > .feld, .ansicht tbody tr, .ansicht .zettel, .ansicht .p-zeile, .ansicht li.e, .ansicht .logblock, .prog > li';
+const SUCHBAR = '#liste > .feld, .ansicht tbody tr, .ansicht .zettel, .ansicht .p-zeile, .ansicht li.e, .ansicht .logblock, .prog > li, .sg-ding, .sg-faden';
 // Zettel: Titel und Notiz wie getippt; textContent klebte Titel und Etikett-Chips ohne Leerzeichen aneinander
 function suchText(el) {
   const z = el.dataset.id && planung?.karten.find(k => k.id === el.dataset.id);
@@ -2145,7 +2201,8 @@ function zeile(tbody, zellen, klasse) {
 
 async function ansichtLaden(neu) {
   try {
-    if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
+    if (ansicht === 'signale') await signaleLaden();
+    else if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
     else if (ansicht === 'geheim') await geheimLaden();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
@@ -2184,6 +2241,181 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
   t.append(kopf, rest);
   zeile(kopf, [k], 'trenner'); kopf.rows[0].cells[0].colSpan = t.tHead.rows[0].cells.length;
   return AUF[id] ? rest : null;
+}
+
+// @signale-js: Ausfälle, hängende Programme und Updates links, GitHub rechts, die Woche darüber.
+// Jede Sache behält ihr Element, solange sie sich nicht ändert: Knopf unter der Maus und getippte Antwort bleiben
+const sgA = document.getElementById('a-signale'), sgPc = $(sgA, '.sg-pc'), sgPost = $(sgA, '.sg-post'), sgWoche = $(sgA, '.sg-woche');
+let sgTick = 0, sgLaeuft = null, sgUpdates = [];
+const sgWeg = JSON.parse(localStorage.getItem('signale-weg') || '[]');   // ausgeblendete Ausfälle: Projekt + Zeitpunkt
+const vorWann = iso => {
+  const s = (new Date(iso) - Date.now()) / 1000, f = new Intl.RelativeTimeFormat('de', { numeric: 'auto' });
+  return s > -60 ? 'gerade eben' : s > -3600 ? f.format(Math.round(s / 60), 'minute') : s > -86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day');
+};
+const sgWann = (zeit, davor = '') => { const el = knoten('p', 'leise', davor + vorWann(zeit)); el.dataset.zeit = zeit; el.dataset.davor = davor; return el; };
+function sgSetzen(wo, liste, bauen) {   // liste: [{id, ...}], neu gebaut wird nur, was sich geändert hat
+  const alt = new Map([...wo.children].map(el => [el.dataset.id, el])), erst = !wo.dataset.da, neu = [];
+  const soll = liste.map(d => {
+    const stand = JSON.stringify(d), da = alt.get(d.id);
+    if (da && (da.stand === stand || [...da.querySelectorAll('textarea')].some(t => t.value.trim() || t === document.activeElement))) return da;
+    const el = bauen(d); el.dataset.id = d.id; el.stand = stand;
+    if (!da) neu.push(el);
+    return el;
+  });
+  if (soll.length === wo.children.length && soll.every((el, i) => wo.children[i] === el)) return;
+  umziehen(wo, '[data-id]', () => wo.replaceChildren(...soll));
+  wo.dataset.da = '1';
+  if (!erst) neu.forEach(einblenden);
+}
+function sgKnopf(text, tun, melden, klasse) {   // Fehler steht bei der Sache, nicht irgendwo
+  const b = knoten('button', klasse, text);
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    b.disabled = true; melden.textContent = '';
+    try { await tun(); } catch (e) { melden.textContent = e.message; }
+    b.disabled = false;
+  });
+  return b;
+}
+function sgDing(d) {
+  const el = knoten('article', 'sg-ding'), m = knoten('p', 'sg-meldung'), tun = knoten('div', 'sg-tun');
+  m.setAttribute('role', 'status');
+  if (d.art === 'aus') {
+    const log = knoten('div', 'sg-log');
+    for (const z of d.zeilen) log.append(knoten('div', /error|fehler|exception|traceback|panic|critical|fatal/i.test(z) ? 'schlimm' : '', z));
+    tun.append(sgKnopf('Neu starten', async () => { await post('/api/aktion', { p: d.p, was: 'start' }); await laden(); await signaleLaden(true); }, m));
+    if (d.zeilen.length) tun.append(sgKnopf('Ganzes Log', () => { const k = karten[d.p]; if (k) { springen(k); zeigen(k, 'log'); } }, m));
+    tun.append(sgKnopf('Ausblenden', () => { if (sgWeg.push(d.id) > 50) sgWeg.shift(); localStorage.setItem('signale-weg', JSON.stringify(sgWeg)); return signaleLaden(true); }, m));
+    el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit, 'Beendet, bemerkt '), ...(d.zeilen.length ? [log] : []), tun, m);
+    return el;
+  }
+  const t = knoten('div'); el.classList.add('sg-quer');
+  if (d.art === 'haengt') {
+    t.append(knoten('h3', '', d.name + ' reagiert nicht'), knoten('p', 'leise', d.titel));
+    tun.append(d.beendbar ? sgKnopf('Beenden', async () => {
+      if (!confirm(`Beenden von ${d.name} erzwingen?\n\nEs wird nicht gefragt, ob gespeichert werden soll. Nicht Gespeichertes geht verloren.`)) return;
+      await post('/api/programm', { id: d.prog, was: 'beenden' }); await signaleLaden(true);
+    }, m, 'halt') : sgKnopf('Ansehen', () => ansehen('programme'), m));
+  } else if (d.art === 'update') {
+    t.append(knoten('h3', '', d.u.release ? d.u.p + ' ' + d.u.release + ' ist da' : 'Neuer Stand von ' + d.u.p), knoten('p', 'leise', d.u.nachricht || ''));
+    tun.append(updateKnopf(d.u));
+  } else {
+    t.append(knoten('h3', '', anzahl(d.zahl, 'weiteres Update', 'weitere Updates')));
+    tun.append(sgKnopf('Ansehen', () => ansehen('updates'), m));
+  }
+  el.append(t, tun, m);
+  return el;
+}
+const ghAdresse = (url, text) => {
+  const a = knoten('a', '', text);
+  if (String(url).startsWith('https://github.com/')) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+  return a;
+};
+function sgFaden(n) {
+  if (n.id === 'anmelden') {
+    const el = knoten('article', 'sg-faden'), tun = knoten('div', 'sg-tun'), a = knoten('a', 'sg-link', 'Mit GitHub anmelden');
+    a.href = '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale'); tun.append(a);
+    el.append(knoten('h3', '', 'GitHub-Nachrichten'), knoten('p', 'leise', 'Sie erscheinen hier, wenn du mit dem GitHub-Konto dieses PCs angemeldet bist.'), tun);
+    return el;
+  }
+  if (n.id === 'fehler') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', 'GitHub-Nachrichten'), knoten('p', 'leise', n.text)); return el; }
+  const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
+  const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
+  if (n.id === 'folge') {
+    const el = knoten('details', 'sg-folge'), s = knoten('summary'), ul = knoten('ul');
+    s.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-auf"/></svg>';
+    s.append(anzahl(n.liste.length, 'Meldung', 'Meldungen') + ' aus Repos, denen du nur folgst');
+    for (const x of n.liste) { const li = knoten('li'), a = ghAdresse(x.url, x.titel); a.append(knoten('small', '', x.repo + ', ' + vorWann(x.zeit))); li.append(a); ul.append(li); }
+    const rest = knoten('div'); rest.append(ul, sgKnopf('Alle gelesen', gelesen(n.liste.map(x => x.id)), m), m);
+    el.append(s, rest);
+    return el;
+  }
+  const el = knoten('article', 'sg-faden'), h = knoten('h3'), sagt = knoten('div', 'sg-sagt');
+  h.append(ghAdresse(n.url, n.titel));
+  if (!n.wer) {   // niemand hat etwas geschrieben: geschlossen, zusammengeführt, Prüflauf
+    const links = knoten('div'); links.append(h, sgWann(n.zeit, n.repo + ', ' + (n.lage ? n.lage.toLowerCase() + ' ' : '')));
+    el.classList.add('sg-quer'); el.append(links, sgKnopf('Gelesen', gelesen([n.id]), m), m);
+    return el;
+  }
+  el.append(h, knoten('p', 'leise', n.repo));
+  let bild = knoten('span', 'sg-kopf');
+  if (String(n.bild).startsWith('https://avatars.githubusercontent.com/')) { bild = knoten('img', 'sg-kopf'); bild.alt = ''; bild.referrerPolicy = 'no-referrer'; bild.src = n.bild; }
+  const text = knoten('p', n.text ? 'sg-blase' : 'leise', n.text || 'Ohne Text.');
+  const f = knoten('form', 'sg-antwort'), feld = knoten('textarea'), los = sgKnopf('Gelesen', async () => {
+    const t = feld.value.trim();
+    if (!t) return gelesen([n.id])();
+    feld.disabled = true;
+    try { await post('/api/github', { ids: [n.id], antwort: t }); feld.value = ''; } finally { feld.disabled = false; }
+    await signaleLaden(true);
+  }, m);
+  feld.rows = 1; feld.maxLength = 10000; feld.placeholder = 'Antworten'; feld.setAttribute('aria-label', 'Antwort auf ' + n.titel + ', erscheint auf GitHub');
+  feld.addEventListener('input', () => { los.textContent = feld.value.trim() ? 'Senden' : 'Gelesen'; });
+  feld.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && feld.value.trim()) { ev.preventDefault(); los.click(); } });
+  f.addEventListener('submit', ev => ev.preventDefault());
+  if (n.nr) f.append(feld);
+  f.append(los);
+  const rechts = sgWann(n.zeit, n.wer + ', ');
+  text.style.gridColumn = rechts.style.gridColumn = '2'; bild.style.gridRow = 'span 2';
+  sagt.append(bild, rechts, text, f, m);
+  el.append(sagt);
+  return el;
+}
+function sgTage(p, ablauf) {
+  const tage = Array.from({ length: 7 }, (_, i) => ({ i, dinge: [] }));
+  for (const z of p.karten.filter(z => z.spalte < p.spalten.length - 1)) {
+    const t = z.bis ? tageBis(z) : z.spalte === DRAN ? 0 : 9;
+    if (t < 7) tage[Math.max(0, t)].dinge.push({ id: z.id, text: z.titel, klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : z.bis ? z.projekt || '' : 'in Arbeit', frist: t < 0 });
+  }
+  const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : 9;
+  if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), frist: true });
+  tage[0].dinge.sort((a, b) => !!b.frist - !!a.frist);
+  return tage;
+}
+function sgWocheZeigen(p, ablauf) {
+  const tage = sgTage(p, ablauf), stand = new Date().toDateString() + JSON.stringify(tage);
+  if (sgWoche.stand === stand) return;
+  sgWoche.stand = stand;
+  sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
+    zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
+    for (const x of dinge.slice(0, 3)) {
+      const b = knoten(x.id ? 'button' : 'div', (x.id ? '' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
+      if (x.klein) b.append(knoten('small', '', x.klein));
+      if (x.id) { b.type = 'button'; b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(x.id); }); }
+      li.append(b);
+    }
+    if (dinge.length > 3) { const b = knoten('button', '', dinge.length - 3 + ' weitere'); b.type = 'button'; b.addEventListener('click', () => ansehen('planung')); li.append(b); }
+    if (!dinge.length && !i) li.append(knoten('div', 'sg-fest leise', 'Nichts fällig'));
+    return li;
+  }));
+}
+function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion noch nicht
+  if (sgLaeuft && nachAktion) return sgLaeuft.then(() => signaleLaden());
+  return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
+}
+async function signaleHolen() {
+  const holen = async pfad => { const r = await fetch(pfad), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
+  // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] }))];
+  const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung')]);
+  sgWocheZeigen(plan, s.ablauf);
+  const pcDinge = [
+    ...s.ausfaelle.map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
+    ...prog.programme.filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
+  ];
+  if (!sgPc.dataset.da || pcDinge.length) sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
+  const [g, u] = await Promise.all(langsam);
+  const neu = u.projekte.filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
+  sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
+  sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
+  const n = g.nachrichten || [], laut = n.filter(x => !x.folge), folge = n.filter(x => x.folge);
+  sgSetzen(sgPost, g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : [...laut, ...(folge.length ? [{ id: 'folge', liste: folge }] : [])], sgFaden);
+  for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
+  sgPc.hidden = !sgPc.children.length; sgPost.hidden = !sgPost.children.length;
+  $(sgA, '.sg').classList.toggle('eine', sgPc.hidden !== sgPost.hidden);
+  $(sgA, '.sg-ruhig').hidden = !sgPc.hidden || !sgPost.hidden;
+  document.getElementById('n-signale').textContent = pcDinge.length + laut.length || '';
 }
 
 // Programme: Zeilen bleiben über die Abfragen hinweg dieselben, sonst verschwände der Knopf unter der Maus
@@ -2373,6 +2605,20 @@ document.querySelector('#a-verlauf .sicht-wahl').addEventListener('click', ev =>
 });
 
 let UPDATE = {};   // projekt -> neu (true/false/null) aus der letzten Update-Prüfung
+function updateKnopf(u) {
+  const k = knoten('button', '', 'Update');
+  if (u.ausliefern) {   // das Stellwerk mit seinem Repo auf diesem PC: Update heißt veröffentlichen und einspielen
+    k.title = 'Testet und baut den Stand aus dem Repo, veröffentlicht ihn auf GitHub und spielt ihn hier ein';
+    k.addEventListener('click', () => {
+      if (confirm('Den Stand aus dem Repo testen, bauen, öffentlich auf GitHub veröffentlichen und hier einspielen? Am PC öffnet sich dafür ein Fenster. Das Stellwerk startet dabei neu.'))
+        terminalOeffnen(u.p, 'Läuft am PC in einem eigenen PowerShell-Fenster. Steht dort „Eingespielt“, diese Seite neu laden.');
+    });
+  } else {
+    k.title = 'Aktualisiert über den Installer von ' + u.repo + ', die Ausgabe erscheint unten';
+    k.addEventListener('click', () => terminalOeffnen(u.p));
+  }
+  return k;
+}
 function updatesZeigen(d) {
   const tb = tabelleLeeren('updates'), neue = d.projekte.filter(u => u.neu).length;
   standSetzen('updates', (neue ? anzahl(neue, 'Update', 'Updates') + ' verfügbar' : 'Keine neuen Versionen') + ', geprüft ' + zeitpunkt(d.stand) + '.');
@@ -2382,22 +2628,13 @@ function updatesZeigen(d) {
     const gh = u.fehler ? [knoten('span', 'leise', u.fehler)]
       : [u.release ? 'Version ' + u.release : zeitpunkt(u.commit), knoten('span', 'klein', u.nachricht || '')];
     let stand;
-    if (u.ausliefern) {   // das Stellwerk mit seinem Repo auf diesem PC: Update heißt veröffentlichen und einspielen
-      const k = knoten('button', '', 'Update');
-      k.title = 'Testet und baut den Stand aus dem Repo, veröffentlicht ihn auf GitHub und spielt ihn hier ein';
-      k.addEventListener('click', () => {
-        if (confirm('Den Stand aus dem Repo testen, bauen, öffentlich auf GitHub veröffentlichen und hier einspielen? Am PC öffnet sich dafür ein Fenster. Das Stellwerk startet dabei neu.'))
-          terminalOeffnen(u.p, 'Läuft am PC in einem eigenen PowerShell-Fenster. Steht dort „Eingespielt“, diese Seite neu laden.');
-      });
+    if (u.ausliefern) {
+      const k = updateKnopf(u);
       stand = [u.neu ? knoten('span', 'marke neu', 'Update verfügbar') : knoten('span', 'marke ok', 'Wie auf GitHub'), k];
       if (u.fehler || u.neu == null) stand.shift();
     } else if (u.fehler) stand = knoten('span', 'marke', 'Nicht prüfbar');
-    else if (u.neu) {
-      const k = knoten('button', '', 'Update');
-      k.title = 'Aktualisiert über den Installer von ' + u.repo + ', die Ausgabe erscheint unten';
-      k.addEventListener('click', () => terminalOeffnen(u.p));
-      stand = [knoten('span', 'marke neu', 'Update verfügbar'), k];
-    } else stand = u.neu === false ? knoten('span', 'marke ok', 'Aktuell') : knoten('span', 'marke', 'Unklar');
+    else if (u.neu) stand = [knoten('span', 'marke neu', 'Update verfügbar'), updateKnopf(u)];
+    else stand = u.neu === false ? knoten('span', 'marke ok', 'Aktuell') : knoten('span', 'marke', 'Unklar');
     const zelle = knoten('div', 'stand-zelle'); zelle.append(...[].concat(stand));
     zeile(tb, [[u.p, knoten('span', 'klein', u.repo)], inst, gh, zelle]);
   }
@@ -2412,7 +2649,7 @@ document.querySelector('#a-updates [data-x="pruefen"]').addEventListener('click'
   ev.target.disabled = false; ev.target.textContent = 'Jetzt prüfen';
 });
 // Zahl an „Updates“ schon vor dem ersten Öffnen; das Stellwerk fragt GitHub höchstens alle 15 Minuten
-setTimeout(async () => { try { updatesZeigen(await (await fetch('/api/updates')).json()); } catch (e) {} }, 3000);
+setTimeout(async () => { try { updatesZeigen(await (await fetch('/api/updates')).json()); signaleLaden(); } catch (e) {} }, 3000);
 
 // „+“ neben PROJEKTE: Fenster „Projekt hinzufügen“. Name und Ordner hängen zusammen, weil der Server den Ordnernamen als Projektnamen nimmt.
 const pnDialog = document.getElementById('projekt-neu'), pnForm = $(pnDialog, 'form'), pnF = pnForm.elements;
@@ -3782,6 +4019,7 @@ async function takt() {
   if (!document.hidden) {
     await laden();
     if (['programme', 'ports', 'verlauf'].includes(ansicht) && ++tick % 3 === 0) await ansichtLaden();
+    else if (++sgTick % (ansicht === 'signale' ? 5 : 60) === 0) signaleLaden();   // sonst nur für die Zahl im Menü
     else if (ansicht === 'planung' && planung && ++tick % 3 === 0) {
       try { await planungAbgleichen(); } catch (e) { /* Stellwerk gerade nicht erreichbar */ }
       neueProjekteZeigen();
@@ -3873,7 +4111,7 @@ for (const b of tafel.querySelectorAll('[data-ansicht]')) TITEL[b.dataset.ansich
 const LEISTE = (() => {
   const l = inApp && (new URLSearchParams(location.search).get('leiste') || sessionStorage.getItem('leiste'));
   if (l) sessionStorage.setItem('leiste', l);
-  return l ? l.split(',') : ['projekte', 'planung', 'verlauf', 'updates'];
+  return l ? l.split(',') : ['signale', 'projekte', 'planung', 'verlauf'];
 })();
 for (const b of tafel.querySelectorAll('[data-ansicht]')) b.classList.toggle('in-leiste', LEISTE.includes(b.dataset.ansicht));
 $(tafel, 'nav').classList.toggle('in-leiste', LEISTE.includes('projekte'));
@@ -4251,7 +4489,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
 const start = new URLSearchParams(location.search), startTab = start.get('tab');
 if (['projekte', 'mehr'].includes(startTab)) { if (schmal.matches) teilZeigen(startTab); }
-else if (TITEL[startTab]) { if (schmal.matches) leisteSetzen(false); ansehen(startTab); }
+else { if (schmal.matches) leisteSetzen(false); ansehen(TITEL[startTab] ? startTab : 'signale'); }
 if (start.get('seite') === 'geheim') $(tafel, '[data-ansicht="geheim"]').click();
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });

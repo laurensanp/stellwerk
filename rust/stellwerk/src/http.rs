@@ -494,6 +494,15 @@ impl Anfrage<'_> {
         if pfad == "/api/geheimnisse" && !self.lokal() && !self.frisch() {
             return self.nicht_frisch();
         }
+        if pfad == "/api/github" {
+            if !self.posteingang_frei() {
+                return self.json(200, json!({"anmelden": true}));
+            }
+            return match crate::signale::posteingang(self.l) {
+                Ok(d) => self.json(200, d),
+                Err(e) => self.json(400, json!({"fehler": e})),
+            };
+        }
         let l = self.l;
         let einst = l.einst().unwrap_or_default();
         let r = match pfad {
@@ -512,12 +521,13 @@ impl Anfrage<'_> {
                 Ok(p) => Ok(crate::geheim::finden(l, &p)),
                 Err(_) => Err("Projekte nicht lesbar.".into()),
             },
-            "/api/log" | "/api/datei" | "/api/ports" | "/api/verlauf" | "/api/updates" | "/api/issues" | "/api/autostart" | "/api/programme" | "/api/symbol" => {
+            "/api/log" | "/api/datei" | "/api/ports" | "/api/verlauf" | "/api/updates" | "/api/issues" | "/api/autostart" | "/api/programme" | "/api/signale" | "/api/symbol" => {
                 let Ok(projekte) = l.projekte.liste(&einst) else {
                     return self.json(400, json!({"fehler": "Projekte nicht lesbar."}));
                 };
                 match pfad {
                     "/api/programme" => Ok(crate::programme::bericht(l, &projekte)),
+                    "/api/signale" => Ok(crate::signale::bericht(l, &projekte)),
                     "/api/symbol" => match crate::programme::symbol(l, &projekte, wert(q, "id").unwrap_or("")) {
                         Some(b) => return self.senden(200, b, "image/x-icon"),
                         None => return self.json(404, json!({"fehler": "Kein Symbol."})),
@@ -549,7 +559,7 @@ impl Anfrage<'_> {
         };
         match r {
             // fremde Logs und Befehlszeilen; nicht die Planung, die schickt die Seite so wieder zurück
-            Ok(d) if ["/api/verlauf", "/api/terminal", "/api/autostart", "/api/programme"].contains(&pfad) => {
+            Ok(d) if ["/api/verlauf", "/api/terminal", "/api/autostart", "/api/programme", "/api/signale"].contains(&pfad) => {
                 let t = self.ohne_geheimnisse(d.to_string());
                 self.senden(200, t.into_bytes(), "application/json; charset=utf-8")
             }
@@ -566,6 +576,14 @@ impl Anfrage<'_> {
     fn nicht_frisch(self) {
         self.json(403, json!({"fehler": "Dafür bitte neu anmelden (Seite /anmelden), danach geht es 10 Minuten lang.",
             "neu_anmelden": "/anmelden?zurueck=%2F"}))
+    }
+
+    /// Der Posteingang gehört dem GitHub-Konto der gh-Anmeldung: nur wer mit genau diesem angemeldet ist, sieht ihn und antwortet
+    fn posteingang_frei(&mut self) -> bool {
+        (self.sitzung.is_some() || self.angemeldet()) && self.sitzung.as_ref().is_some_and(|s| s["quelle"] == "github" && {
+            let n = self.l.anm.nutzer(s["nutzer"].as_str().unwrap_or("")).unwrap_or_default();
+            n["github_id"].as_u64().is_some_and(|id| crate::signale::konto(self.l) == Some(id))
+        })
     }
 
     fn ohne_geheimnisse(&self, t: String) -> String {
@@ -605,6 +623,9 @@ impl Anfrage<'_> {
             || pfad == "/api/aktion" && d["was"] == "update";
         if heikel && !self.frisch() {
             return self.nicht_frisch();
+        }
+        if pfad == "/api/github" && !self.posteingang_frei() {
+            return self.json(403, json!({"fehler": "Dafür bitte mit GitHub anmelden."}));
         }
         match ausfuehren(self.l, pfad, &d, self.lokal()) {
             Ok(Some(a)) => self.json(200, a),
@@ -658,6 +679,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
             _ => crate::geheim::aendern(l, s("id")?, Some(s("wert")?)).map(ok),
         },
         "/api/projekt-neu" => aktionen::projekt_neu(l, d, lokal),
+        "/api/github" => crate::signale::erledigen(l, d),
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
         "/api/ordner-waehlen" => aktionen::ordner_waehlen().map(|o| json!({"ordner": o})),
         "/api/programm" => crate::programme::aktion(l, s("id")?, s("was")?, d["fenster"].as_str()),
@@ -925,7 +947,12 @@ pub mod tests {
         let r = frage("GET", "/api/geheimnisse", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
         assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
-        assert!(frage("GET", "/api/programme", "", "", "").starts_with("HTTP/1.1 401"));
+        for p in ["programme", "signale", "github"] {
+            assert!(frage("GET", &format!("/api/{p}"), "", "", "").starts_with("HTTP/1.1 401"), "{p}");
+        }
+        // Posteingang: Passwort-Sitzung sieht ihn nicht und antwortet nicht
+        assert!(frage("GET", "/api/github", &alt, "", "").ends_with(r#"{"anmelden":true}"#));
+        assert!(frage("POST", "/api/github", &alt, csrf, r#"{"ids": ["1"]}"#).starts_with("HTTP/1.1 403"));
         assert!(frage("POST", "/api/programm", "", "", r#"{"id": "x", "was": "beenden"}"#).starts_with("HTTP/1.1 401"));
         let r = frage("GET", "/api/programme", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 200") && r.contains("\"programme\":["), "{r}");
@@ -942,6 +969,12 @@ pub mod tests {
         assert_eq!(k["id"], n["id"]);
         let (t, _) = l.anm.sitzung_neu(id, "github", false, anm::jetzt());
         assert!(frage("GET", "/api/planung", &t, "", "").starts_with("HTTP/1.1 200"));
+        // GitHub-Sitzung: nur das Konto der gh-Anmeldung
+        l.projekte.z().post = Some((std::time::Instant::now(), vec![]));
+        l.projekte.z().gh_konto = Some(8);
+        assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"anmelden":true}"#), "fremdes Konto");
+        l.projekte.z().gh_konto = Some(7);
+        assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"nachrichten":[]}"#));
         std::fs::write(l.ordner.join("einstellungen.json"), einst("8")).unwrap();
         assert!(frage("GET", "/api/planung", &t, "", "").starts_with("HTTP/1.1 401"));
         assert!(frage("GET", "/api/planung", &neu, "", "").starts_with("HTTP/1.1 200"), "Passwort-Sitzung bleibt");

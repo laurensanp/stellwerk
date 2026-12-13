@@ -16,8 +16,8 @@ use std::time::{Duration, SystemTime};
 static VERSION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?m)^(?:__version__|\$version)\s*=\s*["']v?([\d.]+)["']"#).unwrap());
 
-/// Token der gh-Anmeldung (nur lesend genutzt): 5000 statt 60 Abfragen pro Stunde. Ohne gh geht es anonym.
-fn gh_token() -> &'static str {
+/// Token der gh-Anmeldung (schreibend nur für Antworten und „Gelesen“ in signale.rs): 5000 statt 60 Abfragen pro Stunde. Ohne gh geht es anonym.
+pub fn gh_token() -> &'static str {
     static TOKEN: OnceLock<String> = OnceLock::new();
     TOKEN.get_or_init(|| {
         let (tx, rx) = mpsc::channel();

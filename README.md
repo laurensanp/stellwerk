@@ -26,7 +26,7 @@
 </div>
 
 Eine einzige exe, erreichbar unter `http://localhost:8090`, ab Werk nur von diesem PC aus.
-Ins Netz geht es nur zu GitHub: Updates, Issues und, wenn eingerichtet, die Anmeldung.
+Ins Netz geht es nur zu GitHub: Updates, Issues, Nachrichten und, wenn eingerichtet, die Anmeldung.
 
 Hat nichts mit anderen Projekten namens Stellwerk zu tun.
 
@@ -63,6 +63,16 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen sekündlich direkt aus der
 Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.
 Beides läuft nur, solange die Seite sichtbar offen ist.
+
+## Signale
+
+Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
+
+- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges und „Dran“ bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`).
+- **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
+- **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter.
+
+Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` oder `notifications`). Sehen kann ihn nur, wer im Stellwerk mit demselben GitHub-Konto angemeldet ist.
 
 ## Programme
 

@@ -17,6 +17,7 @@ mod planung;
 mod programme;
 mod projekte;
 mod pruefen;
+mod signale;
 mod terminal;
 mod verlauf;
 

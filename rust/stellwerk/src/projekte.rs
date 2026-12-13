@@ -59,6 +59,9 @@ pub struct Zustand {
     pub updates: Option<(SystemTime, Vec<Value>)>,
     /// Repo -> offene Issues
     pub issues: HashMap<String, (SystemTime, Vec<Value>)>,
+    /// Konto der gh-Anmeldung und ihre ungelesenen GitHub-Nachrichten
+    pub gh_konto: Option<u64>,
+    pub post: Option<(Instant, Vec<Value>)>,
     /// Aufgaben und Dienste für den Autostart
     pub weitere: Option<(Instant, Vec<Value>)>,
 }
