@@ -26,7 +26,7 @@
 </div>
 
 Eine einzige exe, erreichbar unter `http://localhost:8090`, ab Werk nur von diesem PC aus.
-Ins Netz geht es nur zu GitHub: Updates, Issues, Nachrichten und, wenn eingerichtet, die Anmeldung.
+Ins Netz geht es nur zu deinem Kalender, falls verbunden, und zu GitHub: Updates, Issues, Nachrichten und, wenn eingerichtet, die Anmeldung.
 
 Hat nichts mit anderen Projekten namens Stellwerk zu tun.
 
@@ -68,11 +68,12 @@ Beides läuft nur, solange die Seite sichtbar offen ist.
 
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
-- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges und „Dran“ bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`).
+- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender.
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
-- **Angefangen:** Repos unter `~\git` mit geänderten Dateien oder Commits, die noch nicht auf GitHub sind.
-- **Was als Nächstes?** An Tagen ohne fällige Karte vier Ideen aus der Planung, „Anfangen“ schiebt eine nach „Dran“.
-- **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso die drei letzten schon gelesenen Gespräche.
+- **Als Nächstes:** die Karten in „Dran“ mit „Fertig“. Ist dort keine, ein Vorschlag aus „Geplant“ oder den Ideen, jeden Tag ein anderer.
+- **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso das neueste gelesene Gespräch, das noch offen und unbeantwortet ist.
+
+**Kalender verbinden:** Einstellungen → „Kalender“, dort den iCal-Link einfügen (Google: „Privatadresse im iCal-Format“, iCloud: „Öffentlicher Kalender“). Wer den Link kennt, kann den ganzen Kalender lesen. Er steht deshalb nur in `kalender.txt` im Installordner und wird nie angezeigt. Die Termine sieht jeder, der sich im Stellwerk anmelden darf. Neu geholt wird alle zehn Minuten, geändert wird im Kalender nichts.
 
 Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` oder `notifications`). Sehen kann ihn nur, wer im Stellwerk mit demselben GitHub-Konto angemeldet ist.
 

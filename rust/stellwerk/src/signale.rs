@@ -1,4 +1,4 @@
-//! Seite „Signale“: ausgefallene Projekte, Ablauf der iPhone-App, angefangene Arbeit in den Repos und der GitHub-Posteingang.
+//! Seite „Signale“: ausgefallene Projekte, Ablauf der iPhone-App, der GitHub-Posteingang.
 //! Den Posteingang liest die gh-Anmeldung dieses PCs; wer ihn sehen darf, entscheidet http.rs (`posteingang_frei`).
 
 use crate::github::{antwort, api_anfrage, gh_token};
@@ -8,7 +8,6 @@ use crate::verlauf::{letzte_zeilen, log_ende};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
-use std::process::Command;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -37,65 +36,6 @@ fn ausfaelle(projekte: &[Value], ereignisse: &[Value], seit: &str) -> Vec<Value>
             Some(json!({"p": p["name"], "zeit": e["zeit"], "zeilen": z[z.len().saturating_sub(4)..]}))
         })
         .collect()
-}
-
-/// für `/api/angefangen`: Repos unter ~/git mit geänderten Dateien oder nicht hochgeladenen Commits, zuletzt bearbeitete zuerst.
-/// Höchstens alle zwei Minuten neu, ein Durchgang startet zwei git je Repo
-pub fn angefangen(l: &Stellwerk) -> Vec<Value> {
-    if let Some((zeit, d)) = &l.projekte.z().angefangen
-        && zeit.elapsed() < Duration::from_secs(120)
-    {
-        return d.clone();
-    }
-    let repos = l.projekte.git_repos();
-    let mut d: Vec<Value> = vec![];
-    for teil in repos.chunks(6) {
-        d.extend(std::thread::scope(|s| {
-            let f: Vec<_> = teil.iter().map(|(o, _)| s.spawn(move || repo_stand(o))).collect();
-            f.into_iter().filter_map(|f| f.join().ok().flatten()).collect::<Vec<_>>()
-        }));
-    }
-    d.sort_by_key(|r| std::cmp::Reverse(r["zeit"].as_u64()));
-    l.projekte.z().angefangen = Some((Instant::now(), d.clone()));
-    d
-}
-
-fn repo_stand(ordner: &Path) -> Option<Value> {
-    let git = |a: &[&str]| {
-        let mut k = Command::new("git");
-        k.args(["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "-C"]).arg(ordner).args(a);
-        crate::aktionen::lauf(&mut k, 10)
-    };
-    let (voraus, dateien) = git_lesen(&git(&["status", "--porcelain=v2", "--branch"])?);
-    if voraus == 0 && dateien.is_empty() {
-        return None;
-    }
-    let commit = git(&["log", "-1", "--format=%ct %s"]).unwrap_or_default(); // leer bei einem Repo ohne Commit
-    let (zeit, betreff) = commit.trim().split_once(' ').unwrap_or(("", ""));
-    Some(json!({"name": crate::projekte::name(ordner), "voraus": voraus, "zahl": dateien.len(), "dateien": dateien[..dateien.len().min(12)],
-        "zeit": zeit.parse::<u64>().ok(), "commit": kuerzen(betreff, 160)}))
-}
-
-/// `git status --porcelain=v2 --branch`: (nicht hochgeladene Commits, geänderte Dateien)
-fn git_lesen(t: &str) -> (u64, Vec<String>) {
-    let (mut voraus, mut dateien) = (0, vec![]);
-    for z in t.lines() {
-        if let Some(ab) = z.strip_prefix("# branch.ab +") {
-            voraus = ab.split(' ').next().and_then(|n| n.parse().ok()).unwrap_or(0);
-        }
-        // vor dem Pfad stehen je nach Art verschieden viele Felder; umbenannt: neuer Pfad, Tabulator, alter
-        let felder = match z.as_bytes().first() {
-            Some(b'1') => 9,
-            Some(b'2') => 10,
-            Some(b'u') => 11,
-            Some(b'?') => 2,
-            _ => continue,
-        };
-        if let Some(p) = z.splitn(felder, ' ').nth(felder - 1) {
-            dateien.push(p.split('\t').next().unwrap_or(p).trim_matches('"').to_owned());
-        }
-    }
-    (voraus, dateien)
 }
 
 fn kuerzen(t: &str, n: usize) -> String {
@@ -170,6 +110,8 @@ fn meldung(l: &Stellwerk, n: &Value, konto: u64) -> Value {
         }
     } else if let Ok(d) = holen(l, api_pfad(&s["latest_comment_url"]).unwrap_or(sache)) {
         let wer = if d["user"].is_object() { &d["user"] } else { &d["author"] };
+        // selbst zuletzt geschrieben: beantwortet. Gelesenes ist nur offen, wenn ein Mensch schrieb und die Sache noch läuft
+        e["erledigt"] = json!(wer["id"] == konto || alt && (wer["type"] == "Bot" || holen(l, sache).map_or(true, |s| s["state"] != "open")));
         (e["wer"], e["bild"], e["text"]) = (wer["login"].clone(), wer["avatar_url"].clone(), json!(klartext(text(&d, "body"))));
         if text(&d, "html_url").starts_with("https://github.com/") {
             e["url"] = d["html_url"].clone();
@@ -178,7 +120,7 @@ fn meldung(l: &Stellwerk, n: &Value, konto: u64) -> Value {
     e
 }
 
-/// für `/api/github`: ungelesene Nachrichten, dazu die drei letzten gelesenen Gespräche (`alt`); höchstens jede Minute neu (so oft erlaubt GitHub die Abfrage)
+/// für `/api/github`: ungelesene Nachrichten, dazu gelesene Gespräche, auf die noch niemand geantwortet hat (`alt`); höchstens jede Minute neu (so oft erlaubt GitHub die Abfrage)
 pub fn posteingang(l: &Stellwerk) -> Result<Value, String> {
     let alt = l.projekte.z().post.clone();
     if let Some((zeit, d)) = &alt
@@ -199,7 +141,7 @@ pub fn posteingang(l: &Stellwerk) -> Result<Value, String> {
         // gelesen, und jemand hat etwas geschrieben: nicht nur gefolgt, nicht nur geschlossen
         let gespraech = |n: &&Value| n["unread"] == false && n["reason"] != "state_change" && n["reason"] != "ci_activity"
             && (n["reason"] != "subscribed" || n["repository"]["owner"]["id"] == konto);
-        neu.extend(a.iter().filter(gespraech).take(3).cloned());
+        neu.extend(a.iter().filter(gespraech).take(16).cloned());
     }
     let mut d: Vec<Value> = vec![];
     for teil in neu.chunks(8) {
@@ -208,6 +150,7 @@ pub fn posteingang(l: &Stellwerk) -> Result<Value, String> {
             f.into_iter().filter_map(|f| f.join().ok()).collect::<Vec<_>>()
         }));
     }
+    d.retain(|n| if n["alt"] == true { n["erledigt"] == false } else { n["erledigt"] != true });
     l.projekte.z().post = Some((Instant::now(), d.clone()));
     Ok(json!({"nachrichten": d}))
 }
@@ -238,7 +181,7 @@ pub fn erledigen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
         }
     }
     if let Some(p) = &mut l.projekte.z().post {
-        p.1.retain(|n| n["alt"] == true || !weg.contains(&n["id"]));
+        p.1.retain(|n| !weg.contains(&n["id"]));
     }
     if weg.len() < ids.len() && d["antwort"].is_null() {
         return Err("GitHub hat nicht alles als gelesen markiert.".into());
@@ -271,14 +214,6 @@ mod tests {
         assert!(api_pfad(&json!("https://api.github.com/x\"\nurl = \"y")).is_none() && api_pfad(&json!("https://boese.de/x")).is_none() && api_pfad(&Value::Null).is_none());
     }
 
-    #[test]
-    fn git_status() {
-        let t = "# branch.oid abc\n# branch.head main\n# branch.ab +19 -2\n1 .M N... 100644 100644 100644 a b src/mit leer.rs\n\
-            2 R. N... 100644 100644 100644 a b R100 neu.txt\talt.txt\nu UU N... 1 2 3 4 a b c streit.rs\n? ordner/\n";
-        assert_eq!(git_lesen(t), (19, ["src/mit leer.rs", "neu.txt", "streit.rs", "ordner/"].map(String::from).into()));
-        assert_eq!(git_lesen("# branch.head main\n"), (0, vec![]), "ohne Gegenstück auf GitHub");
-    }
-
     static GESENDET: Mutex<Vec<String>> = Mutex::new(vec![]);
     fn attrappe(c: &str) -> Option<String> {
         if c.contains("request = ") {
@@ -289,9 +224,14 @@ mod tests {
             "repository": {"full_name": "o/r", "owner": {"id": wem}},
             "subject": {"title": "T", "url": "https://api.github.com/repos/o/r/pulls/5", "latest_comment_url": "https://api.github.com/repos/o/r/issues/comments/9"}});
         let d = if c.contains("com/user\"") { json!({"id": 7}) }
-            else if c.contains("?all=true") { let mut g = n("5", "mention", 8); g["unread"] = json!(false); let mut f = n("6", "subscribed", 8); f["unread"] = json!(false); json!([n("1", "mention", 8), g, f]) }
-            else if c.contains("/notifications?") { json!([n("1", "mention", 8), n("2", "subscribed", 8), n("3", "subscribed", 7), n("4", "state_change", 8)]) }
+            else if c.contains("?all=true") { let mut g = n("5", "mention", 8); g["unread"] = json!(false); let mut f = n("6", "subscribed", 8); f["unread"] = json!(false);
+                let mit = |id: &str, kommentar: &str, sache: &str| { let mut x = g.clone(); x["id"] = json!(id); x["subject"]["latest_comment_url"] = json!(format!("https://api.github.com/repos/o/r/issues/comments/{kommentar}")); x["subject"]["url"] = json!(format!("https://api.github.com/repos/o/r/issues/{sache}")); x };
+                json!([n("1", "mention", 8), mit("5", "9", "50"), f, mit("7", "10", "50"), mit("8", "11", "50"), mit("9", "9", "51")]) }
+            else if c.contains("/notifications?") { let mut x = n("10", "comment", 8); x["subject"]["latest_comment_url"] = json!("https://api.github.com/repos/o/r/issues/comments/10"); json!([n("1", "mention", 8), x, n("2", "subscribed", 8), n("3", "subscribed", 7), n("4", "state_change", 8)]) }
             else if c.contains("/comments/9") { json!({"user": {"login": "wer", "avatar_url": "b"}, "body": "Hallo", "html_url": "https://github.com/o/r/pull/5#c9"}) }
+            else if c.contains("/comments/10") { json!({"user": {"login": "ich", "id": 7}, "body": "Danke"}) }
+            else if c.contains("/comments/11") { json!({"user": {"login": "b[bot]", "id": 9, "type": "Bot"}, "body": "ok"}) }
+            else if c.contains("/issues/50") { json!({"state": "open"}) }
             else { json!({"merged": true, "state": "closed"}) };
         Some(format!("{d}\n200"))
     }
@@ -305,7 +245,7 @@ mod tests {
         assert_eq!((&n[0]["wer"], &n[0]["text"], &n[0]["url"], &n[0]["folge"]), (&json!("wer"), &json!("Hallo"), &json!("https://github.com/o/r/pull/5#c9"), &json!(false)));
         assert_eq!((&n[1]["folge"], &n[1]["text"], &n[1]["url"]), (&json!(true), &Value::Null, &json!("https://github.com/o/r/pull/5")));
         assert_eq!((&n[2]["folge"], &n[3]["lage"]), (&json!(false), &json!("Zusammengeführt")), "eigenes Repo zählt immer");
-        assert_eq!((n.as_array().unwrap().len(), &n[4]["id"], &n[4]["alt"], &n[0]["alt"]), (5, &json!("5"), &json!(true), &json!(false)));
+        assert_eq!((n.as_array().unwrap().len(), &n[4]["id"], &n[4]["alt"], &n[0]["alt"]), (5, &json!("5"), &json!(true), &json!(false)), "selbst beantwortet, Bot und geschlossen fehlen");
         // unbekannte Nachricht, leere Antwort, zwei Ziele: nichts geht raus
         for falsch in [json!({"ids": ["99"], "antwort": "x"}), json!({"ids": ["1"], "antwort": " "}), json!({"ids": ["1", "3"], "antwort": "x"}), json!({})] {
             assert!(erledigen(&l, &falsch).is_err());

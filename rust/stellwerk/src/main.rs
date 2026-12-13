@@ -12,6 +12,7 @@ mod fenster;
 mod geheim;
 mod github;
 mod http;
+mod kalender;
 mod oauth;
 mod planung;
 mod programme;

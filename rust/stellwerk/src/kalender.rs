@@ -1,0 +1,380 @@
+//! Termine der nächsten sieben Tage aus einem privaten Kalenderlink (iCalendar, etwa von Google oder iCloud).
+//! Wer den Link kennt, liest den ganzen Kalender: er steht nur in `kalender.txt` und geht nie an die Seite oder ins Log.
+
+use crate::http::Stellwerk;
+use crate::planung::monatstage;
+use crate::projekte::text;
+use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant, SystemTime};
+
+const DATEI: &str = "kalender.txt";
+const TAGE: i64 = 7;
+
+/// für `GET /api/kalender`: `{"an", "name", "termine": [{titel, von, bis, ganz, zone}]}`. Zeiten stehen in der Zone des Termins,
+/// umrechnen kann der Browser (er kennt alle Zonen). Höchstens alle zehn Minuten neu geholt.
+pub fn bericht(l: &Stellwerk) -> Value {
+    let heute = crate::ortszeit(SystemTime::now())[..10].to_owned();
+    let alt = l.projekte.z().kalender.clone();
+    if let Some((zeit, tag, d)) = &alt
+        && *tag == heute
+        && zeit.elapsed() < Duration::from_secs(600)
+    {
+        return d.clone();
+    }
+    let Ok(link) = std::fs::read_to_string(l.ordner.join(DATEI)) else { return json!({"an": false}) };
+    let d = match holen(l, link.trim()) {
+        Ok(t) => json!({"an": true, "name": name(&t), "termine": termine(&t, &heute)}),
+        // kurz gestört: die Termine von eben bleiben stehen
+        Err(e) => {
+            let mut d = alt.map_or_else(|| json!({"an": true, "termine": []}), |(_, _, d)| d);
+            d["fehler"] = json!(e);
+            d
+        }
+    };
+    l.projekte.z().kalender = Some((Instant::now(), heute, d.clone()));
+    d
+}
+
+/// für `POST /api/kalender`: `{"link": "https://…"}`, leer trennt den Kalender
+pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
+    let link = text(d, "link").trim().replacen("webcal://", "https://", 1);
+    let datei = l.ordner.join(DATEI);
+    if link.is_empty() {
+        match std::fs::remove_file(datei) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err("kalender.txt lässt sich nicht löschen.".into()),
+            _ => {}
+        }
+    } else {
+        holen(l, &link)?;
+        crate::pruefen::ersetzen(&datei, link.as_bytes()).map_err(|_| "kalender.txt ist nicht schreibbar.")?;
+    }
+    l.projekte.z().kalender = None;
+    Ok(bericht(l))
+}
+
+fn holen(l: &Stellwerk, link: &str) -> Result<String, String> {
+    // nichts, was die curl-Konfiguration verlassen könnte
+    if !link.starts_with("https://") || link.len() > 2000 || link.chars().any(|c| c.is_control() || c.is_whitespace() || "\"\\".contains(c)) {
+        return Err("Das ist kein Kalenderlink. Er beginnt mit https:// oder webcal://.".into());
+    }
+    let t = (l.curl)(&format!("url = \"{link}\"\ngloboff\nuser-agent = \"stellwerk\"\nmax-filesize = 20000000\n")).unwrap_or_default();
+    match t.rsplit_once('\n') {
+        Some((t, "200")) if t.trim_start_matches('\u{feff}').starts_with("BEGIN:VCALENDAR") => Ok(t.into()),
+        Some((_, "200")) => Err("Unter dem Link liegt kein Kalender. Gebraucht wird die Adresse im iCal-Format.".into()),
+        Some((_, c)) if c != "000" => Err(format!("Der Kalender ist nicht abrufbar ({c}).")),
+        _ => Err("Der Kalender antwortet nicht.".into()),
+    }
+}
+
+/// lange Zeilen sind umbrochen, die Fortsetzung beginnt mit einem Leerzeichen
+fn zeilen(t: &str) -> Vec<String> {
+    t.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "").lines().map(Into::into).collect()
+}
+
+fn klartext(t: &str) -> String {
+    let (mut aus, mut z) = (String::new(), t.chars());
+    while let Some(c) = z.next() {
+        aus.push(match c {
+            '\\' => z.next().map_or('\\', |c| if "nN".contains(c) { ' ' } else { c }),
+            c => c,
+        });
+    }
+    aus.trim().chars().take(200).collect()
+}
+
+fn name(t: &str) -> String {
+    zeilen(t).iter().find_map(|z| z.strip_prefix("X-WR-CALNAME:").map(klartext)).unwrap_or_default()
+}
+
+/// Tage seit 1970 (Gregorianisch, nach Howard Hinnant)
+fn tag(j: u32, m: u32, t: u32) -> i64 {
+    let j = i64::from(j) - i64::from(m <= 2);
+    let (m, t) = (i64::from(m), i64::from(t));
+    let (ära, yoe) = (j.div_euclid(400), j.rem_euclid(400));
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + t - 1;
+    ära * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
+}
+
+fn datum(tag: i64) -> (u32, u32, u32) {
+    let z = tag + 719_468;
+    let (ära, doe) = (z.div_euclid(146_097), z.rem_euclid(146_097));
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    ((yoe + ära * 400 + i64::from(m <= 2)) as u32, m as u32, (doy - (153 * mp + 2) / 5 + 1) as u32)
+}
+
+/// Montag = 0
+fn wochentag(tag: i64) -> i64 {
+    (tag + 3).rem_euclid(7)
+}
+
+fn iso(minuten: i64) -> String {
+    let ((j, m, t), s) = (datum(minuten.div_euclid(1440)), minuten.rem_euclid(1440));
+    format!("{j:04}-{m:02}-{t:02}T{:02}:{:02}:00", s / 60, s % 60)
+}
+
+/// `20261214` oder `20261214T153000Z` als Minuten seit 1970; nur Ziffern an festen Stellen, nur echte Tage
+fn zeitpunkt(w: &str) -> Option<i64> {
+    let zahl = |a: usize, b: usize| w.get(a..b).filter(|z| z.bytes().all(|b| b.is_ascii_digit()))?.parse::<u32>().ok();
+    let (j, m, t) = (zahl(0, 4)?, zahl(4, 6)?, zahl(6, 8)?);
+    if !(1..=12).contains(&m) || !(1..=monatstage(j, m)).contains(&t) {
+        return None;
+    }
+    let uhr = if w.as_bytes().get(8) == Some(&b'T') { zahl(9, 11)? * 60 + zahl(11, 13)? } else { 0 };
+    Some(tag(j, m, t) * 1440 + i64::from(uhr))
+}
+
+/// `P1DT2H30M` in Minuten
+fn dauer(w: &str) -> i64 {
+    let (mut n, mut summe) = (0i64, 0i64);
+    for c in w.chars() {
+        match c {
+            '0'..='9' => n = (n * 10 + i64::from(c as u8 - b'0')).min(1_000_000),
+            _ => {
+                summe += n * match c { 'W' => 10_080, 'D' => 1440, 'H' => 60, 'M' => 1, _ => 0 };
+                n = 0;
+            }
+        }
+    }
+    summe
+}
+
+/// Wiederholung (RRULE). shortcut: ohne BYWEEKNO, BYYEARDAY und RDATE, bei Bedarf in `trifft` ergänzen
+#[derive(Default)]
+struct Regel {
+    takt: String,
+    alle: i64,
+    anzahl: Option<usize>,
+    bis: Option<i64>,
+    tage: Vec<(i64, i64)>, // (der wievielte, Wochentag); 0 = jeder
+    monatstage: Vec<i64>,
+    monate: Vec<u32>,
+    stellen: Vec<i64>,
+    wochenstart: i64,
+}
+
+fn wochentag_kurz(t: &str) -> Option<i64> {
+    ["MO", "TU", "WE", "TH", "FR", "SA", "SU"].iter().position(|w| *w == t).map(|i| i as i64)
+}
+
+fn regel(w: &str) -> Regel {
+    fn zahlen<T: std::str::FromStr>(v: &str) -> Vec<T> {
+        v.split(',').filter_map(|z| z.parse().ok()).collect()
+    }
+    let mut r = Regel { alle: 1, ..Default::default() };
+    for (k, v) in w.split(';').filter_map(|t| t.split_once('=')) {
+        match k {
+            "FREQ" => r.takt = v.into(),
+            "INTERVAL" => r.alle = v.parse().unwrap_or(1).max(1),
+            "COUNT" => r.anzahl = v.parse().ok(),
+            "UNTIL" => r.bis = zeitpunkt(v).map(|m| m.div_euclid(1440)),
+            "BYDAY" => r.tage = v.split(',').filter_map(|t| {
+                let (n, t) = t.split_at_checked(t.len().checked_sub(2)?)?;
+                Some((if n.is_empty() { 0 } else { n.parse().ok()? }, wochentag_kurz(t)?))
+            }).collect(),
+            "BYMONTHDAY" => r.monatstage = zahlen(v),
+            "BYMONTH" => r.monate = zahlen(v),
+            "BYSETPOS" => r.stellen = zahlen(v),
+            "WKST" => r.wochenstart = wochentag_kurz(v).unwrap_or(0),
+            _ => {}
+        }
+    }
+    r
+}
+
+/// Fällt die Wiederholung, die am Tag `start` beginnt, auf den Tag `d`? Ohne COUNT, das zählt der Aufrufer.
+fn trifft(r: &Regel, start: i64, d: i64) -> bool {
+    if d <= start || r.bis.is_some_and(|b| d > b) {
+        return d == start; // der erste Termin zählt immer
+    }
+    let ((j0, m0, t0), (j, m, t)) = (datum(start), datum(d));
+    let monat = r.monate.is_empty() || r.monate.contains(&m);
+    let wochentage = |sonst: bool| if r.tage.is_empty() { sonst } else { r.tage.iter().any(|w| w.1 == wochentag(d)) };
+    let im_monat = || {
+        let n = i64::from(monatstage(j, m));
+        let passt = |t: i64| {
+            let w = wochentag(d - i64::from(d_im(d)) + t);
+            let (vorn, hinten) = ((t - 1) / 7 + 1, -((n - t) / 7 + 1));
+            (r.monatstage.is_empty() || r.monatstage.iter().any(|&x| x == t || x == t - n - 1))
+                && (r.tage.is_empty() || r.tage.iter().any(|&(x, y)| y == w && (x == 0 || x == vorn || x == hinten)))
+                && (!r.monatstage.is_empty() || !r.tage.is_empty() || t == i64::from(t0))
+        };
+        let alle: Vec<i64> = (1..=n).filter(|&t| passt(t)).collect();
+        alle.iter().position(|&x| x == i64::from(t)).is_some_and(|i| {
+            let i = i as i64;
+            r.stellen.is_empty() || r.stellen.iter().any(|&s| s == i + 1 || s == i - alle.len() as i64)
+        })
+    };
+    match r.takt.as_str() {
+        "DAILY" => (d - start) % r.alle == 0 && monat && wochentage(true),
+        "WEEKLY" => {
+            let woche = |d: i64| (d - (wochentag(d) - r.wochenstart).rem_euclid(7)).div_euclid(7);
+            (woche(d) - woche(start)) % r.alle == 0 && monat && wochentage(wochentag(d) == wochentag(start))
+        }
+        "MONTHLY" => (i64::from(j * 12 + m) - i64::from(j0 * 12 + m0)) % r.alle == 0 && monat && im_monat(),
+        "YEARLY" => i64::from(j - j0) % r.alle == 0 && (if r.monate.is_empty() { m == m0 } else { monat }) && im_monat(),
+        _ => false,
+    }
+}
+
+fn d_im(d: i64) -> u32 {
+    datum(d).2
+}
+
+/// Termine von heute an, sieben Tage, dazu je ein Tag Rand für andere Zeitzonen; laufende mehrtägige zählen mit
+fn termine(t: &str, heute: &str) -> Vec<Value> {
+    let Some(heute) = zeitpunkt(&heute.replace('-', "")).map(|m| m / 1440) else { return vec![] };
+    let mut alle: Vec<HashMap<String, (String, String)>> = vec![];
+    let mut tiefe = 0; // ein VALARM im Termin hat eigene Felder
+    for z in zeilen(t) {
+        let Some((kopf, wert)) = teilen(&z) else { continue };
+        match (kopf, wert) {
+            ("BEGIN", "VEVENT") => {
+                alle.push(HashMap::new());
+                tiefe = 1;
+            }
+            ("BEGIN", _) if tiefe > 0 => tiefe += 1,
+            ("END", _) if tiefe > 0 => tiefe -= 1,
+            _ if tiefe == 1 => {
+                let (k, zusatz) = kopf.split_once(';').unwrap_or((kopf, ""));
+                let e = alle.last_mut().unwrap().entry(k.to_uppercase()).or_default();
+                if k == "EXDATE" && !e.1.is_empty() {
+                    e.1 += ",";
+                    e.1 += wert;
+                } else {
+                    *e = (zusatz.into(), wert.into());
+                }
+            }
+            _ => {}
+        }
+    }
+    let feld = |e: &HashMap<String, (String, String)>, k: &str| e.get(k).map_or("", |w| &w.1).to_owned();
+    // einzeln verschobene oder abgesagte Tage einer Serie stehen als eigener Termin da
+    let ersetzt: HashSet<(String, i64)> = alle.iter()
+        .filter_map(|e| Some((feld(e, "UID"), zeitpunkt(&feld(e, "RECURRENCE-ID"))?.div_euclid(1440)))).collect();
+    let mut aus = vec![];
+    for e in &alle {
+        let Some(start) = zeitpunkt(&feld(e, "DTSTART")) else { continue };
+        if feld(e, "STATUS") == "CANCELLED" {
+            continue;
+        }
+        let ganz = !feld(e, "DTSTART").contains('T');
+        let lang = zeitpunkt(&feld(e, "DTEND")).map_or_else(|| dauer(&feld(e, "DURATION")), |b| b - start).max(if ganz { 1440 } else { 0 });
+        let zone = if feld(e, "DTSTART").ends_with('Z') { "UTC" } else {
+            e["DTSTART"].0.split(';').find_map(|p| p.strip_prefix("TZID=")).unwrap_or("").trim_matches('"')
+        };
+        let (tag0, uhr) = (start.div_euclid(1440), start.rem_euclid(1440));
+        let r = e.get("RRULE").map(|w| regel(&w.1));
+        let aus_tage: HashSet<i64> = feld(e, "EXDATE").split(',').filter_map(zeitpunkt).map(|m| m.div_euclid(1440)).collect();
+        let (von, bis) = ((heute - 1 - lang / 1440).max(tag0), heute + TAGE);
+        let mut gezaehlt = r.as_ref().and_then(|r| r.anzahl).map(|_| (tag0..von).filter(|&d| trifft(r.as_ref().unwrap(), tag0, d)).count());
+        for d in von..=bis {
+            if !r.as_ref().map_or(d == tag0, |r| trifft(r, tag0, d)) {
+                continue;
+            }
+            if let (Some(n), Some(max)) = (&mut gezaehlt, r.as_ref().and_then(|r| r.anzahl)) {
+                *n += 1;
+                if *n > max {
+                    break;
+                }
+            }
+            if aus_tage.contains(&d) || r.is_some() && ersetzt.contains(&(feld(e, "UID"), d)) {
+                continue;
+            }
+            let titel = klartext(&feld(e, "SUMMARY"));
+            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone}));
+        }
+    }
+    aus.sort_by(|a, b| text(a, "von").cmp(text(b, "von")));
+    aus.truncate(200);
+    aus
+}
+
+/// `NAME;ZUSATZ="a:b":WERT` am ersten Doppelpunkt außerhalb von Anführungszeichen
+fn teilen(z: &str) -> Option<(&str, &str)> {
+    let mut zitat = false;
+    let i = z.find(|c| {
+        zitat ^= c == '"';
+        c == ':' && !zitat
+    })?;
+    Some((&z[..i], &z[i + 1..]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tage(regel_: &str, start: &str, von: &str, n: i64) -> Vec<String> {
+        let (r, s, v) = (regel(regel_), zeitpunkt(start).unwrap() / 1440, zeitpunkt(von).unwrap() / 1440);
+        (v..v + n).filter(|&d| trifft(&r, s, d)).map(|d| iso(d * 1440)[5..10].into()).collect()
+    }
+
+    #[test]
+    fn rechnen() {
+        for (d, t) in [("19700101", 0), ("20000229", 11016), ("20261213", 20800)] {
+            assert_eq!(zeitpunkt(d), Some(t * 1440), "{d}");
+            let (j, m, x) = datum(t);
+            assert_eq!(format!("{j:04}{m:02}{x:02}"), d);
+        }
+        assert_eq!(wochentag(20800), 6, "13.12.2026 ist ein Sonntag");
+        assert_eq!((zeitpunkt("20260230"), zeitpunkt("2026"), zeitpunkt("ä0261213")), (None, None, None));
+        assert_eq!((dauer("P1DT2H30M"), dauer("PT45M"), dauer("P2W")), (1590, 45, 20160));
+    }
+
+    #[test]
+    fn wiederholungen() {
+        assert_eq!(tage("FREQ=WEEKLY;BYDAY=MO,WE", "20261102", "20261213", 7), ["12-14", "12-16"]);
+        assert_eq!(tage("FREQ=WEEKLY;INTERVAL=2", "20261201", "20261201", 30), ["12-01", "12-15", "12-29"]);
+        assert_eq!(tage("FREQ=WEEKLY;UNTIL=20261214T225959Z", "20261207", "20261201", 30), ["12-07", "12-14"]);
+        assert_eq!(tage("FREQ=DAILY;INTERVAL=3", "20261201", "20261201", 9), ["12-01", "12-04", "12-07"]);
+        assert_eq!(tage("FREQ=MONTHLY;BYDAY=2TU", "20260113", "20261201", 31), ["12-08"]);
+        assert_eq!(tage("FREQ=MONTHLY;BYDAY=-1FR", "20260130", "20261201", 31), ["12-25"]);
+        assert_eq!(tage("FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "20260130", "20261201", 31), ["12-31"]);
+        assert_eq!(tage("FREQ=MONTHLY;BYMONTHDAY=-1", "20260131", "20261201", 31), ["12-31"]);
+        assert_eq!(tage("FREQ=MONTHLY", "20260131", "20260201", 59), ["03-31"], "kein 31. Februar");
+        assert_eq!(tage("FREQ=YEARLY", "19991214", "20261201", 31), ["12-14"]);
+        assert!(tage("FREQ=QUATSCH;BYDAY=ÄÖ,X;INTERVAL=0", "20261201", "20261202", 31).is_empty());
+    }
+
+    #[test]
+    fn kalender() {
+        let t = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Privat\r\n\
+            BEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20261102T170000\r\nDTEND;TZID=Europe/Berlin:20261102T183000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,TH\r\nEXDATE;TZID=Europe/Berlin:20261217T170000\r\nSUMMARY:Bad\r\n minton\\, Halle 2\r\nBEGIN:VALARM\r\nSUMMARY:Alarm\r\nDURATION:P9D\r\nEND:VALARM\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261216T170000\r\nDTSTART;TZID=Europe/Berlin:20261216T190000\r\nDTEND;TZID=Europe/Berlin:20261216T200000\r\nSUMMARY:Später\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:b\r\nDTSTART;VALUE=DATE:20261210\r\nDTEND;VALUE=DATE:20261216\r\nSUMMARY:Urlaub\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:c\r\nDTSTART:20261215T080000Z\r\nDURATION:PT1H\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:d\r\nDTSTART:20261215T080000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Abgesagt\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:e\r\nDTSTART:20261209T080000Z\r\nRRULE:FREQ=DAILY;COUNT=6\r\nSUMMARY:Sechsmal\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:f\r\nDTSTART;VALUE=DATE:20270101\r\nSUMMARY:Neujahr\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let d = termine(t, "2026-12-13");
+        let kurz: Vec<String> = d.iter().map(|e| format!("{} {} {}", &text(e, "von")[5..16], text(e, "titel"), text(e, "zone"))).collect();
+        assert_eq!(kurz, ["12-10T00:00 Urlaub ", "12-12T08:00 Sechsmal UTC", "12-13T08:00 Sechsmal UTC", "12-14T08:00 Sechsmal UTC",
+            "12-14T17:00 Badminton, Halle 2 Europe/Berlin", "12-15T08:00 Ohne Titel UTC", "12-16T19:00 Später Europe/Berlin"]);
+        assert_eq!((text(&d[0], "bis"), &d[0]["ganz"], text(&d[4], "bis")), ("2026-12-16T00:00:00", &json!(true), "2026-12-14T18:30:00"));
+        assert_eq!(name(t), "Privat");
+    }
+
+    #[test]
+    fn link() {
+        fn attrappe(c: &str) -> Option<String> {
+            assert!(c.starts_with("url = \"https://") && c.matches('"').count() == 4 && c.lines().count() == 4, "{c}");
+            Some(if c.contains("/gut") { "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Privat\r\nEND:VCALENDAR\r\n\n200" } else if c.contains("/html") { "<html>\n200" } else { "\n404" }.into())
+        }
+        let mut l = crate::http::tests::stellwerk("kalender", "{}");
+        l.curl = attrappe;
+        assert_eq!(bericht(&l), json!({"an": false}));
+        for falsch in ["http://x/gut", "https://x/gut\"\noutput = \"c", "https://x/gut\\", "file:///c", "https://x/a b", "https://x/html", "https://x/weg"] {
+            assert!(setzen(&l, &json!({"link": falsch})).is_err(), "{falsch}");
+        }
+        assert!(!l.ordner.join(DATEI).exists(), "ein falscher Link wird nicht gespeichert");
+        let d = setzen(&l, &json!({"link": " webcal://x/gut "})).unwrap();
+        assert_eq!((&d["an"], &d["name"]), (&json!(true), &json!("Privat")));
+        assert!(!d.to_string().contains("x/gut"), "der Link geht nie an die Seite");
+        assert_eq!(setzen(&l, &json!({"link": ""})).unwrap(), json!({"an": false}));
+        assert!(!l.ordner.join(DATEI).exists());
+        let _ = std::fs::remove_dir_all(&l.ordner);
+    }
+}

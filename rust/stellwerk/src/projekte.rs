@@ -62,8 +62,8 @@ pub struct Zustand {
     /// Konto der gh-Anmeldung und ihre ungelesenen GitHub-Nachrichten
     pub gh_konto: Option<u64>,
     pub post: Option<(Instant, Vec<Value>)>,
-    /// Repos mit angefangener Arbeit
-    pub angefangen: Option<(Instant, Vec<Value>)>,
+    /// Termine, mit dem Tag, für den sie gelten
+    pub kalender: Option<(Instant, String, Value)>,
     /// Aufgaben und Dienste für den Autostart
     pub weitere: Option<(Instant, Vec<Value>)>,
 }
@@ -310,7 +310,7 @@ impl Projekte {
     }
 
     /// Lokale Repos unter ~/git mit ihrem GitHub-Namen aus origin (owner/repo oder None).
-    pub fn git_repos(&self) -> Repos {
+    fn git_repos(&self) -> Repos {
         let mut d = inhalt(&self.git).unwrap_or_default();
         d.sort_by_key(|p| klein(p));
         d.into_iter()

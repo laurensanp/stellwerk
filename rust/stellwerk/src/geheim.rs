@@ -22,7 +22,7 @@ const OHNE: [&str; 16] = ["_fremd", ".git", "node_modules", "target", "build", "
 /// Kennzeichen von Paketspeichern und Python-Umgebungen, die Ordner heißen beliebig
 const FREMD: [&str; 2] = ["CACHEDIR.TAG", "pyvenv.cfg"];
 /// gehören der Anmeldung des Stellwerks; von Hand geändert käme niemand mehr hinein
-const EIGENE: [&str; 3] = ["sitzungen.json", "nutzer.json", "api-schluessel.txt"];
+const EIGENE: [&str; 4] = ["sitzungen.json", "nutzer.json", "api-schluessel.txt", "kalender.txt"];
 /// übliche Ablagen im Benutzerordner
 const DAHEIM: [&str; 7] = [".npmrc", ".pypirc", ".git-credentials", r".aws\credentials", r".gradle\gradle.properties", r".cargo\credentials.toml", r".docker\config.json"];
 const GROESSE: u64 = 1 << 20;

@@ -506,8 +506,8 @@ impl Anfrage<'_> {
         let l = self.l;
         let einst = l.einst().unwrap_or_default();
         let r = match pfad {
-            "/api/angefangen" => Ok(json!(crate::signale::angefangen(l))),
             "/api/planung" => Ok(crate::planung::laden(&l.ordner)),
+            "/api/kalender" => Ok(crate::kalender::bericht(l)),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
             "/api/projekte" => l.projekte.antwort(&einst).map_err(|_| "Projekte nicht lesbar.".into()).map(|mut d| {
                 if !self.lokal() {
@@ -643,6 +643,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
     let ok = |()| json!({"ok": true});
     match pfad {
         "/api/planung" => planung::speichern(&l.ordner, d),
+        "/api/kalender" => crate::kalender::setzen(l, d),
         "/api/karte" => {
             let k = planung::karte(&l.ordner, d)?;
             let t = k["titel"].as_str().unwrap_or("");
@@ -948,7 +949,7 @@ pub mod tests {
         let r = frage("GET", "/api/geheimnisse", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
         assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
-        for p in ["programme", "signale", "github", "angefangen"] {
+        for p in ["programme", "signale", "github", "kalender"] {
             assert!(frage("GET", &format!("/api/{p}"), "", "", "").starts_with("HTTP/1.1 401"), "{p}");
         }
         // Posteingang: Passwort-Sitzung sieht ihn nicht und antwortet nicht

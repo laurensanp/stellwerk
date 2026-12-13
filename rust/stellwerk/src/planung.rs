@@ -58,7 +58,7 @@ fn leer_ist_null(v: &Value) -> Value {
     if *v == json!("") || *v == json!(0) || *v == json!(false) { Value::Null } else { v.clone() }
 }
 
-fn monatstage(j: u32, m: u32) -> u32 {
+pub fn monatstage(j: u32, m: u32) -> u32 {
     match m {
         2 if j.is_multiple_of(4) && !j.is_multiple_of(100) || j.is_multiple_of(400) => 29,
         2 => 28,

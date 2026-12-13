@@ -351,8 +351,9 @@
   .ls-feld { margin: 0 0 26px; padding: 0; border: 0; min-width: 0; }
   .ls-feld legend { padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; }
   .ls-feld .hinweis { margin-bottom: 10px; }
-  .ls-form input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
-  .ls-form input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+  .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
+  .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
+  .ls-form input:focus-visible, .ls-kalender input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   .ls-form input[aria-invalid="true"] { border-color: var(--rot); }
   .ls-port { width: 9ch; font-variant-numeric: tabular-nums; }
   .ls-fehler { margin: 6px 0 0; font-size: 14px; }
@@ -1221,13 +1222,10 @@
   .sg-link { padding: 9px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche-2); color: var(--text); font: 500 13px/1 var(--text-schrift); text-decoration: none; } .sg-link:hover { background: var(--flaeche-3); border-color: var(--rand-stark); } .sg-faden > .leise + .sg-tun { margin-top: 12px; }
   .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
   .sg-mehr { margin-top: 26px; }
+  .sg-blase:not(.auf) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid transparent; background-clip: border-box; }
+  .sg-next h3 { margin: 2px -8px 0; } .sg .sg-karte { padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 22px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; } .sg .sg-karte:hover { background: var(--flaeche-2); }
+  .sg-faden h3 + .sg-tun { margin-top: 12px; }
   .sg .sg-post > * + * { margin-top: 34px; } .sg .sg-post > .sg-zuletzt + * { margin-top: 12px; }
-  .sg-repo { margin: 0 -10px; } .sg-repo:first-of-type, .sg-idee:nth-child(3) { margin-top: 10px; } .sg-repo > :not(summary) { margin-inline: 10px; } .sg-repo .sg-log { margin-block: 8px 0; } .sg-repo[open] { padding-bottom: 12px; }
-  .sg-repo summary, .sg-karte { box-sizing: border-box; padding: 9px 10px; border-radius: 8px; cursor: pointer; } .sg-repo summary:hover, .sg .sg-karte:hover { background: var(--flaeche-2); }
-  .sg-repo summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 16px; list-style: none; } .sg-repo summary::-webkit-details-marker { display: none; }
-  .sg-repo b { font-weight: 500; font-size: 15px; } .sg-repo small, .sg-karte small { display: block; overflow: hidden; color: var(--text-2); font-size: 13px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
-  .sg-repo[open] small { white-space: normal; } .sg-zahl { color: var(--text-2); font-size: 13.5px; white-space: nowrap; }
-  .sg-idee { display: flex; align-items: center; gap: 8px; margin-left: -10px; } .sg .sg-karte { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 15px/1.4 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
   .sg-faden h3 a { color: inherit; text-decoration: none; } .sg-faden h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .sg-faden h3 + .leise { margin-top: 2px; }
   .sg-sagt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; }
@@ -1244,7 +1242,7 @@
   .sg.eine { grid-template-columns: minmax(0, 660px); } .sg > [hidden] { display: none; }
   @media (max-width: 760px) {
     .sg, .sg.eine { grid-template-columns: minmax(0, 1fr); gap: 36px; } .sg-woche { order: 3; display: grid; }
-    .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg [data-id=angefangen] { order: 2; }   /* eine Spalte: was drängt zuerst */
+    .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg .sg-next { order: 2; }   /* eine Spalte: was drängt zuerst */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -24px; }
     .sg-tag { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: baseline; min-height: 0; padding: 8px; } .sg-tag:not(.voll) { display: none; }
     .sg-tag > :not(time) { grid-column: 2; margin-top: 0 !important; padding-block: 8px; }
@@ -1350,7 +1348,7 @@
     <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
     <div class="sg-pc" role="group" aria-label="Am PC"></div>
     <div class="sg-post" role="group" aria-label="GitHub"></div>
-    <p class="leise sg-ruhig" hidden>Alles ruhig. Nichts am PC und keine neue Nachricht auf GitHub.</p>
+    <p class="leise sg-ruhig" hidden>Alles ruhig.</p>
   </div>
 </section>
 
@@ -1457,6 +1455,15 @@
       <p class="hinweis">Für Schlüssel, die das Formular nicht kennt. Speichern übernimmt dann den Text hier.</p>
       <textarea class="ls-text" spellcheck="false" aria-label="Inhalt von einstellungen.json"></textarea>
     </details>
+  </form>
+
+  <form class="ls-kalender" novalidate>
+    <fieldset class="ls-feld">
+      <legend>Kalender</legend>
+      <p class="hinweis">Termine im Wochenband auf „Signale“. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
+      <div class="lk-zeile"><input type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="Kalenderlink"><button type="submit"></button></div>
+      <p class="meldung" role="status"></p>
+    </fieldset>
   </form>
 </section>
 
@@ -2112,6 +2119,21 @@ function geaendert() {
   lsMelden(anders || lsRohGeaendert ? 'Nicht gespeichert.' : '');
 }
 
+const lkEl = () => $(lsEl(), '.ls-kalender');
+function lkZeigen(d) {
+  const an = !!d.an, m = $(lkEl(), '.meldung');
+  lkEl().dataset.an = an ? '1' : ''; $(lkEl(), 'input').hidden = an; $(lkEl(), 'input').value = ''; $(lkEl(), 'button').textContent = an ? 'Trennen' : 'Verbinden';
+  m.textContent = d.fehler || (an ? 'Verbunden' + (d.name ? ': ' + d.name : '') + '.' : ''); m.className = 'meldung ' + (d.fehler ? 'fehler' : 'ok');
+}
+lkEl().addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const b = $(lkEl(), 'button'), m = $(lkEl(), '.meldung'), link = $(lkEl(), 'input').value.trim();
+  if (!lkEl().dataset.an && !link) return $(lkEl(), 'input').focus();
+  b.disabled = true; m.textContent = '';
+  try { lkZeigen(sgKalender = await post('/api/kalender', { link })); } catch (e) { m.textContent = e.message; m.className = 'meldung fehler'; }
+  b.disabled = false;
+});
+
 function lsMelden(text, art) { const m = $(lsEl(), '.meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); }
 
 async function neustarten() {
@@ -2214,6 +2236,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
     else if (ansicht === 'geheim') await geheimLaden();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
+    else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
     else if (ansicht === 'planung') { planung = await (await fetch('/api/planung')).json(); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
@@ -2254,8 +2277,10 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
 // @signale-js: Ausfälle, hängende Programme und Updates links, GitHub rechts, die Woche darüber.
 // Jede Sache behält ihr Element, solange sie sich nicht ändert: Knopf unter der Maus und getippte Antwort bleiben
 const sgA = document.getElementById('a-signale'), sgPc = $(sgA, '.sg-pc'), sgPost = $(sgA, '.sg-post'), sgWoche = $(sgA, '.sg-woche');
+let sgIdee = Math.floor(Date.now() / 864e5);   // jeden Tag ein anderer Vorschlag
+let sgKalender = {}, sgTagAuf = -1;   // aufgeklappter Tag im Wochenband
 let sgTick = 0, sgLaeuft = null, sgUpdates = [];
-const sgWeg = JSON.parse(localStorage.getItem('signale-weg') || '[]');   // ausgeblendete Ausfälle: Projekt + Zeitpunkt
+const sgWeg = JSON.parse(localStorage.getItem('signale-weg') || '[]');   // Ausgeblendetes: Projekt oder Gespräch + Zeitpunkt, Neues dazu erscheint wieder
 const vorWann = iso => {
   const s = (new Date(iso) - Date.now()) / 1000, f = new Intl.RelativeTimeFormat('de', { numeric: 'auto' });
   return s > -60 ? 'gerade eben' : s > -3600 ? f.format(Math.round(s / 60), 'minute') : s > -86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day');
@@ -2285,6 +2310,7 @@ function sgKnopf(text, tun, melden, klasse) {   // Fehler steht bei der Sache, n
   });
   return b;
 }
+const sgAusblenden = id => { if (sgWeg.push(id) > 50) sgWeg.shift(); localStorage.setItem('signale-weg', JSON.stringify(sgWeg)); return signaleLaden(true); };
 function sgDing(d) {
   const el = knoten('article', 'sg-ding'), m = knoten('p', 'sg-meldung'), tun = knoten('div', 'sg-tun');
   m.setAttribute('role', 'status');
@@ -2293,34 +2319,18 @@ function sgDing(d) {
     for (const z of d.zeilen) log.append(knoten('div', /error|fehler|exception|traceback|panic|critical|fatal/i.test(z) ? 'schlimm' : '', z));
     tun.append(sgKnopf('Neu starten', async () => { await post('/api/aktion', { p: d.p, was: 'start' }); await laden(); await signaleLaden(true); }, m));
     if (d.zeilen.length) tun.append(sgKnopf('Ganzes Log', () => { const k = karten[d.p]; if (k) { springen(k); zeigen(k, 'log'); } }, m));
-    tun.append(sgKnopf('Ausblenden', () => { if (sgWeg.push(d.id) > 50) sgWeg.shift(); localStorage.setItem('signale-weg', JSON.stringify(sgWeg)); return signaleLaden(true); }, m));
-    el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit, 'Beendet, bemerkt '), ...(d.zeilen.length ? [log] : []), tun, m);
+    tun.append(sgKnopf('Ausblenden', () => sgAusblenden(d.id), m));
+    el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit), ...(d.zeilen.length ? [log] : []), tun, m);
     return el;
   }
-  if (d.art === 'angefangen') {
-    el.append(knoten('h3', '', 'Angefangen in ' + anzahl(d.repos.length, 'Repo', 'Repos')), knoten('p', 'leise', 'Liegt nur auf diesem PC, noch nicht auf GitHub.'));
-    for (const r of d.repos) {
-      const auf = knoten('details', 'sg-repo'), s = knoten('summary'), was = knoten('span');  auf.name = 'sg-repo';
-      was.append(knoten('b', '', r.name), knoten('small', '', r.commit));
-      s.append(was, knoten('span', 'sg-zahl', [r.voraus && anzahl(r.voraus, 'Commit', 'Commits'), r.zahl && anzahl(r.zahl, 'Datei', 'Dateien')].filter(Boolean).join(', ')));
-      auf.append(s);
-      if (r.zeit) auf.append(sgWann(new Date(r.zeit * 1000).toISOString(), 'Letzter Commit '));
-      if (r.zahl) auf.append(knoten('div', 'sg-log', r.dateien.join('\n') + (r.zahl > r.dateien.length ? `\nund ${r.zahl - r.dateien.length} weitere` : '')));
-      el.append(auf);
-    }
-    return el;
-  }
-  if (d.art === 'ideen') {
-    el.append(knoten('h3', '', 'Was als Nächstes?'), knoten('p', 'leise', 'Heute steht nichts an. Das liegt noch bei deinen Ideen.'));
-    for (const k of d.karten) {
-      const z = knoten('div', 'sg-idee'), b = knoten('button', 'sg-karte', k.titel.replace(/\s*#[\p{L}\d_-]+/gu, '') || k.titel); b.type = 'button';
-      if (k.projekt) b.append(knoten('small', '', k.projekt));
-      b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); });
-      const los = sgKnopf('Anfangen', async () => { await post('/api/karte', { id: k.id, spalte: DRAN }); await signaleLaden(true); }, m);
-      los.setAttribute('aria-label', 'Anfangen: ' + k.titel);
-      z.append(b, los); el.append(z);
-    }
-    el.append(m);
+  if (d.art === 'next') {   // eine Karte, groß: entweder in Arbeit oder ein Vorschlag
+    const k = d.karte, titel = knoten('button', 'sg-karte', k.titel.replace(/\s*#[\p{L}\d_-]+/gu, '') || k.titel), h = knoten('h3');
+    const setzen = spalte => async () => { await post('/api/karte', { id: k.id, spalte }); await signaleLaden(true); };
+    titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); });
+    h.append(titel); el.classList.add('sg-next');
+    if (d.dran) tun.append(sgKnopf('Fertig', setzen(FERTIG), m));
+    else { tun.append(sgKnopf('Anfangen', setzen(DRAN), m)); if (d.mehr) tun.append(sgKnopf('Andere', () => { sgIdee++; return signaleLaden(true); }, m)); }
+    el.append(knoten('p', 'leise', d.dran ? 'In Arbeit' : 'Als Nächstes'), h, knoten('p', 'leise', [k.projekt, d.teile].filter(Boolean).join(', ')), tun, m);
     return el;
   }
   const t = knoten('div'); el.classList.add('sg-quer');
@@ -2346,21 +2356,20 @@ const ghAdresse = (url, text) => {
   return a;
 };
 function sgFaden(n) {
-  if (n.art) return sgDing(n);
-  if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Zuletzt besprochen');
+  if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Unbeantwortet');
   if (n.id === 'anmelden') {
     const el = knoten('article', 'sg-faden'), tun = knoten('div', 'sg-tun'), a = knoten('a', 'sg-link', 'Mit GitHub anmelden');
     a.href = '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale'); tun.append(a);
-    el.append(knoten('h3', '', 'GitHub-Nachrichten'), knoten('p', 'leise', 'Sie erscheinen hier, wenn du mit dem GitHub-Konto dieses PCs angemeldet bist.'), tun);
+    el.append(knoten('h3', '', 'GitHub'), tun);
     return el;
   }
-  if (n.id === 'fehler') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', 'GitHub-Nachrichten'), knoten('p', 'leise', n.text)); return el; }
+  if (n.id === 'fehler') { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', 'GitHub'), knoten('p', 'leise', n.text)); return el; }
   const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
   const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
   if (n.id === 'folge') {
     const el = knoten('details', 'sg-folge'), s = knoten('summary'), ul = knoten('ul');
     s.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-auf"/></svg>';
-    s.append(anzahl(n.liste.length, 'Meldung', 'Meldungen') + ' aus Repos, denen du nur folgst');
+    s.append(n.liste.length + ' aus anderen Repos');
     for (const x of n.liste) { const li = knoten('li'), a = ghAdresse(x.url, x.titel); a.append(knoten('small', '', x.repo + ', ' + vorWann(x.zeit))); li.append(a); ul.append(li); }
     const rest = knoten('div'); rest.append(ul, sgKnopf('Alle gelesen', gelesen(n.liste.map(x => x.id)), m), m);
     el.append(s, rest);
@@ -2377,18 +2386,17 @@ function sgFaden(n) {
   let bild = knoten('span', 'sg-kopf');
   if (String(n.bild).startsWith('https://avatars.githubusercontent.com/')) { bild = knoten('img', 'sg-kopf'); bild.alt = ''; bild.referrerPolicy = 'no-referrer'; bild.src = n.bild; }
   const text = knoten('p', n.text ? 'sg-blase' : 'leise', n.text || 'Ohne Text.');
-  const f = knoten('form', 'sg-antwort'), feld = knoten('textarea'), los = sgKnopf('Gelesen', async () => {
+  const f = knoten('form', 'sg-antwort'), feld = knoten('textarea'), leer = n.alt ? 'Ausblenden' : 'Gelesen', los = sgKnopf(leer, async () => {
     const t = feld.value.trim();
-    if (!t) return gelesen([n.id])();
+    if (!t) return n.alt ? sgAusblenden(n.id + ' ' + n.zeit) : gelesen([n.id])();
     feld.disabled = true;
     try { await post('/api/github', { ids: [n.id], antwort: t }); feld.value = ''; } finally { feld.disabled = false; }
-    los.hidden = n.alt; await signaleLaden(true);
-    if (n.alt) m.textContent = 'Auf GitHub gesendet.';
+    await signaleLaden(true);
   }, m);
-  los.hidden = n.alt;   // schon gelesen: der Knopf kommt erst mit einer Antwort
   feld.rows = 1; feld.maxLength = 10000; feld.placeholder = 'Antworten'; feld.setAttribute('aria-label', 'Antwort auf ' + n.titel + ', erscheint auf GitHub');
-  feld.addEventListener('input', () => { const da = feld.value.trim(); los.textContent = da ? 'Senden' : 'Gelesen'; los.hidden = n.alt && !da; });
+  feld.addEventListener('input', () => { const da = feld.value.trim(); los.textContent = da ? 'Senden' : leer; });
   feld.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && feld.value.trim()) { ev.preventDefault(); los.click(); } });
+  text.addEventListener('click', () => { if (!getSelection().toString()) text.classList.toggle('auf'); });   // lange Kommentare: ein Tipp zeigt alles
   f.addEventListener('submit', ev => ev.preventDefault());
   if (n.nr) f.append(feld);
   f.append(los);
@@ -2398,33 +2406,66 @@ function sgFaden(n) {
   el.append(sagt);
   return el;
 }
+function sgNext(p) {
+  const teile = k => { const t = (k.notiz || '').split('\n').filter(z => TEIL.test(z)); return t.length ? `${t.filter(z => /\[[xX]\]/.test(z)).length} von ${t.length}` : ''; };
+  const ding = (k, dran, mehr) => ({ art: 'next', id: dran ? 'n' + k.id : 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt }, teile: teile(k), dran, mehr });
+  const dran = p.karten.filter(k => k.spalte === DRAN);
+  if (dran.length) return dran.slice(0, 3).map(k => ding(k, true));
+  // Geplantes vor Ideen, gleiche Aufgabe in mehreren Projekten nur einmal
+  const geplant = p.karten.some(k => k.spalte === 1) ? 1 : 0;
+  const wahl = [...new Map(p.karten.filter(k => (k.spalte || 0) === geplant).map(k => [k.titel, k])).values()];
+  return wahl.length ? [ding(wahl[sgIdee % wahl.length], false, wahl.length > 1)] : [];
+}
+// Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
+function sgZeit(iso, zone) {
+  if (zone === 'UTC') return new Date(iso + 'Z');
+  const hier = new Date(iso);
+  if (!zone || zone === Intl.DateTimeFormat().resolvedOptions().timeZone) return hier;
+  try {
+    const utc = new Date(iso + 'Z'), dort = d => new Date(d.toLocaleString('sv', { timeZone: zone }).replace(' ', 'T') + 'Z');
+    const erst = new Date(utc - (dort(utc) - utc));
+    return new Date(erst - (dort(erst) - utc));   // zweiter Schritt stimmt auch am Tag der Zeitumstellung
+  } catch { return hier; }
+}
+function sgTermine() {
+  const uhr = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0);
+  return (sgKalender.termine || []).flatMap(x => {
+    const von = sgZeit(x.von, x.ganz ? '' : x.zone), bis = sgZeit(x.bis, x.ganz ? '' : x.zone), letzter = new Date(Math.max(von, bis - 1));
+    if (letzter < Date.now()) return [];
+    const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
+    const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
+    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von }];
+  });
+}
 function sgTage(p, ablauf) {
   const tage = Array.from({ length: 7 }, (_, i) => ({ i, dinge: [] }));
   for (const z of p.karten.filter(z => z.spalte < p.spalten.length - 1)) {
-    const t = z.bis ? tageBis(z) : z.spalte === DRAN ? 0 : 9;
-    if (t < 7) tage[Math.max(0, t)].dinge.push({ id: z.id, text: z.titel, klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : z.bis ? z.projekt || '' : 'in Arbeit', frist: t < 0 });
+    const t = z.bis ? tageBis(z) : 9;
+    if (t < 7) tage[Math.max(0, t)].dinge.push({ id: z.id, text: z.titel, klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : z.projekt || '', frist: t < 0 });
   }
   const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : 9;
   if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), frist: true });
-  tage[0].dinge.sort((a, b) => !!b.frist - !!a.frist);
+  for (const { tag, ...x } of sgTermine()) tage[tag].dinge.push(x);
+  for (const { dinge } of tage) dinge.sort((a, b) => !!b.frist - !!a.frist || (a.zeit || Infinity) - (b.zeit || Infinity) || 0);
   return tage;
 }
 function sgWocheZeigen(p, ablauf) {
-  const tage = sgTage(p, ablauf), stand = new Date().toDateString() + JSON.stringify(tage);
+  const tage = sgTage(p, ablauf), stand = new Date().toDateString() + sgTagAuf + JSON.stringify(tage);
   if (sgWoche.stand === stand) return;
   sgWoche.stand = stand;
   sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
     zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
-    for (const x of dinge.slice(0, 3)) {
+    const zahl = dinge.length < 5 || sgTagAuf === i ? dinge.length : 3;
+    for (const x of dinge.slice(0, zahl)) {
       const b = knoten(x.id ? 'button' : 'div', (x.id ? '' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
       if (x.klein) b.append(knoten('small', '', x.klein));
       if (x.id) { b.type = 'button'; b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(x.id); }); }
       li.append(b);
     }
-    if (dinge.length > 3) { const b = knoten('button', '', dinge.length - 3 + ' weitere'); b.type = 'button'; b.addEventListener('click', () => ansehen('planung')); li.append(b); }
-    if (!dinge.length && !i) li.append(knoten('div', 'sg-fest leise', 'Nichts fällig'));
+    if (zahl < dinge.length) { const b = knoten('button', 'leise', dinge.length - zahl + ' weitere'); b.type = 'button'; b.addEventListener('click', () => { sgTagAuf = i; sgWocheZeigen(p, ablauf); }); li.append(b); }
+    if (!dinge.length && !i) li.append(knoten('div', 'sg-fest leise', 'Frei'));
     return li;
   }));
 }
@@ -2435,24 +2476,24 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
 async function signaleHolen() {
   const holen = async pfad => { const r = await fetch(pfad), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/angefangen').catch(() => [])];
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.message })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung')]);
   sgWocheZeigen(plan, s.ablauf);
   const pcDinge = [
     ...s.ausfaelle.map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
     ...prog.programme.filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
   ];
-  if (!sgPc.dataset.da || pcDinge.length) sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
-  const [g, u, repos] = await Promise.all(langsam);
+  const next = sgNext(plan);
+  sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...next], sgDing);
+  const [g, u, k] = await Promise.all(langsam);
+  sgKalender = k; sgWocheZeigen(plan, s.ablauf);
   const neu = u.projekte.filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
   sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
-  if (repos.length) sgUpdates.push({ art: 'angefangen', id: 'angefangen', repos });
-  sgSetzen(sgPc, [...pcDinge, ...sgUpdates], sgDing);
-  const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt);
-  const ideen = sgTage(plan, null)[0].dinge.length ? [] : plan.karten.filter(k => !k.spalte).slice(-4).reverse().map(k => ({ id: k.id, titel: k.titel, projekt: k.projekt }));
+  sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...next], sgDing);
+  const n = g.nachrichten || [], laut = n.filter(x => !x.folge && !x.alt), folge = n.filter(x => x.folge), alt = n.filter(x => x.alt && !sgWeg.includes(x.id + ' ' + x.zeit)).slice(0, 1);   // nur das neueste
   sgSetzen(sgPost, [
-    ...(g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
-    ...(ideen.length ? [{ art: 'ideen', id: 'ideen', karten: ideen }] : []), ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []),
+    ...(g.anmelden ? [{ id: 'anmelden' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : laut),
+    ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
   sgPc.hidden = !sgPc.children.length; sgPost.hidden = !sgPost.children.length;
