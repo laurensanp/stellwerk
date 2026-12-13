@@ -1225,7 +1225,8 @@
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
   .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 2px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 400 14px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
   .sg-tag time + * { margin-top: 6px; } .sg-tag button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
-  .sg-tag small { display: block; font-size: 12.5px; color: var(--text-2); } .sg-tag .frist, .sg-tag .frist small { color: var(--gelb); }
+  .sg-tag small { display: block; font-size: 12.5px; color: var(--text-2); } .sg-tag .eigen { color: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
+  .sg-tag .frist, .sg-tag .frist small { color: var(--gelb); }
   .sg-ding + .sg-ding { margin-top: 34px; }
   .sg-quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; } .sg-quer .sg-meldung { grid-column: 1 / -1; }
   .sg-log { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: color-mix(in oklab, var(--grund) 60%, #000); color: var(--text-2); font: 12.5px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -2548,7 +2549,7 @@ function sgWocheZeigen(p, ablauf) {
     zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
     const zahl = dinge.length < 5 || sgTagAuf === i ? dinge.length : 3;
     for (const x of dinge.slice(0, zahl)) {
-      const b = knoten(x.id ? 'button' : 'div', (x.id ? '' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
+      const b = knoten(x.id ? 'button' : 'div', (x.id ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
       if (x.klein) b.append(knoten('small', '', x.klein));
       if (x.id) { b.type = 'button'; b.addEventListener('click', async () => { await ansehen('planung'); karteHolen(x.id); }); }
       li.append(b);

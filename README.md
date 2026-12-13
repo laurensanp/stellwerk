@@ -71,7 +71,7 @@ Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zu
 
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
-- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender.
+- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender. Karten sind blau, Kalendertermine weiß, Überfälliges gelb.
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
 - **Als Nächstes:** die Karten in „Dran“ mit „Fertig“. Ist dort keine, ein Vorschlag aus „Geplant“ oder den Ideen, jeden Tag ein anderer.
 - **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso das neueste gelesene Gespräch, das noch offen und unbeantwortet ist.
