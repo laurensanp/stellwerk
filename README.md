@@ -64,6 +64,9 @@ Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen 
 Windows-API; neue Prozesse, Ports, Autostart und Aufgaben aus einem Schnappschuss alle ca. 2,5 s.
 Beides läuft nur, solange die Seite sichtbar offen ist.
 
+**Suche** (`/` oder `Strg K`): filtert die offene Ansicht und springt zu jeder Seite, jedem Projekt und jeder Karte. Pfeiltasten wählen, Enter öffnet.
+Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zur vorigen. In Logs sind Fehler rot und Warnungen gelb.
+
 ## Signale
 
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:

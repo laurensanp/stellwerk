@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a1918">
 <title>Stellwerk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6a1f' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='7' y='2' width='10' height='14' rx='5'/%3E%3Cpath d='M12 16v6M8 22h8M12 7v.01M12 11.5v.01'/%3E%3C/svg%3E">
 <script>if (localStorage.getItem('leiste-zu')) document.documentElement.classList.add('tafel-zu');
   // ?app=1: Seite steckt in der iPhone-App, deren Leiste ersetzt die Reiter. Bleibt nach Abmelden und Anmelden erhalten
   if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('app', '1');
@@ -809,7 +810,6 @@
   .p-liste.ziel { box-shadow: 0 0 0 1px var(--rand-stark); background-color: var(--flaeche-3); }
   .p-teile { flex-basis: 100%; list-style: none; margin: 2px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--grund); }
   .p-teile label { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-size: 13px; cursor: pointer; }
-  .p-plus-zeile { padding: 4px 8px; border-top: 1px solid var(--rand); list-style: none; }
   .p-plus { border: 0; background: none; color: var(--text-3); padding: 6px 4px; }
   .p-plus:hover:not(:disabled) { background: none; color: var(--text); }
 
@@ -923,7 +923,7 @@
     .reiter button, .reiter button:hover:not(:disabled), .reiter button:active:not(:disabled) { position: relative; top: 0; display: grid; justify-items: center; align-content: center; gap: 4px; height: 56px; padding: 0;
       border: 0; background: none; box-shadow: none; color: var(--text-2); font: 500 11px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
     .reiter .ico { width: 22px; height: 22px; color: inherit; }
-    .reiter button[aria-current="page"], .reiter button[aria-current="page"]:hover:not(:disabled) { color: var(--akzent); }
+    .reiter button[aria-current="page"], .reiter button[aria-current="page"]:hover:not(:disabled) { color: var(--akzent-text); }
     .reiter button:focus-visible { outline-offset: -3px; }
     body:has(#n-signale:not(:empty)) .reiter [data-tab="signale"]::after { content: ""; position: absolute; top: 8px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--gelb); }
     body:has(input:focus, textarea:focus) .reiter { display: none; }   /* Tastatur offen: Platz für das Feld */
@@ -1140,6 +1140,18 @@
   .sicht-wahl.kuppe::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 0; width: var(--w); transform: translateX(var(--x)); border-radius: 6px; background: var(--akzent); }
   .ansicht:not(#_) .sicht-wahl.kuppe.kuppe button[aria-pressed="true"] { background: none; box-shadow: none; }
 
+  /* @sprung: Treffer unter der Suche, lenkt überallhin; darunter filtert die Ansicht weiter */
+  .sprung { position: fixed; z-index: 40; margin: 0; padding: 5px; list-style: none; border-radius: 14px;
+    background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
+  .sprung li { display: flex; align-items: baseline; gap: 14px; min-height: 36px; padding: 8px 11px; border-radius: 9px; font: 400 14px/1.4 var(--text-schrift); color: var(--text); cursor: pointer; }
+  .sprung li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sprung small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-2); }
+  .sprung li[aria-selected="true"] { background: rgba(255,255,255,.1); }
+  .zum-inhalt { position: fixed; z-index: 50; top: 8px; left: 8px; padding: 10px 14px; border-radius: 8px; background: var(--flaeche-3); color: var(--text); transform: translateY(-200%); } .zum-inhalt:focus { transform: none; }
+  .inhalt:focus { outline: none; }
+  pre .z-rot { color: #ff8a8d; } pre .z-gelb { color: var(--gelb); }
+  @media (max-width: 860px) { .sprung li { min-height: 44px; align-items: center; font-size: 15px; } }
+
   /* @glas: nur was über anderem schwebt (Kopf und Leiste am Handy, Menüs, Fenster, Hinweise). Inhalt selbst bleibt ruhig und deckend. */
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
@@ -1219,9 +1231,8 @@
   .sg-log { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: color-mix(in oklab, var(--grund) 60%, #000); color: var(--text-2); font: 12.5px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
   .sg-log .schlimm { color: #ff9a9d; }
   .sg-tun { display: flex; flex-wrap: wrap; gap: 8px; } .sg-ding > .leise + .sg-tun { margin-top: 12px; }
-  .sg-link { padding: 9px 12px; border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche-2); color: var(--text); font: 500 13px/1 var(--text-schrift); text-decoration: none; } .sg-link:hover { background: var(--flaeche-3); border-color: var(--rand-stark); } .sg-faden > .leise + .sg-tun { margin-top: 12px; }
+  .sg-faden > .leise + .sg-tun { margin-top: 12px; }
   .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
-  .sg-mehr { margin-top: 26px; }
   .sg-blase:not(.auf) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid transparent; background-clip: border-box; }
   .sg-next h3 { margin: 2px -8px 0; } .sg .sg-karte { padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 22px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; } .sg .sg-karte:hover { background: var(--flaeche-2); }
   .sg-faden h3 + .sg-tun { margin-top: 12px; }
@@ -1259,12 +1270,13 @@
 </style>
 </head>
 <body>
+<a class="zum-inhalt" href="#inhalt">Zum Inhalt</a>
 <header class="kopf">
   <button type="button" class="leiste-knopf" id="leiste-knopf" aria-controls="tafel" aria-expanded="true" title="Seitenleiste ein- und ausklappen"><svg class="ico"><use href="#i-leiste"/></svg></button>
   <button type="button" class="zurueck" id="zurueck" aria-label="Zurück" hidden><svg class="ico"><use href="#i-zurueck"/></svg></button>
   <h1>Stellwerk</h1>
   <strong class="ort" id="ort"></strong>
-  <input type="search" class="suche" id="suche" placeholder="Suchen  /" aria-label="Aktuelle Ansicht durchsuchen" autocomplete="off">
+  <input type="search" class="suche" id="suche" placeholder="Suchen  /" aria-label="Suchen und springen" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sprung" aria-autocomplete="list">
   <button type="button" class="anpassen" id="leiste-anpassen" aria-label="Leiste anpassen" hidden>Anpassen</button>
   <div class="last" aria-live="off">
     <span class="ablesung" id="l-p-cpu" title="CPU aller Projekte zusammen"><small>Projekte CPU</small><b>–</b></span>
@@ -1274,6 +1286,7 @@
   </div>
   <span class="uhr" id="stand">verbindet …</span>
 </header>
+<ul class="sprung" id="sprung" role="listbox" aria-label="Springen zu" hidden></ul>
 <div class="rahmen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
@@ -1346,7 +1359,7 @@
   </details>
   <div class="profil" id="profil-gast" hidden><a class="profil-anmelden" href="/anmelden"><span class="profil-bild" aria-hidden="true"><svg class="ico"><use href="#i-person"/></svg></span><span class="profil-name">Anmelden</span></a></div>
 </aside>
-<div class="inhalt">
+<div class="inhalt" id="inhalt" tabindex="-1">
 <main id="liste"></main>
 
 <section class="ansicht" id="a-signale" hidden aria-labelledby="h-signale">
@@ -1447,7 +1460,7 @@
     <fieldset class="ls-feld">
       <legend>Port</legend>
       <p class="hinweis">Unter dieser Nummer ist die Seite erreichbar: <span class="ls-vorschau"></span>. Wird erst nach einem Neustart wirksam.</p>
-      <input class="ls-port" type="number" min="1024" max="65535" inputmode="numeric" aria-describedby="ls-port-fehler">
+      <input class="ls-port" type="number" aria-label="Port" min="1024" max="65535" inputmode="numeric" aria-describedby="ls-port-fehler">
       <p class="ls-fehler" id="ls-port-fehler" role="alert"></p>
     </fieldset>
 
@@ -1839,12 +1852,21 @@ function neueKarte(name) {
   return k;
 }
 
+// Fehler rot, Warnungen gelb. Gleicher Text bleibt stehen, sonst verlöre man beim Nachladen die Markierung
+const LOG_ROT = /\b(error|fehler|exception|traceback|fatal|critical|panic(ked)?|failed|fehlgeschlagen)\b|Error:/i, LOG_GELB = /\b(warn|warning|warnung)\b/i, LOG_GUT = /\b(0|no|keine?|ohne)\s+(errors?|fehler|warnings?|warnungen)\b/i;
+const logFarbe = z => LOG_GUT.test(z) ? '' : LOG_ROT.test(z) ? 'z-rot' : LOG_GELB.test(z) ? 'z-gelb' : '';
+function logSetzen(pre, text) {
+  if (pre.textContent === text) return;
+  const teile = [];
+  for (const z of text.split(/(?<=\n)/)) { const f = logFarbe(z); teile.push(f ? knoten('span', f, z) : z); }
+  pre.replaceChildren(...teile);
+}
 async function logLaden(k) {
   const pre = $(k.mon, '.logbox pre');
   const unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
   kopf(k);
   const r = await fetch('/api/log?n=200&p=' + encodeURIComponent(k.daten.name));
-  pre.textContent = (await r.text()) || 'Das Log ist leer.';
+  logSetzen(pre, (await r.text()) || 'Das Log ist leer.');
   if (unten) pre.scrollTop = pre.scrollHeight;   // nur mitlaufen, wenn man nicht gerade hochgescrollt hat
 }
 
@@ -2008,7 +2030,7 @@ function seiteErneuern(neu) {
   if (neu === seitenStand || speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
     || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea')].some(t => t.value.trim())) return;
   const u = new URL(location.href);
-  u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);
+  if (!inApp) u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);   // in der App sagt tab, welcher Reiter das ist
   location.replace(u);
 }
 let getrennt = false;
@@ -2196,14 +2218,79 @@ function suchen() {
   listeSuchen(w);
 }
 suche.addEventListener('input', suchen);
+// @sprung-js: was man tippt, findet neben der Ansicht auch jede Seite, jedes Projekt und jede Karte
+const sprung = document.getElementById('sprung');
+let sprungZiele = [], sprungWahl = -1, sprungKarten = null;
+const sprungZu = () => { sprung.hidden = true; sprungWahl = -1; suche.setAttribute('aria-expanded', 'false'); suche.removeAttribute('aria-activedescendant'); };
+function sprungMarkieren(i) {
+  sprungWahl = i;
+  [...sprung.children].forEach((el, j) => el.setAttribute('aria-selected', String(j === i)));
+  i < 0 ? suche.removeAttribute('aria-activedescendant') : suche.setAttribute('aria-activedescendant', 'sprung-' + i);
+}
+function sprungGehen(i) {
+  const z = sprungZiele[i];
+  suche.value = ''; suche.dispatchEvent(new Event('input')); suche.blur();
+  if (schmal.matches) leisteSetzen(false);
+  z.los();
+}
+function sprungSuchen() {
+  const w = suche.value.trim().toLowerCase();
+  if (!w) return sprungZu();
+  const seiten = [...tafel.querySelectorAll('[data-ansicht]:not([hidden], :disabled)')].map(b => ({ name: $(b, '.name').textContent, art: 'Seite', los: () => ansehen(b.dataset.ansicht) })).concat({ name: 'Kalender verbinden', art: 'Einstellungen', los: zumKalender });
+  const projekte = Object.values(karten).filter(k => !k.daten.selbst).map(k => ({ name: k.daten.name, art: 'Projekt', los: () => springen(k) }));
+  // in der Planung filtert und springt die Suche schon selbst durch die Karten
+  const zettel = ansicht === 'planung' ? [] : (planung ?? sprungKarten)?.karten.map(z => ({ name: z.titel, art: z.projekt, los: async () => { await ansehen('planung'); karteHolen(z.id); } })) ?? [];
+  const vorn = z => z.name.toLowerCase().startsWith(w) ? 0 : 1;
+  sprungZiele = [...seiten, ...projekte, ...zettel].filter(z => z.name.toLowerCase().includes(w)).sort((a, b) => vorn(a) - vorn(b)).slice(0, 6);
+  if (!sprungZiele.length) return sprungZu();
+  sprung.replaceChildren(...sprungZiele.map((z, i) => {
+    const li = knoten('li'); li.id = 'sprung-' + i; li.setAttribute('role', 'option');
+    li.append(knoten('span', '', z.name), knoten('small', '', z.art));
+    li.addEventListener('click', () => sprungGehen(i)); li.addEventListener('pointermove', () => { if (sprungWahl !== i) sprungMarkieren(i); });
+    return li;
+  }));
+  const r = suche.getBoundingClientRect(), breit = schmal.matches ? innerWidth - 24 : Math.max(r.width, 380);
+  Object.assign(sprung.style, { top: r.bottom + 6 + 'px', left: (schmal.matches ? 12 : r.left) + 'px', width: breit + 'px' });
+  sprung.hidden = false; suche.setAttribute('aria-expanded', 'true');
+  sprungMarkieren(ansicht === 'planung' ? -1 : 0);
+}
+suche.addEventListener('input', sprungSuchen);
+suche.addEventListener('focus', async () => {
+  sprungSuchen();
+  if (planung) return;
+  try { sprungKarten = await (await fetch('/api/planung')).json(); } catch { return; }
+  if (document.activeElement === suche) sprungSuchen();
+});
+suche.addEventListener('blur', sprungZu);
+document.querySelector('.zum-inhalt').addEventListener('click', ev => { ev.preventDefault(); document.getElementById('inhalt').focus(); });   // ohne #, das gälte als Zurück
+sprung.addEventListener('pointerdown', ev => ev.preventDefault());   // sonst verlöre die Suche den Fokus und die Liste wäre vor dem Klick zu
+suche.addEventListener('keydown', ev => {
+  if (sprung.hidden) return;
+  const n = sprungZiele.length;
+  if (ev.key === 'ArrowDown') sprungMarkieren((sprungWahl + 1) % n);
+  else if (ev.key === 'ArrowUp') sprungMarkieren((Math.max(sprungWahl, 0) + n - 1) % n);
+  else if (ev.key === 'Enter' && sprungWahl >= 0 && !ev.isComposing) sprungGehen(sprungWahl);
+  else if (ev.key === 'Escape') sprungZu();   // noch einmal Escape leert die Suche
+  else return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+});
 suche.addEventListener('keydown', ev => { if (ev.key === 'Escape' && suche.value) { suche.value = ''; suchen(); ev.stopPropagation(); } });
 new MutationObserver(() => { if (suche.value.trim()) suchen(); }).observe(document.querySelector('.inhalt'), { childList: true, subtree: true });
 document.addEventListener('keydown', ev => {
-  if (ev.key === '/' && !ev.target.closest('input, textarea, select, [contenteditable]')) { ev.preventDefault(); suche.focus(); }
+  const strgK = (ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'k';
+  if (strgK || (ev.key === '/' && !ev.target.closest('input, textarea, select, [contenteditable]'))) { ev.preventDefault(); suche.focus(); suche.select(); }
 });
 
+// Am PC hat jede Ansicht ihre Adresse: Neu laden bleibt dort, die Zurück-Taste führt zur vorigen. Am Handy gehört die Zurück-Geste der Liste
+function adresseSetzen(was) {
+  if (inApp || schmal.matches) return;
+  const u = new URL(location.href), erst = !u.searchParams.has('tab');
+  if (u.searchParams.get('tab') === was) return;
+  u.searchParams.set('tab', was); u.searchParams.delete('seite'); u.hash = '';
+  history[erst ? 'replaceState' : 'pushState'](null, '', u);
+}
 function ansehen(was) {
-  ansicht = was;
+  ansicht = was; adresseSetzen(was);
   const proj = was === 'projekte';
   document.getElementById('liste').hidden = !proj;
   for (const s of document.querySelectorAll('.ansicht')) s.hidden = s.id !== 'a-' + was;
@@ -2471,6 +2558,7 @@ function sgWocheZeigen(p, ablauf) {
     return li;
   }));
 }
+const zumKalender = async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
 // Immer dieselben vier Felder, auch wenn alles ruhig ist: so sieht man, was es hier gibt
 const sgStand = $(sgA, '.sg-stand');
 function sgStandZeigen(felder) {
@@ -2519,9 +2607,10 @@ async function signaleHolen() {
     ['Projekte', s.ausfaelle.length ? s.ausfaelle.length + ' ausgefallen' : laufen + ' laufen', () => schmal.matches ? teilZeigen('projekte') : ansehen('projekte'), s.ausfaelle.length],
     ['Updates', neu.length ? neu.length + ' neu' : 'Alles aktuell', () => ansehen('updates'), neu.length],
     ['GitHub', g.anmelden ? 'Anmelden' : g.fehler ? 'Nicht erreichbar' : offen ? offen + ' offen' : 'Nichts Neues', g.anmelden ? '/anmelden?zurueck=' + encodeURIComponent('/?tab=signale') : 'https://github.com/notifications', g.fehler],
-    ['Kalender', !k.an ? 'Verbinden' : k.fehler ? 'Nicht erreichbar' : anzahl(termine, 'Termin', 'Termine'), async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); }, k.fehler],
+    ['Kalender', !k.an ? 'Verbinden' : k.fehler ? 'Nicht erreichbar' : anzahl(termine, 'Termin', 'Termine'), zumKalender, k.fehler],
   ]);
   document.getElementById('n-signale').textContent = pcDinge.length + laut.length || '';
+  ortZeigen();
 }
 
 // Programme: Zeilen bleiben über die Abfragen hinweg dieselben, sonst verschwände der Knopf unter der Maus
@@ -2697,7 +2786,8 @@ function verlaufZeigen(d) {
     const knopf = knoten('button', '', 'Ganzes Log');
     knopf.addEventListener('click', () => { const k = karten[l.p]; if (k) { springen(k); zeigen(k, 'log'); } });
     kopf.append(knoten('b', '', l.p), knoten('span', 'leise', 'zuletzt ' + zeitpunkt(l.zeit)), knopf);
-    a.append(kopf, knoten('pre', '', l.zeilen.join('\n') || 'Das Log ist leer.'));
+    const pre = knoten('pre'); logSetzen(pre, l.zeilen.join('\n') || 'Das Log ist leer.');
+    a.append(kopf, pre);
     logs.append(a);
   }
 }
@@ -4226,13 +4316,15 @@ if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEv
 const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
 // am Handy schwebt der Kopf über dem Inhalt, der oben so viel Platz lässt; border-box, weil die App ihren oberen Rand erst nach dem Laden meldet
 new ResizeObserver(([k]) => wurzel.style.setProperty('--kopf', k.target.offsetHeight + 'px')).observe(document.querySelector('.kopf'), { box: 'border-box' });
-// Im Reiter „Signale“ der App führt von überall ein Weg dorthin zurück, die Leiste unten schaltet dort nur zwischen den Reitern um
-const HEIM = inApp && new URLSearchParams(location.search).get('tab') === 'signale';
+// Jeder Reiter der App ist eine eigene Seite. Über Suche oder Signale kommt man darin woandershin, der Pfeil führt immer zurück
+const HEIM = inApp && new URLSearchParams(location.search).get('tab');
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');
-  document.getElementById('ort').textContent = name ? name.textContent : TITEL[liste ? reiter : ansicht];
-  zurueck.hidden = HEIM ? !liste && ansicht === 'signale' : liste || !['projekte', 'mehr'].includes(reiter);
+  const ort = name ? name.textContent : TITEL[liste ? reiter : ansicht], zahl = document.getElementById('n-signale').textContent;
+  document.getElementById('ort').textContent = ort;
+  document.title = (zahl ? `(${zahl}) ` : '') + ort + ' · Stellwerk';
+  zurueck.hidden = HEIM ? (['projekte', 'mehr'].includes(HEIM) ? liste && tafel.dataset.teil === HEIM : !liste && ansicht === HEIM) : liste || !['projekte', 'mehr'].includes(reiter);
   for (const b of document.querySelectorAll('#reiter button'))
     b.dataset.tab === reiter ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 }
@@ -4258,15 +4350,21 @@ tafel.addEventListener('click', ev => {
   history.pushState({ detail: true }, '');   // damit die Zurück-Geste in die Liste führt statt aus der Seite
   gleiten('gleit-vor', () => { leisteSetzen(false); document.querySelector('.inhalt').scrollTo(0, 0); });
 });
-const zurListe = () => teilZeigen(reiterVon(ansicht) === 'mehr' ? 'mehr' : 'projekte');
+const zurListe = () => {
+  if (!HEIM) return teilZeigen(reiterVon(ansicht) === 'mehr' ? 'mehr' : 'projekte');
+  if (['projekte', 'mehr'].includes(HEIM)) return teilZeigen(HEIM);
+  leisteSetzen(false); ansehen(HEIM);
+};
 let perPfeil = false;   // beim Wischen bewegt iOS die Seite schon selbst
 zurueck.addEventListener('click', () => {
-  if (!history.state?.detail) return gleiten('gleit-zurueck', HEIM ? () => { leisteSetzen(false); ansehen('signale'); } : zurListe);
+  if (!history.state?.detail) return gleiten('gleit-zurueck', zurListe);
   perPfeil = true; history.back();
 });
 addEventListener('popstate', () => {
   const pfeil = perPfeil; perPfeil = false;
-  if (schmal.matches) pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
+  if (schmal.matches) return pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
+  const t = new URLSearchParams(location.search).get('tab');
+  if (t !== ansicht && TITEL[t] && t !== 'mehr') ansehen(t);
 });
 function breiteWechseln() {
   wurzel.classList.remove('tafel-offen');
@@ -4585,7 +4683,7 @@ document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Ka
 const popups = new Map([
   ...[...document.querySelectorAll('details.mehr, details.profil')].map(d => [d, () => { d.open = false; }]),
   ...[...document.querySelectorAll('dialog')].map(d => [d, () => d.close()]),
-  [hilfe, () => hilfeZeigen(false)], [archivEl, () => archivZeigen(false)], [woche, () => wocheZeigen(false)], [dranPanel, () => dranZeigen(false)], [etikettPop, () => etikettPopZeigen(false)],
+  [sprung, sprungZu], [hilfe, () => hilfeZeigen(false)], [archivEl, () => archivZeigen(false)], [woche, () => wocheZeigen(false)], [dranPanel, () => dranZeigen(false)], [etikettPop, () => etikettPopZeigen(false)],
 ]);
 const popupOffen = el => 'open' in el ? el.open : !el.hidden;
 function nurEines(neu) {
