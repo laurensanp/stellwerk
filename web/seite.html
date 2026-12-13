@@ -1217,22 +1217,19 @@
   .sg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px 56px; max-width: 1180px; padding-top: 8px; }
   .sg h3 { margin: 0; font: 600 17px/1.3 var(--schrift); letter-spacing: -.005em; overflow-wrap: anywhere; }
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
-  /* die Woche als Gleis: sieben Halte, die Lampe zeigt, was dort liegt */
-  .sg-woche { --halt: 70px; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 14px 10px; list-style: none; border-radius: 24px; background: var(--flaeche); }
-  .sg-woche .sg-tag { --lampe: var(--rand-stark); position: relative; min-height: 148px; padding: 8px 8px 10px; border-radius: 16px; transition: background .15s; }
-  .sg-woche .sg-tag::before { content: ""; position: absolute; top: calc(var(--halt) - 2px); left: 0; right: 0; height: 2px; border: solid var(--rand-stark); border-width: 1px 0; }
-  .sg-woche .sg-tag:first-child::before { left: 16px; } .sg-woche .sg-tag:last-child::before { -webkit-mask: linear-gradient(90deg, #000 30%, transparent); mask: linear-gradient(90deg, #000 30%, transparent); }
-  .sg-woche .sg-tag::after { content: ""; position: absolute; top: calc(var(--halt) - 6px); left: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 0 4px var(--flaeche); transition: transform .2s, background .2s, box-shadow .2s; }
-  .sg-woche .sg-tag.voll { --lampe: var(--text); } .sg-woche .sg-tag:has(.eigen) { --lampe: #9db3f7; } .sg-woche .sg-tag:has(.frist) { --lampe: var(--gelb); }
-  .sg-woche .sg-tag.heute::after { --lampe: var(--akzent); box-shadow: 0 0 0 4px var(--flaeche), 0 0 18px 5px color-mix(in srgb, var(--akzent) 50%, transparent); }
-  .sg-tag time { display: flex; flex-direction: column-reverse; gap: 4px; padding-left: 6px; white-space: nowrap; color: var(--text-2); font-size: 13px; line-height: 1.2; }
-  .sg-tag b { font: 600 26px/1 var(--schrift); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
+  /* die Woche als Gleisbild: sieben Abschnitte, belegte leuchten wie auf dem Stelltisch */
+  .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .sg-woche .sg-tag { --gleis: var(--rand-stark); position: relative; min-height: 132px; padding-right: 10px; }
+  .sg-woche .sg-tag::before { content: ""; position: absolute; top: 46px; left: 0; right: 0; height: 4px; background: var(--gleis); }
+  .sg-woche .sg-tag:has(.sg-fest:not(.leise)) { --gleis: var(--text); } .sg-woche .sg-tag:has(.eigen:not(.leise)) { --gleis: #9db3f7; } .sg-woche .sg-tag:has(.frist:not(.leise)) { --gleis: var(--gelb); }
+  .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
+  .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
-  .sg-woche time + * { margin-top: 40px !important; }
-  .sg-tag button, .sg-tag .sg-fest { --ton: var(--text); display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ton) 9%, transparent); color: var(--ton) !important; font: 500 13.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
-  .sg-tag button:hover:not(:disabled) { background: color-mix(in srgb, var(--ton) 17%, transparent); } .sg-tag .sg-fest.leise { --ton: var(--text-2); padding-left: 6px; background: none; font-weight: 400; } .sg-woche .sg-tag button { border-radius: 10px !important; }
-  .sg-tag small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--text-2); } .sg-tag .eigen { --ton: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
-  .sg-tag .frist { --ton: var(--gelb); }
+  .sg-woche time + * { margin-top: 24px !important; }
+  .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font: 400 14.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .sg-tag button:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; } .sg .sg-tag .sg-fest.leise { font-size: 14.5px; color: var(--text-2); }
+  .sg-tag small { display: block; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2); } .sg .sg-tag .eigen { color: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
+  .sg .sg-tag .frist { color: var(--gelb); }
   .sg-ding + .sg-ding { margin-top: 34px; }
   .sg-quer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; } .sg-quer .sg-meldung { grid-column: 1 / -1; }
   .sg-log { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: color-mix(in oklab, var(--grund) 60%, #000); color: var(--text-2); font: 12.5px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -1242,26 +1239,25 @@
   .sg-meldung { font-size: 13.5px; color: var(--gelb); } .sg-meldung:not(:empty) { margin-top: 8px; }
   .sg-blase:not(.auf) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid transparent; background-clip: border-box; }
   /* Stapel offener Ideen: oben liegt eine, die anderen schauen darunter hervor */
-  .sg-next { position: relative; isolation: isolate; margin-bottom: 20px; }
-  .sg-next.zwei::before, .sg-next.drei::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 24px; background: color-mix(in oklab, var(--flaeche-2) 70%, var(--grund)); transform: translateY(10px) scaleX(.95); }
-  .sg-next.drei::after { z-index: -2; background: color-mix(in oklab, var(--flaeche-2) 35%, var(--grund)); transform: translateY(20px) scaleX(.9); }
-  .sg-blatt { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 0 12px; box-sizing: border-box; min-height: 184px; padding: 18px 16px 16px 24px; border-radius: 24px; background: var(--flaeche-2); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.22); }
-  .sg-blatt > .leise { align-self: center; color: #9db3f7; } .sg-next h3 { grid-column: 1 / -1; margin: 2px 0 14px; }
-  .sg .sg-karte { width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text); font: 600 25px/1.25 var(--schrift); letter-spacing: -.015em; text-align: left; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; cursor: inherit; } .sg .sg-karte:hover { background: none; }
-  .sg-teile { display: flex; align-self: center; flex-wrap: wrap; gap: 6px; } .sg-teile i { width: 22px; height: 5px; border-radius: 3px; background: var(--rand-stark); } .sg-teile .an { background: #9db3f7; }
-  .sg .sg-rund { display: grid; place-items: center; flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); transition: background .15s, transform .15s; }
-  .sg .sg-rund:hover { background: color-mix(in srgb, var(--text) 16%, transparent); } .sg .sg-rund:active { transform: scale(.92); } .sg-rund .ico { width: 21px; height: 21px; color: inherit; } .sg-blatt .sg-rund { grid-column: 2; grid-row: 3; }
+  .sg-next { position: relative; isolation: isolate; margin-bottom: 12px; }
+  .sg-next.zwei::before, .sg-next.drei::after { content: ""; position: absolute; z-index: -1; inset: 0 6px; box-sizing: border-box; border: 1px solid var(--rand-stark); border-radius: 10px; background: var(--flaeche); transform: translateY(6px); }
+  .sg-next.drei::after { z-index: -2; inset-inline: 12px; transform: translateY(12px); }
+  .sg-blatt { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; box-sizing: border-box; min-height: 150px; padding: 10px 8px 8px 18px; border: 1px solid var(--rand-stark); border-radius: 10px; background: var(--flaeche-2); }
+  .sg-blatt > .leise { align-self: center; } .sg-next h3 { grid-column: 1 / -1; margin: 2px 10px 10px 0; }
+  .sg .sg-karte { width: 100%; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text); font: 600 20px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: inherit; } .sg .sg-karte:hover { background: none; }
+  .sg .sg-rund { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
+  .sg .sg-rund:hover { background: var(--flaeche-3); color: var(--text); } .sg-rund .ico { width: 21px; height: 21px; color: inherit; } .sg-blatt .sg-rund { grid-column: 2; grid-row: 3; }
   .sg-faden h3 + .sg-tun { margin-top: 12px; }
   /* @ziehen: die nächste Aufgabe und Karten im Wochenband auf einen Tag ziehen */
   .sg-next, .sg-tag .eigen { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .sg-griff { display: grid; place-items: center; width: 48px; height: 40px; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
+  .sg-griff { display: grid; place-items: center; width: 44px; height: 40px; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
   .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
   html.sg-zieht, html.sg-zieht * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; } .sg-quelle { opacity: .4; }
-  .sg-tag.ziel, .sg-woche .sg-tag.ziel { --lampe: #9db3f7; background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg-woche .sg-tag.ziel::after { transform: scale(1.5); box-shadow: 0 0 18px 4px color-mix(in srgb, #9db3f7 55%, transparent); }
+  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg .sg-woche .sg-tag.ziel { --gleis: #9db3f7; background: color-mix(in oklab, #9db3f7 14%, var(--grund)); }
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
-  .sg-schwebt .sg-tag { padding: 14px 0; border-radius: 15px; } .sg-schwebt time { align-items: center; padding: 0; } .sg-schwebt b { font-size: 20px; }
+  .sg-schwebt .sg-tag { padding: 10px 0 14px; border-radius: 15px; } .sg-schwebt time { flex-direction: column; align-items: center; gap: 0; } .sg-schwebt b { font-size: 20px; line-height: 28px; }
   #termin { width: min(420px, calc(100% - 32px)); } .te-zeit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .te-zeit input { width: 100%; min-width: 0; min-height: 44px; -webkit-appearance: none; appearance: none; }
   .te-zeit button { grid-column: 2; justify-self: end; margin-top: 6px; padding: 8px 2px; border: 0; background: none; color: var(--text-2); font-size: 13px; } #termin [hidden] { display: none; }
   #termin .pn-fuss { flex-wrap: wrap; } #termin .pn-fuss > :first-child { margin-right: auto; }
@@ -1270,10 +1266,10 @@
   .sg-faden h3 + .leise { margin-top: 2px; }
   .sg-sagt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; }
   .sg-kopf { width: 34px; height: 34px; margin-top: 2px; border-radius: 50%; background: var(--flaeche-3); object-fit: cover; }
-  .sg-blase { justify-self: start; max-width: 100%; box-sizing: border-box; padding: 10px 15px; border-radius: 4px 16px 16px 16px; background: var(--flaeche-2); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sg-blase { justify-self: start; max-width: 100%; box-sizing: border-box; padding: 10px 15px; border-radius: 10px; background: var(--flaeche-2); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .sg-antwort { grid-column: 2; display: flex; align-items: end; gap: 8px; margin-top: 8px; } .sg-feld { position: relative; flex: 1; min-width: 0; }
-  .sg .sg-antwort textarea { display: block; width: 100%; min-height: 44px; max-height: 200px; box-sizing: border-box; padding: 11px 48px 11px 18px; border: 1px solid var(--rand-stark); border-radius: 22px; background: transparent; color: var(--text); font: 400 14.5px/20px var(--text-schrift); resize: none; field-sizing: content; }
-  .sg .sg-antwort .sg-rund { width: 44px; height: 44px; } .sg .sg-feld .sg-rund { position: absolute; right: 5px; bottom: 5px; width: 34px; height: 34px; background: var(--text); color: var(--grund); } .sg-feld .sg-rund .ico { width: 18px; height: 18px; } .sg-feld:has(:placeholder-shown) .sg-rund { display: none; }
+  .sg .sg-antwort textarea { display: block; width: 100%; min-height: 44px; max-height: 200px; box-sizing: border-box; padding: 11px 46px 11px 14px; border: 1px solid var(--rand-stark); border-radius: 10px !important; background: transparent; color: var(--text); font: 400 14.5px/20px var(--text-schrift); resize: none; field-sizing: content; }
+  .sg .sg-antwort .sg-rund { width: 44px; height: 44px; } .sg .sg-feld .sg-rund { position: absolute; right: 5px; bottom: 5px; width: 34px; height: 34px; color: var(--akzent-text); } .sg-feld .sg-rund .ico { width: 18px; height: 18px; } .sg-feld:has(:placeholder-shown) .sg-rund { display: none; }
   .sg-sagt .sg-meldung { grid-column: 2; }
   .sg-folge summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text-2); font-size: 14px; cursor: pointer; list-style: none; }
   .sg-folge summary::-webkit-details-marker { display: none; } .sg-folge summary .ico { transition: transform .2s; } .sg-folge[open] summary .ico { transform: rotate(90deg); }
@@ -1286,11 +1282,10 @@
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
     /* das Gleis läuft am Handy senkrecht */
-    .sg-woche { display: block; padding: 8px 10px; } .sg-woche .sg-tag { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 34px; align-items: start; min-height: 42px; padding: 4px 4px 4px 8px; border-radius: 14px; }
-    .sg-woche .sg-tag::before, .sg-woche .sg-tag:first-child::before { top: 0; bottom: 0; left: 78px; right: auto; width: 2px; height: auto; border-width: 0 1px; } .sg-woche .sg-tag:first-child::before { top: 21px; } .sg-woche .sg-tag:last-child::before { -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent); }
-    .sg-woche .sg-tag::after { top: 15px; left: 74px; }
-    .sg-woche time { grid-row: 1; flex-direction: row; align-items: baseline; gap: 7px; padding: 7px 0 0; } .sg-woche b { width: 1.2em; font-size: 20px; }
-    .sg-woche .sg-tag > :not(time) { grid-column: 2; margin: 3px 0 !important; }
+    .sg-woche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .sg-woche .sg-tag { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 0 24px; align-items: start; min-height: 40px; padding: 0; }
+    .sg-woche .sg-tag::before { top: 0; bottom: 0; left: 78px; right: auto; width: 4px; height: auto; }
+    .sg-woche time { grid-row: 1; } .sg-woche b { width: 1.2em; font-size: 20px; line-height: 38px; }
+    .sg-woche .sg-tag > :not(time) { grid-column: 2; margin: 0 !important; padding: 9px 0 8px; }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
 </style>
@@ -2472,14 +2467,13 @@ function sgDing(d) {
     return el;
   }
   if (d.art === 'next') {   // Stapel offener Ideen: auf einen Tag ziehen, antippen öffnet die Planung
-    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff'), teile = knoten('div', 'sg-teile');
+    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff'), fertig = d.teile.filter(Boolean).length;
     titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); }); h.append(titel);
     griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>';
-    if (d.teile.length) { teile.setAttribute('role', 'img'); teile.setAttribute('aria-label', `${d.teile.filter(Boolean).length} von ${d.teile.length} Teilaufgaben erledigt`); teile.append(...d.teile.map(an => knoten('i', an ? 'an' : ''))); }
-    blatt.append(knoten('p', 'leise', k.projekt || 'Ohne Projekt'), griff, h, teile);
+    blatt.append(knoten('p', 'leise', k.projekt || 'Ohne Projekt'), griff, h, knoten('p', 'leise', d.teile.length ? `${fertig} von ${d.teile.length} erledigt` : ''));
     if (d.andere.length) blatt.append(sgRund('mischen', 'Andere Idee', async () => {
       const weg = !wenigBewegung.matches, hatte = sgPc.contains(document.activeElement);
-      if (weg) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(7deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
+      if (weg) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(3deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
       sgGesehen.add(k.id);
       let rest = d.andere.filter(id => !sgGesehen.has(id));
       if (!rest.length) { sgGesehen.clear(); rest = d.andere; }
@@ -2565,7 +2559,7 @@ function sgNext(p) {   // offen: Ideen und Geplantes ohne Tag, gleiche Aufgabe i
   if (!k) return [];
   sgIdee = k.id;
   return [{ art: 'next', id: 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte },
-    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).slice(0, 12).map(z => /\[[xX]\]/.test(z)), andere: offen.filter(x => x !== k).map(x => x.id) }];
+    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).map(z => /\[[xX]\]/.test(z)), andere: offen.filter(x => x !== k).map(x => x.id) }];
 }
 // Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
 function sgZeit(iso, zone) {
