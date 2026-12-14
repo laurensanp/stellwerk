@@ -1221,7 +1221,7 @@
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
   /* die Woche als Gleisbild: sieben Abschnitte, belegte leuchten wie auf dem Stelltisch */
   .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .sg-woche > li { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-items: start; } .sg-woche .sg-tag { position: relative; }
+  :is(.sg-woche, .sg-offen) > li { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-items: start; } :is(.sg-woche, .sg-offen) .sg-tag { position: relative; }
   /* @wochenplan: oben liegt, was den ganzen Tag gilt, darunter läuft jeder Tag senkrecht weiter */
   .sg-ganz { padding: 22px 0 12px; } .sg .sg-tag .sg-ganz > * { position: relative; padding: 0 0 0 12px; border-radius: 0; } .sg-ganz > *::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--gleis, var(--text)); } .sg-ganz > .eigen { --gleis: #9db3f7; } .sg-ganz > .frist { --gleis: var(--gelb); } .sg-ganz > * + * { margin-top: 8px !important; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
   .sg-achse { position: relative; grid-row: 3; } .sg-stunden .sg-achse span { position: absolute; right: 2px; transform: translateY(-50%); font: 400 12px/1 var(--text-schrift); font-variant-numeric: tabular-nums; color: var(--text-3); }
@@ -1240,7 +1240,7 @@
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
-  .sg-woche .sg-tag time { grid-row: 1; padding-bottom: 12px; } .sg-ganz { grid-row: 2; }
+  :is(.sg-woche, .sg-offen) .sg-tag time { grid-row: 1; padding-bottom: 12px; } .sg-ganz { grid-row: 2; }
   .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font: 400 14.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
   .sg-tag button:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; } .sg .sg-tag .sg-fest.leise { font-size: 14.5px; color: var(--text-2); }
   .sg-tag small { display: block; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2); } .sg .sg-tag .eigen { color: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
@@ -1272,6 +1272,10 @@
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
   .sg-schwebt .sg-tag { padding: 10px 0 14px; border-radius: 15px; } .sg-schwebt time { flex-direction: column; align-items: center; gap: 0; } .sg-schwebt b { font-size: 20px; line-height: 28px; }
+  /* der Tag, über dem eine gezogene Karte kurz stehen bleibt, mit seiner Uhrzeitachse */
+  .sg-offen { position: fixed; z-index: 39; left: 12px; right: 12px; box-sizing: border-box; display: grid; grid-template: auto auto 1fr / 40px minmax(0, 1fr); column-gap: 10px; max-width: 660px; margin: 0 auto; padding: 8px 14px 0 8px; overflow: hidden; list-style: none; border-radius: 20px;
+    background: var(--flaeche); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
+  .sg-offen .sg-tag.ziel { background: none; } .sg-schwebt .sg-tag.offen { background: var(--flaeche-3); }
   #paar { width: min(420px, calc(100% - 32px)); padding: 0; } #paar h2 { overflow-wrap: anywhere; } .pa-name { margin: 14px 0 2px; font-size: 13px; color: var(--text-2); } .pa-name:first-child { margin-top: 0; }
   #paar .pa-zeile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--rand); border-radius: 0; background: none; color: var(--text); font: 400 15px/1.35 var(--text-schrift); text-align: left; white-space: normal; }
   .pa-zeile > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; } .pa-zeile small { display: block; font-size: 13px; color: var(--text-2); } .pa-tun { color: var(--akzent-text); font-size: 14px; }
@@ -2968,16 +2972,17 @@ function sgWocheZeigen(p, ablauf) {
 // @wochenplan-js: am PC hat jeder Tag sein eigenes senkrechtes Gleis, alle an derselben Uhrzeitachse und im selben Maßstab
 let sgMass = { von: 8, bis: 20, h: 30 };   // gezeigte Stunden, Pixel je Stunde
 const sgStunde = (t, i) => { const d = new Date(t), tag = d.toLocaleDateString('sv'); return tag < tagIso(i) ? 0 : tag > tagIso(i) ? 24 : d.getHours() + d.getMinutes() / 60; };
-function sgWocheBreit(tage) {
-  const jetzt = Date.now(), nun = sgStunde(jetzt, 0), alle = tage.flatMap(({ i, dinge }) => dinge.filter(sgMitZeit).flatMap(x => [sgStunde(x.zeit, i), sgStunde(x.bis || x.zeit, i)]));
-  const von = Math.floor(Math.min(8, nun, ...alle) / 2) * 2, bis = Math.min(24, Math.ceil(Math.max(20, nun + .5, ...alle) / 2) * 2), h = Math.max(28, Math.min(46, (innerHeight - 400) / (bis - von)));
+const sgWocheBreit = tage => { sgAchsen(sgWoche, tage, innerHeight - 400, 20); };
+function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden, abends: mindestens bis dahin
+  const jetzt = Date.now(), heute = !tage[0].i, nun = heute ? sgStunde(jetzt, 0) : 8, nurHeute = heute && tage.length === 1, alle = tage.flatMap(({ i, dinge }) => dinge.filter(sgMitZeit).flatMap(x => [sgStunde(x.zeit, i), sgStunde(x.bis || x.zeit, i)]));
+  const von = Math.floor((nurHeute ? nun : Math.min(8, nun, ...alle)) / 2) * 2, bis = Math.min(24, Math.ceil(Math.max(abends, nun + .5, ...alle) / 2) * 2), h = Math.max(tage.length > 1 ? 28 : 12, Math.min(46, platz / (bis - von)));
   sgMass = { von, bis, h };
   const y = std => Math.round((Math.max(von, Math.min(bis, std)) - von) * h), setze = (el, top, hoch) => { el.style.top = top + 'px'; if (hoch !== undefined) el.style.height = hoch + 'px'; return el; };
   const uhren = knoten('li', 'sg-stunden'), leiste = knoten('div', 'sg-achse'); uhren.setAttribute('aria-hidden', 'true'); leiste.style.height = y(bis) + 'px';
-  for (let t = von; t <= bis; t += 2) if (Math.abs(y(t) - y(nun)) > 15) leiste.append(setze(knoten('span', '', t + ':00'), y(t)));
-  leiste.append(setze(knoten('span', 'jetzt', sgUhr(jetzt)), y(nun))); uhren.append(leiste);
-  sgWoche.style.setProperty('--zwei', 2 * h + 'px');
-  sgWoche.replaceChildren(uhren, ...tage.map(({ i, dinge }) => {
+  for (let t = von; t <= bis; t += 2) if (!heute || Math.abs(y(t) - y(nun)) > 15) leiste.append(setze(knoten('span', '', t + ':00'), y(t)));
+  if (heute) leiste.append(setze(knoten('span', 'jetzt', sgUhr(jetzt)), y(nun))); uhren.append(leiste);
+  wo.style.setProperty('--zwei', 2 * h + 'px');
+  wo.replaceChildren(uhren, ...tage.map(({ i, dinge }) => {
     const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time'), ganz = knoten('div', 'sg-ganz'), achse = knoten('div', 'sg-achse'); d.setDate(d.getDate() + i);
     li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute');
     const eintrag = (x, klein) => {
@@ -3007,17 +3012,17 @@ function sgWocheBreit(tage) {
     li.append(zeit, sgGleis(dinge.filter(x => !sgMitZeit(x)), 1), ganz, achse);   // oben liegt, was den ganzen Tag gilt
     return li;
   }));
-  sgHoehenSetzen();
+  sgHoehenSetzen(wo);
 }
 // Jeder Eintrag steht auf Höhe seiner Uhrzeit; liegt dort noch der vorige, rutscht er darunter
-function sgHoehenSetzen() {
-  for (const achse of sgWoche.querySelectorAll('.sg-tag > .sg-achse')) {
+function sgHoehenSetzen(wo) {
+  for (const achse of wo.querySelectorAll('.sg-tag > .sg-achse')) {
     let frei = 0;
     for (const el of achse.querySelectorAll('[data-y]')) { const top = Math.max(+el.dataset.y, frei); el.style.top = top + 'px'; frei = top + el.offsetHeight + 4; }
     achse.style.minHeight = frei + 'px';
   }
 }
-new ResizeObserver(sgHoehenSetzen).observe(sgWoche);
+new ResizeObserver(() => sgHoehenSetzen(sgWoche)).observe(sgWoche);
 // Das Loslassen nach Ziehen oder Wischen zählt nicht noch als Klick
 function klickSchlucken() {
   const klick = ev => { ev.preventDefault(); ev.stopPropagation(); };
@@ -3095,9 +3100,29 @@ function sgLos() {
 function sgFolgen() {
   const z = sgZug, b = z.geist.offsetWidth, h = z.geist.offsetHeight;
   z.geist.style.transform = `translate(${Math.max(8, Math.min(innerWidth - b - 8, z.x - b / 2))}px, ${Math.max(8, Math.min(z.y, z.woche ? z.woche.offsetTop + 6 : z.y) - h - 14)}px)`;   // über dem Finger und über den Tageszahlen
-  const ziel = document.elementFromPoint(z.x, z.y)?.closest('.sg-tag, .sg-frei');
-  if (ziel !== z.ziel) { z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; }
+  const unter = document.elementFromPoint(z.x, z.y), ziel = unter?.closest('.sg-offen') ? $(z.offen, '.sg-tag') : unter?.closest('.sg-tag, .sg-frei');
+  if (ziel !== z.ziel) {
+    z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; clearTimeout(z.warte);
+    if (ziel?.matches('.sg-tag:not(:has(> .sg-achse))')) z.warte = setTimeout(sgTagOeffnen, 350, +ziel.dataset.tag);   // nur wer stehen bleibt, nicht wer darüber hinwegzieht
+  }
   sgZielzeit(z);
+}
+// Über einem Tag stehen geblieben: er geht auf, und die Höhe darin ist die Uhrzeit. Er liegt neben der Tagesleiste, dort, wo mehr Platz ist
+function sgTagOeffnen(i) {
+  const z = sgZug; if (!z?.geist) return;
+  const r = (z.woche || sgWoche).getBoundingClientRect(), sicht = document.querySelector('.inhalt').getBoundingClientRect(), kopf = schmal.matches ? document.querySelector('.kopf').offsetHeight : sicht.top;
+  const ende = innerHeight - (parseFloat(getComputedStyle(document.querySelector('.inhalt')).paddingBottom) || 0), drunter = ende - r.bottom > r.top - kopf;
+  const oben = drunter ? r.bottom + 8 : kopf + 8, hoch = (drunter ? ende : r.top) - 8 - oben, tag = sgTage(...sgZuletzt)[i];
+  z.mass ??= sgMass;
+  if (!z.offen) {
+    z.offen = knoten('ol', 'sg-offen'); sgPlan.parentElement.append(z.offen);
+    if (!wenigBewegung.matches) z.offen.animate([{ transform: `translateY(${drunter ? -12 : 12}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none' }], WEICH);
+  }
+  z.offen.style.top = oben + 'px'; z.offen.style.height = hoch + 'px';
+  sgAchsen(z.offen, [tag], hoch, 22);
+  sgAchsen(z.offen, [tag], hoch - ($(z.offen, '.sg-tag > .sg-achse').getBoundingClientRect().top - z.offen.getBoundingClientRect().top) - 14, 22);   // erst jetzt ist klar, wie viel Platz der Kopf des Tages braucht
+  if (z.woche) for (const li of z.woche.children) li.classList.toggle('offen', +li.dataset.tag === i); else sgMarkieren(i);
+  sgFolgen();
 }
 // Am PC sagt die Höhe im Tag die Uhrzeit, auf Viertelstunden genau und heute nie in der Vergangenheit; über der Achse gilt nur der Tag
 function sgZielzeit(z) {
@@ -3118,11 +3143,13 @@ function sgZielzeit(z) {
 }
 function sgEnde(ablegen) {
   const z = sgZug; if (!z) return;
-  sgZug = null; clearTimeout(z.uhr);
+  sgZug = null; clearTimeout(z.uhr); clearTimeout(z.warte);
   if (!z.geist) return;
+  if (z.offen) { z.offen.remove(); sgMass = z.mass; }
   z.geist.remove(); z.woche?.remove(); z.marke?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
   klickSchlucken();
   if (ablegen && z.ziel) { sgTagWahl = +z.ziel.dataset.tag; terminOeffnen(z.karte, tagIso(sgTagWahl), z.ziel.dataset.uhr); }
+  sgMarkieren(sgTagWahl);
 }
 addEventListener('pointermove', ev => {
   const z = sgZug; if (!z || ev.pointerId !== z.id) return;
