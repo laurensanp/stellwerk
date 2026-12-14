@@ -3026,13 +3026,12 @@ function klickSchlucken() {
 // @wischen-js: mit dem Finger nach links (-1) oder rechts (1) wegwischen. Das Element hängt am Finger; weit oder schnell genug fliegt es weg, sonst federt es zurück
 let wischt = null;   // solange wird nicht neu gezeichnet, sonst verschwände es unter dem Finger
 // weite(r): so weit fliegt es, 0 heißt, dort geht es nicht weiter; los(r) meldet den Beginn des Flugs, 0 ist zurück
-const amRand = x => x < 24 || !!wechseln && x > innerWidth - 24;   // gehört der Zurück-Geste und dem Wechsel der Module
-function wischbar(el, { weg, zieht = () => {}, los = () => {}, weite = () => innerWidth + 40, kipp = 0, rand = false }) {
+function wischbar(el, { weg, zieht = () => {}, los = () => {}, weite = () => innerWidth + 40, kipp = 0 }) {
   const lage = x => `translateX(${x}px) rotate(${x * kipp}deg)`;
-  if (!rand) el.classList.add('wischbar');
+  el.classList.add('wischbar');
   el.addEventListener('touchmove', ev => { if (wischt === el && ev.cancelable) ev.preventDefault(); }, { passive: false });   // einmal seitlich, bleibt seitlich: ein Daumen läuft im Bogen, sonst bricht das Scrollen das Wischen ab
   el.addEventListener('pointerdown', ev => {
-    if (wischt || ev.pointerType === 'mouse' || !ev.isPrimary || amRand(ev.clientX) !== rand || rand && !zurueck.hidden || ev.target.closest('.sg-griff, .zettel-form, .p-teile')) return;   // ganz links beginnt die Zurück-Geste
+    if (wischt || ev.pointerType === 'mouse' || !ev.isPrimary || ev.clientX < 20 || ev.target.closest('.sg-griff, .zettel-form, .p-teile')) return;   // ganz links beginnt die Zurück-Geste
     const w = { x: ev.clientX, y: ev.clientY, dx: 0, v: 0, t: ev.timeStamp, an: false }, ab = new AbortController();
     const ende = async ok => {
       ab.abort();
@@ -5015,22 +5014,8 @@ function hinueber(was, mit) {
 }
 const geheZu = was => hinueber(was) || ansehen(was);
 const zurKarte = async id => { if (hinueber('planung', { karte: id })) return; await ansehen('planung'); karteHolen(id); };
-// Vom Rand her wischen wechselt das Modul, in der Reihenfolge der Leiste. Nur auf dessen Startseite: eine Ebene tiefer ist es die Zurück-Geste der App
-const rahmen = document.querySelector('.rahmen');
-if (wechseln) {
-  const alle = [...LEISTE, 'mehr'], nachbar = r => alle[alle.indexOf(HEIM) - r];
-  wischbar(rahmen, { rand: true, weite: r => nachbar(r) ? innerWidth : 0, weg: async r => {
-    wechseln.postMessage(JSON.stringify({ tab: nachbar(r), von: -r }));
-    await new Promise(da => setTimeout(da, 300)); rahmen.style.transform = '';   // erst zurückstellen, wenn der andere Reiter davor steht
-  } });
-}
 // Gegenstück: die App ruft es in dem Reiter auf, zu dem gewechselt wurde
 async function hierher(z) {
-  if (z.von) {   // hereingewischt: alles bleibt, wie es hier zuletzt stand
-    rahmen.style.transform = '';
-    if (!wenigBewegung.matches) rahmen.animate([{ transform: `translateX(${z.von * 35}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], WEICH);
-    return;
-  }
   if (schmal.matches) leisteSetzen(false);
   if (z.projekt) return karten[z.projekt] && springen(karten[z.projekt], z.teil);
   if (z.baum) planA.addEventListener('karte-neu', () => zuBaum(z.baum), { once: true });
