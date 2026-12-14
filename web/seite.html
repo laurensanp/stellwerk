@@ -355,6 +355,10 @@
   .ls-feld legend { padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; }
   .ls-feld .hinweis { margin-bottom: 10px; }
   .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
+  .lk-liste { max-width: 620px; margin: 0 0 12px; padding: 0; list-style: none; } .lk-liste:empty { display: none; }
+  .lk-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rand); } .lk-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lk-liste small { display: block; color: var(--gelb); }
+  .lk-liste input[type=color] { flex: none; width: 44px; height: 44px; min-height: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
+  .lk-liste input::-webkit-color-swatch-wrapper { padding: 0; } .lk-liste input::-webkit-color-swatch { border: 0; border-radius: 5px; }
   .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   .ls-form input:focus-visible, .ls-kalender input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   .ls-form input[aria-invalid="true"] { border-color: var(--rot); }
@@ -1219,7 +1223,7 @@
   .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 8px; margin: 0; padding: 0; list-style: none; }
   .sg-woche > li { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-items: start; } .sg-woche .sg-tag { position: relative; }
   /* @wochenplan: oben liegt, was den ganzen Tag gilt, darunter läuft jeder Tag senkrecht weiter */
-  .sg-ganz { padding: 22px 0 12px; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
+  .sg-ganz { padding: 22px 0 12px; } .sg .sg-tag .sg-ganz > * { padding: 0 0 0 8px; border-left: 4px solid var(--gleis, var(--text)); border-radius: 0; } .sg-ganz > .eigen { --gleis: #9db3f7; } .sg-ganz > .frist { --gleis: var(--gelb); } .sg-ganz > * + * { margin-top: 8px !important; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
   .sg-achse { position: relative; grid-row: 3; } .sg-stunden .sg-achse span { position: absolute; right: 2px; transform: translateY(-50%); font: 400 12px/1 var(--text-schrift); font-variant-numeric: tabular-nums; color: var(--text-3); }
   .sg-stunden .sg-achse .jetzt { z-index: 1; color: var(--akzent-text); font-weight: 600; }
   .sg-tag > .sg-achse { background: linear-gradient(var(--rand-stark), var(--rand-stark)) 0 0 / 4px 100% no-repeat, repeating-linear-gradient(var(--rand) 0 1px, transparent 1px var(--zwei)) 0 0; }
@@ -1231,7 +1235,7 @@
   @media (max-width: 1100px) { .sg-woche { column-gap: 4px; } .sg .sg-achse > :is(.eigen, .sg-fest):not(i), .sg .sg-ganz > * { font-size: 12.5px; } .sg-achse small { font-size: 12px; } }
   .sg-geist b { margin-right: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
   .sg-gleis { position: absolute; top: 46px; left: 0; right: 0; height: 4px; overflow: hidden; background: var(--rand-stark); }
-  .sg-gleis i { position: absolute; top: 0; bottom: 0; background: var(--text); } .sg-gleis .eigen { background: #9db3f7; } .sg-gleis .frist { background: var(--gelb); } .sg-gleis .ganz { opacity: .38; } .sg-gleis .jetzt { min-width: 3px; background: var(--akzent); }
+  .sg-gleis i { position: absolute; top: 0; bottom: 0; background: var(--text); } .sg-gleis .eigen { background: #9db3f7; } .sg-gleis .frist { background: var(--gelb); } .sg-gleis .ganz { opacity: .5; } .sg-gleis .jetzt { min-width: 3px; background: var(--akzent); }
   .sg-plan { display: none; }
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
@@ -1538,8 +1542,9 @@
   <form class="ls-kalender" novalidate>
     <fieldset class="ls-feld">
       <legend>Kalender</legend>
-      <p class="hinweis">Termine im Wochenband auf „Signale“. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
-      <div class="lk-zeile"><input type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="Kalenderlink"><button type="submit"></button></div>
+      <p class="hinweis">Termine auf „Signale“, jeder Kalender in seiner Farbe. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
+      <ul class="lk-liste"></ul>
+      <div class="lk-zeile"><input type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="Kalenderlink"><button type="submit">Hinzufügen</button></div>
       <p class="meldung" role="status"></p>
     </fieldset>
   </form>
@@ -2275,18 +2280,31 @@ function geaendert() {
 }
 
 const lkEl = () => $(lsEl(), '.ls-kalender');
+const lkMelden = (text, art) => { const m = $(lkEl(), '.meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); };
 function lkZeigen(d) {
-  const an = !!d.an, m = $(lkEl(), '.meldung');
-  lkEl().dataset.an = an ? '1' : ''; $(lkEl(), 'input').hidden = an; $(lkEl(), 'input').value = ''; $(lkEl(), 'button').textContent = an ? 'Trennen' : 'Verbinden';
-  m.textContent = d.fehler || (an ? 'Verbunden' + (d.name ? ': ' + d.name : '') + '.' : ''); m.className = 'meldung ' + (d.fehler ? 'fehler' : 'ok');
+  lkEl().dataset.an = d.an ? '1' : '';
+  $(lkEl(), '.lk-liste').replaceChildren(...(d.kalender || []).map(k => {
+    const li = knoten('li'), farbe = knoten('input'), weg = knoten('button', '', 'Trennen'), name = knoten('span', '', k.name);
+    farbe.type = 'color'; farbe.value = k.farbe; farbe.title = 'Farbe ändern'; farbe.setAttribute('aria-label', 'Farbe von ' + k.name);
+    farbe.addEventListener('change', () => lkSenden({ id: k.id, farbe: farbe.value }, farbe));
+    weg.type = 'button'; weg.setAttribute('aria-label', k.name + ' trennen'); weg.addEventListener('click', () => lkSenden({ id: k.id, weg: true }, weg));
+    if (k.fehler) name.append(knoten('small', '', k.fehler));
+    li.append(farbe, name, weg);
+    return li;
+  }));
+  lkMelden(d.fehler && !d.kalender?.length ? d.fehler : '', 'fehler');
+}
+async function lkSenden(daten, el) {
+  el.disabled = true; lkMelden('');
+  try { lkZeigen(sgKalender = await post('/api/kalender', daten)); return true; }
+  catch (e) { lkZeigen(sgKalender); lkMelden(e.message, 'fehler'); }   // zurück auf die Farbe, die gilt
+  finally { el.disabled = false; }
 }
 lkEl().addEventListener('submit', async ev => {
   ev.preventDefault();
-  const b = $(lkEl(), 'button'), m = $(lkEl(), '.meldung'), link = $(lkEl(), 'input').value.trim();
-  if (!lkEl().dataset.an && !link) return $(lkEl(), 'input').focus();
-  b.disabled = true; m.textContent = '';
-  try { lkZeigen(sgKalender = await post('/api/kalender', { link })); } catch (e) { m.textContent = e.message; m.className = 'meldung fehler'; }
-  b.disabled = false;
+  const feld = $(lkEl(), 'input[type=url]'), link = feld.value.trim();
+  if (!link) return feld.focus();
+  if (await lkSenden({ link }, $(lkEl(), '.lk-zeile button'))) feld.value = '';
 });
 
 function lsMelden(text, art) { const m = $(lsEl(), '.meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); }
@@ -2457,7 +2475,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
     else if (ansicht === 'geheim') await geheimOeffnen();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
-    else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
+    else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
     else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
@@ -2667,12 +2685,13 @@ function sgZeit(iso, zone) {
 }
 function sgTermine() {
   const uhr = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0);
+  const farben = Object.fromEntries((sgKalender.kalender || []).map(k => [k.id, k.farbe]));
   return (sgKalender.termine || []).flatMap(x => {
     const von = sgZeit(x.von, x.ganz ? '' : x.zone), bis = sgZeit(x.bis, x.ganz ? '' : x.zone_bis ?? x.zone), letzter = new Date(Math.max(von, bis - 1));
     if (letzter < Date.now()) return [];
     const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
     const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
-    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5, info: x.ort?.split(',')[0] }];
+    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5, info: x.ort?.split(',')[0], farbe: farben[x.k] }];
   });
 }
 function sgTage(p, ablauf) {
@@ -2696,11 +2715,11 @@ const sgArt = x => x.frist ? ' frist' : x.karte ? ' eigen' : '';
 const sgMitZeit = x => x.zeit > 1 && !x.ganz;
 // Ein Gleisabschnitt ist ein Tag von 6 bis 24 Uhr; belegt leuchtet er an der Stelle, an der etwas liegt
 function sgGleis(dinge, i) {
-  const g = knoten('span', 'sg-gleis'), null_ = new Date(), ohne = dinge.find(x => !sgMitZeit(x)); null_.setHours(0, 0, 0, 0); null_.setDate(null_.getDate() + i);
-  const ort = t => Math.max(0, Math.min(100, ((t - null_) / 36e5 - 6) / 18 * 100)), teil = (klasse, a, b) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; g.append(t); };
+  const g = knoten('span', 'sg-gleis'), null_ = new Date(), ohne = dinge.filter(x => !sgMitZeit(x)); null_.setHours(0, 0, 0, 0); null_.setDate(null_.getDate() + i);
+  const ort = t => Math.max(0, Math.min(100, ((t - null_) / 36e5 - 6) / 18 * 100)), teil = (klasse, a, b, farbe) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; if (farbe) t.style.background = farbe; g.append(t); };
   g.setAttribute('aria-hidden', 'true');
-  if (ohne) teil('ganz' + sgArt(ohne), 0, 100);
-  for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3));
+  ohne.forEach((x, n) => teil('ganz' + sgArt(x), n / ohne.length * 100, (n + 1) / ohne.length * 100, x.farbe));
+  for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3), x.farbe);
   if (!i) teil('jetzt', ort(Date.now()), ort(Date.now()));
   return g;
 }
@@ -2709,10 +2728,10 @@ function sgTagWaehlen(i) {
   sgWocheZeigen(...sgZuletzt);
   einblenden(sgPlan);
 }
-function sgHalt(klasse, links, text, klein, hoch) {
+function sgHalt(klasse, links, text, klein, hoch, farbe) {
   const li = knoten('li', 'sg-halt' + klasse), zeit = knoten('span', 'sg-uhr');
   zeit.append(...[].concat(links).filter(Boolean).map((t, i) => knoten(i ? 'small' : 'span', '', t)));
-  li.append(zeit); li.style.minHeight = Math.round(hoch || 0) + 'px';
+  li.append(zeit); li.style.minHeight = Math.round(hoch || 0) + 'px'; if (farbe) li.style.setProperty('--gleis', farbe);
   if (text.nodeType) li.append(text); else li.append(knoten('div', 'sg-text', text));
   if (klein) li.lastChild.append(knoten('small', '', klein));
   return li;
@@ -2731,14 +2750,14 @@ function sgPlanZeigen(tage) {
     b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte);
     return b;
   };
-  for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein));
+  for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein, 0, x.farbe));
   let ende = i ? 0 : jetzt, vor = null;
   for (const x of zeiten) {
     const frei = x.zeit - ende, laeuft = x.zeit <= jetzt, lang = x.bis > x.zeit ? x.bis - x.zeit : 0;
     if (!i && !vor && !laeuft) aus.push(sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Noch ' + sgDauer(frei) + ' frei', '', Math.min(90, Math.max(44, frei / 6e4 * .4))), i, jetzt));
     else if (!ende ? new Date(x.zeit).getHours() > 8 : vor && frei >= 18e5) aus.push(sgFrei(sgHalt('', '', ende ? sgDauer(frei) + ' frei' : 'Bis ' + sgUhr(x.zeit) + ' frei', '', ende ? Math.min(90, Math.max(34, frei / 6e4 * .4)) : 0), i, ende));
     const klein = [x.info, laeuft ? lang && 'noch ' + sgDauer(x.bis - jetzt) : lang && sgDauer(lang), vor && frei < 0 && 'gleichzeitig mit ' + vor.text].filter(Boolean).join(', ');
-    aus.push(sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, lang / 6e4 * .6)));
+    aus.push(sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, lang / 6e4 * .6), x.farbe));
     if (!vor || (x.bis || x.zeit) > ende) { ende = Math.max(ende, x.bis || x.zeit); vor = x; }
   }
   if (!vor) {
@@ -2795,7 +2814,7 @@ function sgWocheBreit(tage) {
       if (x.karte) { b.type = 'button'; b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte); }
       return b;
     };
-    ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => eintrag(x, [x.klein])));
+    ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => { const el = eintrag(x, [x.klein]); if (x.farbe) el.style.setProperty('--gleis', x.farbe); return el; }));
     achse.style.height = y(bis) + 'px';
     const zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), spur = [];
     if (!i) {
@@ -2806,7 +2825,7 @@ function sgWocheBreit(tage) {
     for (const x of zeiten) {
       const a = sgStunde(x.zeit, i), e = Math.max(a, sgStunde(x.bis || x.zeit, i)), laeuft = x.zeit <= jetzt;
       let s = spur.findIndex(bis => bis <= a); if (s < 0) s = spur.length; spur[s] = e;   // Gleichzeitiges liegt nebeneinander
-      const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px';
+      const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px'; if (x.farbe) t.style.background = x.farbe;
       const el = setze(eintrag(x, [sgUhr(x.zeit) + (x.bis > x.zeit ? '–' + sgUhr(x.bis) : ''), laeuft && x.bis > jetzt && 'noch ' + sgDauer(x.bis - jetzt), x.info]), y(a)); el.dataset.y = y(a);
       achse.append(t, el);
     }
@@ -2991,6 +3010,7 @@ async function signaleHolen() {
     const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json();
     if (!r.ok) throw new Error(d.fehler || r.status);
     if (pfad === '/api/kalender' && d.fehler && !d.termine?.length) d.termine = sgKalender.termine || [];   // Abruf misslungen: die bekannten Termine bleiben
+    if (pfad === '/api/kalender') for (const k of d.kalender || []) if (k.fehler && !d.termine.some(t => t.k === k.id)) d.termine.push(...(sgKalender.termine || []).filter(t => t.k === k.id));
     if (MERKT && ['/api/signale', '/api/kalender'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
     return d;
   };

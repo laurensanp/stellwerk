@@ -62,8 +62,8 @@ pub struct Zustand {
     /// Konto der gh-Anmeldung und ihre ungelesenen GitHub-Nachrichten
     pub gh_konto: Option<u64>,
     pub post: Option<(Instant, Vec<Value>)>,
-    /// Termine, mit dem Tag, für den sie gelten
-    pub kalender: Option<(Instant, String, Value)>,
+    /// Termine je Kalender, mit dem Tag, für den sie gelten
+    pub kalender: HashMap<String, (Instant, String, Value)>,
     /// Aufgaben und Dienste für den Autostart
     pub weitere: Option<(Instant, Vec<Value>)>,
 }

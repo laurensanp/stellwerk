@@ -150,7 +150,7 @@ fn schreiben(p: &Path, d: &Value) {
     let _ = crate::pruefen::json_ersetzen(p, d);
 }
 
-fn sha(t: &str) -> String {
+pub fn sha(t: &str) -> String {
     hex(&Sha256::digest(t.as_bytes()))
 }
 

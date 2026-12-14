@@ -1,55 +1,154 @@
-//! Termine der nächsten sieben Tage aus einem privaten Kalenderlink (iCalendar, etwa von Google oder iCloud).
-//! Wer den Link kennt, liest den ganzen Kalender: er steht nur in `kalender.txt` und geht nie an die Seite oder ins Log.
+//! Termine der nächsten sieben Tage aus privaten Kalenderlinks (iCalendar, etwa von Google oder iCloud).
+//! Wer einen Link kennt, liest den ganzen Kalender: er steht nur in `kalender.txt` und geht nie an die Seite oder ins Log.
+//! Je Zeile ein Kalender: der Link, nach einem Leerzeichen seine Farbe.
 
 use crate::http::Stellwerk;
 use crate::planung::monatstage;
 use crate::projekte::text;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
 const DATEI: &str = "kalender.txt";
 const TAGE: i64 = 7;
+const HOECHSTENS: usize = 10;
+/// der Reihe nach für neue Kalender; Blau, Gelb und Orange fehlen, so sehen eigene Karten, Überfälliges und „jetzt“ aus
+const FARBEN: [&str; 6] = ["#ececee", "#7fd1a3", "#e48fb5", "#b99cf0", "#6fcbd6", "#d0b08c"];
+/// lesen, ändern und schreiben der Datei gehört zusammen
+static SPERRE: Mutex<()> = Mutex::new(());
 
-/// für `GET /api/kalender`: `{"an", "name", "termine": [{titel, ort, von, bis, ganz, zone}]}`. Zeiten stehen in der Zone des Termins,
-/// umrechnen kann der Browser (er kennt alle Zonen). Höchstens alle zehn Minuten neu geholt.
+struct Kalender {
+    link: String,
+    farbe: String,
+}
+
+impl Kalender {
+    /// so heißt er gegenüber der Seite, der Link lässt sich daraus nicht zurückrechnen
+    fn id(&self) -> String {
+        crate::anmeldung::sha(&self.link)[..12].into()
+    }
+}
+
+/// Fehlt die Datei, gibt es keinen Kalender. Jeder andere Fehler bleibt einer, sonst gingen beim nächsten Schreiben Links verloren
+fn lesen(l: &Stellwerk) -> Result<Vec<Kalender>, String> {
+    let t = match std::fs::read_to_string(l.ordner.join(DATEI)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+        t => t.map_err(|_| "kalender.txt ist nicht lesbar.")?,
+    };
+    let mut aus = vec![];
+    for z in t.lines().filter(|z| !z.trim().is_empty()) {
+        let mut teile = z.split_whitespace();
+        let (link, farbe) = (teile.next().unwrap_or_default().into(), teile.next().filter(|f| ist_farbe(f)).map(Into::into));
+        let farbe = farbe.unwrap_or_else(|| neue_farbe(&aus));
+        aus.push(Kalender { link, farbe });
+    }
+    Ok(aus)
+}
+
+fn ist_farbe(f: &str) -> bool {
+    f.len() == 7 && f.starts_with('#') && f[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn neue_farbe(da: &[Kalender]) -> String {
+    FARBEN.iter().find(|f| da.iter().all(|k| k.farbe != **f)).unwrap_or(&FARBEN[da.len() % FARBEN.len()]).to_string()
+}
+
+/// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, fehler?}], "termine": [{k, titel, ort, von, bis, ganz, zone}], "fehler"?}`,
+/// `k` ist die id des Kalenders. Zeiten stehen in der Zone des Termins, umrechnen kann der Browser (er kennt alle Zonen).
+/// Jeder Kalender wird höchstens alle zehn Minuten neu geholt.
 pub fn bericht(l: &Stellwerk) -> Value {
+    let alle = match lesen(l) {
+        Ok(a) if a.is_empty() => return json!({"an": false}),
+        Ok(a) => a,
+        Err(e) => return json!({"an": true, "kalender": [], "termine": [], "fehler": e}),
+    };
     let heute = crate::ortszeit(SystemTime::now())[..10].to_owned();
-    let alt = l.projekte.z().kalender.clone();
+    // gleichzeitig, sonst hält ein toter Kalender alle anderen auf
+    let staende: Vec<Value> = std::thread::scope(|s| {
+        let laufend: Vec<_> = alle.iter().map(|k| s.spawn(|| stand(l, k, &heute))).collect();
+        laufend.into_iter().map(|h| h.join().unwrap_or_else(|_| json!({"termine": [], "fehler": "Der Kalender ist nicht lesbar."}))).collect()
+    });
+    let (mut kalender, mut termine, mut fehler) = (vec![], vec![], vec![]);
+    for (i, (k, d)) in alle.iter().zip(staende).enumerate() {
+        let (id, name) = (k.id(), Some(text(&d, "name")).filter(|n| !n.is_empty()).map_or_else(|| format!("Kalender {}", i + 1), Into::into));
+        let mut eintrag = json!({"id": id, "name": name, "farbe": k.farbe});
+        if let Some(e) = d["fehler"].as_str() {
+            eintrag["fehler"] = json!(e);
+            fehler.push(if alle.len() > 1 { format!("{name}: {e}") } else { e.into() });
+        }
+        kalender.push(eintrag);
+        termine.extend(d["termine"].as_array().into_iter().flatten().cloned().map(|mut t| {
+            t["k"] = json!(id);
+            t
+        }));
+    }
+    let mut d = json!({"an": true, "kalender": kalender, "termine": termine});
+    if !fehler.is_empty() {
+        d["fehler"] = json!(fehler.join(" "));
+    }
+    d
+}
+
+/// `{"name", "termine", "fehler"?}` eines Kalenders, frisch oder von eben
+fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
+    let alt = l.projekte.z().kalender.get(&k.id()).cloned();
     if let Some((zeit, tag, d)) = &alt
-        && *tag == heute
+        && tag == heute
         && zeit.elapsed() < Duration::from_secs(600)
     {
         return d.clone();
     }
-    let Ok(link) = std::fs::read_to_string(l.ordner.join(DATEI)) else { return json!({"an": false}) };
-    let d = match holen(l, link.trim()) {
-        Ok(t) => json!({"an": true, "name": name(&t), "termine": termine(&t, &heute, crate::ortszeit)}),
+    let d = match holen(l, &k.link) {
+        Ok(t) => json!({"name": name(&t), "termine": termine(&t, heute, crate::ortszeit)}),
         // kurz gestört: die Termine von eben bleiben stehen
         Err(e) => {
-            let mut d = alt.map_or_else(|| json!({"an": true, "termine": []}), |(_, _, d)| d);
+            let mut d = alt.map_or_else(|| json!({"termine": []}), |(_, _, d)| d);
             d["fehler"] = json!(e);
             d
         }
     };
-    l.projekte.z().kalender = Some((Instant::now(), heute, d.clone()));
+    l.projekte.z().kalender.insert(k.id(), (Instant::now(), heute.into(), d.clone()));
     d
 }
 
-/// für `POST /api/kalender`: `{"link": "https://…"}`, leer trennt den Kalender
+/// für `POST /api/kalender`: `{"link": "https://…"}` verbindet einen weiteren, `{"id", "farbe": "#rrggbb"}` färbt ihn, `{"id", "weg": true}` trennt ihn
 pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
-    let link = d["link"].as_str().ok_or("link fehlt.")?.trim().replacen("webcal://", "https://", 1);
-    let datei = l.ordner.join(DATEI);
-    if link.is_empty() {
-        match std::fs::remove_file(datei) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err("kalender.txt lässt sich nicht löschen.".into()),
-            _ => {}
-        }
-    } else {
-        holen(l, &link)?;
-        crate::pruefen::ersetzen(&datei, link.as_bytes()).map_err(|_| "kalender.txt ist nicht schreibbar.")?;
+    let link = d["link"].as_str().map(|t| t.trim().replacen("webcal://", "https://", 1));
+    if let Some(link) = &link {
+        holen(l, link)?; // dauert, also noch ohne Sperre
     }
-    l.projekte.z().kalender = None;
+    let sperre = SPERRE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut alle = lesen(l)?;
+    if let Some(link) = link {
+        if alle.iter().any(|k| k.link == link) {
+            return Err("Dieser Kalender ist schon verbunden.".into());
+        }
+        if alle.len() >= HOECHSTENS {
+            return Err(format!("Mehr als {HOECHSTENS} Kalender gehen nicht."));
+        }
+        let farbe = neue_farbe(&alle);
+        alle.push(Kalender { link, farbe });
+    } else {
+        let i = alle.iter().position(|k| k.id() == text(d, "id")).ok_or("Diesen Kalender gibt es nicht mehr.")?;
+        match d["farbe"].as_str() {
+            Some(f) if ist_farbe(f) => alle[i].farbe = f.to_lowercase(),
+            Some(_) => return Err("Das ist keine Farbe.".into()),
+            None if d["weg"] == true => {
+                let k = alle.remove(i);
+                l.projekte.z().kalender.remove(&k.id());
+            }
+            None => return Err("farbe oder weg fehlt.".into()),
+        }
+    }
+    let datei = l.ordner.join(DATEI);
+    if alle.is_empty() {
+        std::fs::remove_file(datei).map_err(|_| "kalender.txt lässt sich nicht löschen.")?;
+    } else {
+        let t: String = alle.iter().map(|k| format!("{} {}\n", k.link, k.farbe)).collect();
+        crate::pruefen::ersetzen(&datei, t.as_bytes()).map_err(|_| "kalender.txt ist nicht schreibbar.")?;
+    }
+    drop(sperre);
     Ok(bericht(l))
 }
 
@@ -422,11 +521,31 @@ mod tests {
         }
         assert!(!l.ordner.join(DATEI).exists(), "ein falscher Link wird nicht gespeichert");
         let d = setzen(&l, &json!({"link": " webcal://x/gut "})).unwrap();
-        assert_eq!((&d["an"], &d["name"]), (&json!(true), &json!("Privat")));
+        assert_eq!((&d["an"], &d["kalender"][0]["name"], &d["kalender"][0]["farbe"]), (&json!(true), &json!("Privat"), &json!(FARBEN[0])));
         assert!(!d.to_string().contains("x/gut"), "der Link geht nie an die Seite");
-        assert!(setzen(&l, &json!({})).is_err() && setzen(&l, &json!({"link": 5})).is_err() && l.ordner.join(DATEI).exists(), "nur ein leerer Link trennt");
-        assert_eq!(setzen(&l, &json!({"link": ""})).unwrap(), json!({"an": false}));
+        assert!(setzen(&l, &json!({"link": "https://x/gut"})).is_err(), "nicht doppelt");
+        let d = setzen(&l, &json!({"link": "https://x/gut2"})).unwrap();
+        let id = |d: &Value, i: usize| d["kalender"][i]["id"].as_str().unwrap().to_owned();
+        assert!(id(&d, 0) != id(&d, 1) && d["kalender"][1]["farbe"] == FARBEN[1]);
+        let d = setzen(&l, &json!({"id": id(&d, 1), "farbe": "#AB12ef"})).unwrap();
+        assert_eq!((&d["kalender"][0]["farbe"], &d["kalender"][1]["farbe"]), (&json!(FARBEN[0]), &json!("#ab12ef")));
+        for falsch in [json!({}), json!({"link": 5}), json!({"link": ""}), json!({"id": id(&d, 1)}), json!({"id": "fehlt", "weg": true}), json!({"id": id(&d, 1), "farbe": "rot\nhttps://y"})] {
+            assert!(setzen(&l, &falsch).is_err(), "{falsch}");
+        }
+        assert_eq!(std::fs::read_to_string(l.ordner.join(DATEI)).unwrap(), "https://x/gut #ececee\nhttps://x/gut2 #ab12ef\n");
+        let d = setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap();
+        assert_eq!((d["kalender"].as_array().unwrap().len(), &d["kalender"][0]["farbe"]), (1, &json!("#ab12ef")));
+        assert_eq!(setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap(), json!({"an": false}));
         assert!(!l.ordner.join(DATEI).exists());
+        // bis 2.16 stand nur ein Link darin; ein gestörter Kalender stört die anderen nicht
+        std::fs::write(l.ordner.join(DATEI), "https://x/gut").unwrap();
+        assert_eq!(bericht(&l)["kalender"][0]["farbe"], FARBEN[0]);
+        std::fs::write(l.ordner.join(DATEI), "https://x/gut #123456\nhttps://x/weg").unwrap();
+        let d = bericht(&l);
+        assert!(d["kalender"][0]["fehler"].is_null() && d["kalender"][0]["name"] == "Privat", "{d}");
+        assert_eq!((&d["kalender"][1]["name"], &d["fehler"]), (&json!("Kalender 2"), &json!("Kalender 2: Der Kalender ist nicht abrufbar (404).")));
+        std::fs::write(l.ordner.join(DATEI), [0xff, 0xfe]).unwrap();
+        assert!(setzen(&l, &json!({"link": "https://x/gut"})).is_err() && std::fs::read(l.ordner.join(DATEI)).unwrap() == [0xff, 0xfe], "Unlesbares wird nicht überschrieben");
         let _ = std::fs::remove_dir_all(&l.ordner);
     }
 }
