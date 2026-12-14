@@ -1,4 +1,4 @@
-// Prüft das Zusammenführen der Planung (dreiWege, tafelMischen in seite.html): node --test web/ohnepc.test.mjs
+// Prüft das Zusammenführen der Planung (dreiWege, tafelMischen in seite.html) und doppelter Termine (sgZusammen): node --test web/ohnepc.test.mjs
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,4 +28,25 @@ test('fehlendes Feld und null sind gleich, Bäume werden einzeln geführt', () =
   const m = mischen({ karten: [z('a')], baeume: { p: { x: 0, y: 0 } } }, { karten: [z('a', { bis: null })], baeume: { p: { x: 5, y: 0 } } }, { karten: [z('a', { bis: '2026-12-20' })], baeume: { p: { x: 0, y: 0 }, q: null } });
   assert.equal(m.karten[0].bis, '2026-12-20');
   assert.deepEqual(m.baeume, { p: { x: 5, y: 0 }, q: null });
+});
+
+const zusammen = new Function(s.slice(s.indexOf('const sgOhneWer ='), s.indexOf('// @ende-doppelt-js')) + 'return sgZusammen;')();
+const e = (k, titel, von, bis, mehr) => ({ k, titel, zeit: von, bis, tag: 0, wer: ['Tom'], ganz: false, ...mehr });
+const paare = (liste, hand) => zusammen(liste, hand).map(g => g.map(x => x.titel).join(' + '));
+
+test('derselbe Termin heißt im anderen Kalender anders', () => {
+  assert.deepEqual(paare([e('a', 'Turnen', 19, 21), e('a', 'Arbeiten', 17, 18), e('b', 'Tom: Firma arbeiten', 17, 21.5), e('b', 'Tom: Vereinsabend Geräteturnen', 19, 20)]),
+    ['Turnen + Tom: Vereinsabend Geräteturnen', 'Arbeiten + Tom: Firma arbeiten']);
+});
+test('verschiedene Termine bleiben getrennt', () => {
+  const a = e('a', 'Sport', 17, 18);
+  for (const b of [e('b', 'Mia: Sport', 17, 18, { wer: ['Mia'] }), e('b', 'Sport', 18, 19), e('b', 'Sport', 17, 18, { tag: 1 }), e('a', 'Sport', 17, 18), e('b', 'Kino', 17, 18), e('b', 'Sport', 0, 24, { ganz: true })]) assert.equal(paare([a, b]).length, 2, b.titel);
+  assert.equal(paare([e('a', 'Lauf (Auto)', 17, 18), e('b', 'Kino (Auto)', 17, 18)]).length, 2);
+  assert.equal(paare([a, e('b', 'Sport', 17, 18), e('b', 'Sportfest', 17, 18)]).length, 2, 'je Kalender höchstens einer');
+});
+test('von Hand verbunden oder getrennt geht vor', () => {
+  const l = [e('a', 'Turnen', 19, 21), e('b', 'Vereinsabend', 18, 19), e('b', 'Turnen', 19, 21)];
+  assert.deepEqual(paare(l), ['Turnen + Turnen', 'Vereinsabend']);
+  assert.deepEqual(paare(l, [{ titel: ['Vereinsabend', 'Turnen'], zusammen: true }]), ['Turnen + Vereinsabend', 'Turnen']);
+  assert.equal(paare(l, [{ titel: ['Turnen', 'Turnen'], zusammen: false }]).length, 3);
 });

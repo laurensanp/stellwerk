@@ -11,6 +11,8 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
 const DATEI: &str = "kalender.txt";
+/// von Hand verbundene oder getrennte Titel: `[{"titel": [a, b], "zusammen": true}]`
+const PAARE: &str = "kalender-paare.json";
 const TAGE: i64 = 7;
 const HOECHSTENS: usize = 10;
 /// der Reihe nach für neue Kalender; Blau, Gelb und Orange fehlen, so sehen eigene Karten, Überfälliges und „jetzt“ aus
@@ -67,7 +69,27 @@ fn neue_farbe(da: &[Kalender]) -> String {
     FARBEN.iter().find(|f| da.iter().all(|k| k.farbe != **f)).unwrap_or(&FARBEN[da.len() % FARBEN.len()]).to_string()
 }
 
-/// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, leute, wer, fehler?}], "termine": [{k, titel, ort, von, bis, ganz, zone}], "fehler"?}`,
+fn paare(l: &Stellwerk) -> Vec<Value> {
+    std::fs::read(l.ordner.join(PAARE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// Gleiche Titel gelten jede Woche wieder als Paar. Das Zusammenlegen selbst macht die Seite, sie kennt die Zeitzonen
+fn paare_merken(l: &Stellwerk, neu: &[Value], zusammen: bool) -> Result<(), String> {
+    let mut alle = paare(l);
+    for p in neu {
+        let mut t: Vec<&str> = p.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|t| !t.is_empty() && t.chars().count() <= 200).collect();
+        if t.len() != 2 {
+            return Err("Ein Paar braucht zwei Titel.".into());
+        }
+        t.sort_unstable();
+        alle.retain(|a| a["titel"] != json!(t));
+        alle.push(json!({"titel": t, "zusammen": zusammen}));
+    }
+    let alle = &alle[alle.len().saturating_sub(200)..];
+    crate::pruefen::ersetzen(&l.ordner.join(PAARE), json!(alle).to_string().as_bytes()).map_err(|_| format!("{PAARE} ist nicht schreibbar."))
+}
+
+/// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, leute, wer, fehler?}], "termine": [{k, titel, ort, wer, von, bis, ganz, zone}], "paare", "fehler"?}`,
 /// `k` ist die id des Kalenders. Zeiten stehen in der Zone des Termins, umrechnen kann der Browser (er kennt alle Zonen).
 /// Jeder Kalender wird höchstens alle zehn Minuten neu geholt.
 pub fn bericht(l: &Stellwerk) -> Value {
@@ -96,7 +118,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
             t
         }));
     }
-    let mut d = json!({"an": true, "kalender": kalender, "termine": termine});
+    let mut d = json!({"an": true, "kalender": kalender, "termine": termine, "paare": paare(l)});
     if !fehler.is_empty() {
         d["fehler"] = json!(fehler.join(" "));
     }
@@ -126,13 +148,19 @@ fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
 }
 
 /// für `POST /api/kalender`: `{"link": "https://…"}` verbindet einen weiteren, `{"id", "farbe": "#rrggbb"}` färbt ihn,
-/// `{"id", "wer": "=Name"}` zeigt nur diese Person (`+Name` auch Termine für alle, leer alles), `{"id", "weg": true}` trennt ihn
+/// `{"id", "wer": "=Name"}` zeigt nur diese Person (`+Name` auch Termine für alle, leer alles), `{"id", "weg": true}` trennt ihn.
+/// `{"paare": [[titel, titel]], "zusammen": true}` hält Termine aus zwei Kalendern für denselben, mit `false` nie
 pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
     let link = d["link"].as_str().map(|t| t.trim().replacen("webcal://", "https://", 1));
     if let Some(link) = &link {
         holen(l, link)?; // dauert, also noch ohne Sperre
     }
     let sperre = SPERRE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = d["paare"].as_array() {
+        paare_merken(l, p, d["zusammen"] == true)?;
+        drop(sperre);
+        return Ok(bericht(l));
+    }
     let mut alle = lesen(l)?;
     if let Some(link) = link {
         if alle.iter().any(|k| k.link == link) {
@@ -608,6 +636,12 @@ mod tests {
         }
         let d = setzen(&l, &json!({"id": id(&d, 1), "wer": "+Tom von Au"})).unwrap();
         assert_eq!((&d["kalender"][0]["wer"], &d["kalender"][1]["wer"], &d["kalender"][1]["farbe"]), (&json!(""), &json!("+Tom von Au"), &json!("#ab12ef")));
+        for falsch in [json!([["a"]]), json!([["a", 5]]), json!([["a", ""]]), json!(["a", "b"])] {
+            assert!(setzen(&l, &json!({"paare": falsch, "zusammen": true})).is_err(), "{falsch}");
+        }
+        setzen(&l, &json!({"paare": [["b", "a"], ["c", "d"]], "zusammen": true})).unwrap();
+        assert_eq!(setzen(&l, &json!({"paare": [["a", "b"]], "zusammen": false})).unwrap()["paare"],
+            json!([{"titel": ["c", "d"], "zusammen": true}, {"titel": ["a", "b"], "zusammen": false}]));
         let d = setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap();
         assert_eq!((d["kalender"].as_array().unwrap().len(), &d["kalender"][0]["farbe"]), (1, &json!("#ab12ef")));
         assert_eq!(setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap(), json!({"an": false}));

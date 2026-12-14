@@ -54,7 +54,7 @@
   /* Meldeleuchte mit Beschriftung statt Pille: dieselbe Sprache wie die Lampen auf den Feldern */
   .marke { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
   #a-geheim code { font: 13px Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
-  #a-geheim .befehl { max-width: min(30ch, 20vw); } :is(#geheim-neu, #termin) .pn-kopf p { overflow-wrap: anywhere; }
+  #a-geheim .befehl { max-width: min(30ch, 20vw); } :is(#geheim-neu, #termin, #paar) .pn-kopf p { overflow-wrap: anywhere; }
   #a-geheim td:last-child { white-space: nowrap; }
   #a-geheim td:last-child button + button { margin-left: 8px; }
   .marke::before { content: ""; flex: none; border-radius: 50%; }
@@ -375,7 +375,7 @@
   .ls-text { min-height: 200px; flex: none; }
 
   /* Fenster „Projekt hinzufügen“: Schild oben wie der Seitenkopf, darunter Pultfläche wie die Formulare */
-  #projekt-neu, :is(#geheim-neu, #termin) { width: min(560px, calc(100% - 32px)); padding: 0; }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar) { width: min(560px, calc(100% - 32px)); padding: 0; }
   .pn-kopf h2 { margin: 0; }
   .pn-kopf p { margin: 4px 0 0; font-size: 14px; }
   .pn-inhalt { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 6px; }
@@ -386,9 +386,9 @@
   .pn-zeile input { flex: 1; min-width: 0; }
   .pn-klein { margin: 0; font-size: 13px; }
   .pn-klein code, .pn-haken code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
-  #projekt-neu input:not([type]), :is(#geheim-neu, #termin) input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
+  #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar) input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   #projekt-neu .pn-zeile input { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; }
-  #projekt-neu input:focus-visible, :is(#geheim-neu, #termin) input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+  #projekt-neu input:focus-visible, :is(#geheim-neu, #termin, #paar) input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   #projekt-neu input[aria-invalid="true"] { border-color: var(--rot); }
   .pn-haken { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 12px 14px; border-radius: 5px; }
   .pn-haken legend { float: left; margin-bottom: 2px; padding: 0; }
@@ -555,7 +555,7 @@
   * { scrollbar-color: var(--rand-stark) transparent; }
   :focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: 2px; }
   a, .ts-daten a { color: var(--akzent-text); }
-  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), :is(#geheim-neu, #termin) input, .schnell input, .baum-neu select, .suche {
+  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar) input, .schnell input, .baum-neu select, .suche {
     background: var(--grund); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 6px; box-shadow: none; accent-color: var(--akzent); caret-color: var(--akzent); }
   ::placeholder, .suche::placeholder, .terminal-eingabe input::placeholder { color: var(--text-3); }
 
@@ -718,8 +718,8 @@
   .chronik .an .art { background: var(--gruen); } .chronik .aus .art { background: var(--rand-stark); } .chronik .fehler .art { background: var(--rot); }
   .chronik time, .chronik .tag small, .chronik .dauer { color: var(--text-3); }
   .chronik .anzahl { background: var(--flaeche-2); color: var(--text-2); }
-  #projekt-neu, :is(#geheim-neu, #termin) { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
-  #projekt-neu::backdrop, :is(#geheim-neu, #termin)::backdrop { background: rgba(0,0,0,.6); }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar) { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+  #projekt-neu::backdrop, :is(#geheim-neu, #termin, #paar)::backdrop { background: rgba(0,0,0,.6); }
   .pn-kopf { background: none; color: var(--text); padding: 22px 24px 4px; }
   .pn-kopf h2 { font: 600 20px/1.2 var(--schrift); }
   .pn-kopf p, .pn-klein { color: var(--text-2); }
@@ -1159,11 +1159,11 @@
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
     --glas-kante: inset 0 0 0 .5px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.12); }
-  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin) {
+  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin, #paar) {
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
     border-color: transparent; box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .profil-menue, #a-planung :is(.mehr-menue, .tasten-hilfe, .dran) { border-radius: 14px; } .profil-menue button, .mehr-menue button { border-radius: 9px; }
-  #projekt-neu, :is(#geheim-neu, #termin) { border-radius: 20px; } :is(#projekt-neu, #geheim-neu, #termin)::backdrop { background: rgba(0,0,0,.45); }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar) { border-radius: 20px; } :is(#projekt-neu, #geheim-neu, #termin, #paar)::backdrop { background: rgba(0,0,0,.45); }
   @media (max-width: 860px) {
     /* Der Inhalt läuft unter Kopf und Leiste durch; --kopf misst das Skript */
     :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
@@ -1223,7 +1223,7 @@
   .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 8px; margin: 0; padding: 0; list-style: none; }
   .sg-woche > li { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-items: start; } .sg-woche .sg-tag { position: relative; }
   /* @wochenplan: oben liegt, was den ganzen Tag gilt, darunter läuft jeder Tag senkrecht weiter */
-  .sg-ganz { padding: 22px 0 12px; } .sg .sg-tag .sg-ganz > * { padding: 0 0 0 8px; border-left: 4px solid var(--gleis, var(--text)); border-radius: 0; } .sg-ganz > .eigen { --gleis: #9db3f7; } .sg-ganz > .frist { --gleis: var(--gelb); } .sg-ganz > * + * { margin-top: 8px !important; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
+  .sg-ganz { padding: 22px 0 12px; } .sg .sg-tag .sg-ganz > * { position: relative; padding: 0 0 0 12px; border-radius: 0; } .sg-ganz > *::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--gleis, var(--text)); } .sg-ganz > .eigen { --gleis: #9db3f7; } .sg-ganz > .frist { --gleis: var(--gelb); } .sg-ganz > * + * { margin-top: 8px !important; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
   .sg-achse { position: relative; grid-row: 3; } .sg-stunden .sg-achse span { position: absolute; right: 2px; transform: translateY(-50%); font: 400 12px/1 var(--text-schrift); font-variant-numeric: tabular-nums; color: var(--text-3); }
   .sg-stunden .sg-achse .jetzt { z-index: 1; color: var(--akzent-text); font-weight: 600; }
   .sg-tag > .sg-achse { background: linear-gradient(var(--rand-stark), var(--rand-stark)) 0 0 / 4px 100% no-repeat, repeating-linear-gradient(var(--rand) 0 1px, transparent 1px var(--zwei)) 0 0; }
@@ -1262,7 +1262,7 @@
   .sg .sg-rund { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
   .sg .sg-rund:hover { background: var(--flaeche-3); color: var(--text); } .sg-rund .ico { width: 21px; height: 21px; color: inherit; } .sg-blatt .sg-rund { grid-column: 2; grid-row: 3; }
   /* @ziehen: die nächste Aufgabe und Karten im Wochenband auf einen Tag ziehen */
-  .sg-next, .sg-tag .eigen, button.sg-text { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sg-next, .sg-tag .eigen, button.sg-text.eigen { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .sg-griff { display: grid; place-items: center; width: 44px; height: 40px; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
   .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
@@ -1271,6 +1271,9 @@
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
   .sg-schwebt .sg-tag { padding: 10px 0 14px; border-radius: 15px; } .sg-schwebt time { flex-direction: column; align-items: center; gap: 0; } .sg-schwebt b { font-size: 20px; line-height: 28px; }
+  #paar { width: min(420px, calc(100% - 32px)); padding: 0; } #paar h2 { overflow-wrap: anywhere; } .pa-name { margin: 14px 0 2px; font-size: 13px; color: var(--text-2); } .pa-name:first-child { margin-top: 0; }
+  #paar .pa-zeile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--rand); border-radius: 0; background: none; color: var(--text); font: 400 15px/1.35 var(--text-schrift); text-align: left; white-space: normal; }
+  .pa-zeile > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; } .pa-zeile small { display: block; font-size: 13px; color: var(--text-2); } .pa-tun { color: var(--akzent-text); font-size: 14px; }
   #termin { width: min(420px, calc(100% - 32px)); } .te-zeit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .te-zeit input { width: 100%; min-width: 0; min-height: 44px; -webkit-appearance: none; appearance: none; }
   .te-zeit button { grid-column: 2; justify-self: end; margin-top: 6px; padding: 8px 2px; border: 0; background: none; color: var(--text-2); font-size: 13px; } #termin [hidden] { display: none; }
   #termin .pn-fuss { flex-wrap: wrap; } #termin .pn-fuss > :first-child { margin-right: auto; }
@@ -1315,7 +1318,7 @@
   #a-planung .rueck-angebot { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); } #a-planung .rueck-angebot > span:first-child { min-width: 0; overflow-wrap: anywhere; } #a-planung .rueck-angebot button { flex: none; }
   .terminal .monitor-kopf h3 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 860px) {
-    :is(#projekt-neu, #geheim-neu, #termin) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
+    :is(#projekt-neu, #geheim-neu, #termin, #paar) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
     .zl-ohne button, .logblock button { min-height: 44px; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
     .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
@@ -1645,6 +1648,13 @@
       <p class="ls-fehler" id="te-fehler" role="alert"></p>
     </div>
     <footer class="pn-fuss"><button type="button" data-te="weg">Vom Tag nehmen</button><button type="button" data-te="planung">Planung</button><button type="submit" class="pn-los">Speichern</button></footer>
+  </form>
+</dialog>
+<dialog id="paar" aria-labelledby="pa-titel">
+  <form method="dialog" class="pn-form">
+    <header class="pn-kopf"><h2 id="pa-titel"></h2></header>
+    <div class="pn-inhalt"><div class="pa-liste"></div><p class="ls-fehler" role="alert"></p></div>
+    <footer class="pn-fuss"><button type="submit">Schließen</button></footer>
   </form>
 </dialog>
 <dialog id="projekt-neu" aria-labelledby="pn-titel">
@@ -2690,15 +2700,72 @@ function sgZeit(iso, zone) {
     return new Date(erst - (dort(erst) - utc));   // zweiter Schritt stimmt auch am Tag der Zeitumstellung
   } catch { return hier; }
 }
+// @doppelt-js: derselbe Termin aus zwei Kalendern wird ein Eintrag. Er gilt als derselbe bei gleicher Person, überlappender Zeit und
+// gemeinsamem Wort („Turnen“, „Vereinsabend Geräteturnen“); von Hand verbundene oder getrennte Titel gehen vor. Je Kalender höchstens einer
+const sgOhneWer = t => t.replace(/^[^:]*:\s*/, '') || t;   // „Tom: Kino“ → „Kino“
+function sgZusammen(liste, paare = []) {
+  const schluessel = (a, b) => [a.titel, b.titel].sort().join('\n'), hand = new Map(paare.map(p => [[...p.titel].sort().join('\n'), p.zusammen]));
+  const worte = x => (sgOhneWer(x.titel).replace(/\(.*?\)/g, ' ').toLowerCase().match(/\p{L}{4,}/gu) || []).filter(w => !/^(eine[rnms]?|beim|nach|oder|noch|nicht|unter|über)$/.test(w));
+  const gleich = (a, b) => {
+    const zeit = a.ganz || b.ganz ? a.ganz && b.ganz : a.zeit === b.zeit || Math.min(a.bis, b.bis) > Math.max(a.zeit, b.zeit);
+    const wer = a.wer.length || b.wer.length ? a.wer.some(w => b.wer.includes(w)) : true;
+    return zeit && wer && worte(a).some(v => worte(b).some(w => v.includes(w) || w.includes(v)));
+  };
+  const paar = [];
+  liste.forEach((a, i) => liste.slice(i + 1).forEach(b => {
+    const fest = hand.get(schluessel(a, b));
+    if (a.k !== b.k && a.tag === b.tag && (fest ?? gleich(a, b))) paar.push({ a, b, rang: (fest ? 0 : 1e12) + Math.abs(a.zeit - b.zeit) });
+  }));
+  const gruppe = new Map(liste.map(x => [x, [x]]));
+  for (const { a, b } of paar.sort((p, q) => p.rang - q.rang)) {
+    const g = gruppe.get(a), h = gruppe.get(b);
+    if (g === h || g.some(x => h.some(y => x.k === y.k || hand.get(schluessel(x, y)) === false))) continue;
+    g.push(...h); for (const x of h) gruppe.set(x, g);
+  }
+  return [...new Set(gruppe.values())];
+}
+// @ende-doppelt-js
 function sgTermine() {
-  const uhr = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0);
+  const uhr = d => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0), heute = mittag(Date.now());
   const farben = Object.fromEntries((sgKalender.kalender || []).map(k => [k.id, k.farbe]));
-  return (sgKalender.termine || []).flatMap(x => {
-    const von = sgZeit(x.von, x.ganz ? '' : x.zone), bis = sgZeit(x.bis, x.ganz ? '' : x.zone_bis ?? x.zone), letzter = new Date(Math.max(von, bis - 1));
+  const alle = (sgKalender.termine || []).map(x => {
+    const von = +sgZeit(x.von, x.ganz ? '' : x.zone), bis = +sgZeit(x.bis, x.ganz ? '' : x.zone_bis ?? x.zone);
+    return { k: x.k, titel: x.titel, wer: x.wer || [], ort: x.ort?.split(',')[0], tag: Math.max(0, Math.round((mittag(von) - heute) / 864e5)), zeit: von, bis, ganz: x.ganz || bis - von >= 864e5, ohneUhr: x.ganz };
+  }).filter(x => x.tag < 7 && mittag(Math.max(x.zeit, x.bis - 1)) >= heute);   // was heute schon vorbei ist, zählt noch: sein Gegenstück kann länger gehen
+  return sgZusammen(alle, sgKalender.paare).flatMap(teile => {
+    teile.sort((a, b) => sgOhneWer(a.titel).length - sgOhneWer(b.titel).length);
+    const [x] = teile, zeit = Math.min(...teile.map(t => t.zeit)), bis = Math.max(...teile.map(t => t.bis)), letzter = Math.max(zeit, bis - 1), lang = mittag(letzter) > mittag(zeit);
     if (letzter < Date.now()) return [];
-    const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
-    const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
-    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5, info: x.ort?.split(',')[0], farbe: farben[x.k] }];
+    const auch = teile.slice(1).map(t => t.titel).filter(t => sgOhneWer(t).toLowerCase() !== sgOhneWer(x.titel).toLowerCase()).join(', ');
+    return [{ tag: x.tag, text: x.titel, klein: [auch, lang ? 'bis ' + new Date(letzter).toLocaleDateString('de-DE', { weekday: 'short' }) : x.ohneUhr ? '' : uhr(zeit)].filter(Boolean).join(', '),
+      zeit: x.ohneUhr ? 1 : zeit, bis, ganz: x.ganz, info: [auch, teile.find(t => t.ort)?.ort].filter(Boolean).join(', '), farben: [...new Set(teile.map(t => farben[t.k]).filter(Boolean))], teile }];
+  });
+}
+const sgFarbe = (x, nach = 'bottom') => x.farben?.length > 1 ? `linear-gradient(to ${nach}, ${x.farben.map((f, i, a) => `${f} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(', ')})` : x.farben?.[0];
+// Antippen eines Kalendertermins: derselbe wie ein anderer an diesem Tag, oder doch nicht. Ohne zweiten Kalender gibt es nichts zu wählen
+const paDialog = document.getElementById('paar');
+paDialog.addEventListener('click', ev => { if (ev.target === paDialog) paDialog.close(); });   // daneben getippt
+const sgPartner = (x, dinge) => dinge.filter(y => y.teile && y !== x && !y.teile.some(a => x.teile.some(b => a.k === b.k)));
+function sgAntippbar(el, x, dinge) {
+  el.type = 'button'; el.setAttribute('aria-haspopup', 'dialog');
+  el.addEventListener('click', () => {
+    const name = t => sgKalender.kalender.find(k => k.id === t.k)?.name, wann = t => t.ganz ? 'ganztags' : sgUhr(t.zeit) + (t.bis > t.zeit ? '–' + sgUhr(t.bis) : '');
+    const zeile = (titel, klein, knopf, paare, zusammen) => {
+      const b = knoten('button', 'pa-zeile'), text = knoten('span', '', titel); b.type = 'button';
+      text.append(knoten('small', '', klein)); b.append(text, knoten('span', 'pa-tun', knopf));
+      b.addEventListener('click', async () => {
+        b.disabled = true; $(paDialog, '.ls-fehler').textContent = '';
+        try { sgKalender = await post('/api/kalender', { paare, zusammen }); paDialog.close(); sgWocheZeigen(...sgZuletzt); }
+        catch (e) { $(paDialog, '.ls-fehler').textContent = e.message; b.disabled = false; }
+      });
+      return b;
+    };
+    const eins = x.teile.length > 1, titel = (a, b) => a.flatMap(s => b.map(t => [s.titel, t.titel]));
+    $(paDialog, 'h2').textContent = x.text;
+    $(paDialog, '.pa-liste').replaceChildren(
+      ...(eins ? [knoten('p', 'pa-name', 'Zusammengelegt aus'), ...x.teile.map(t => zeile(t.titel, [name(t), wann(t)].join(', '), 'Trennen', titel([t], x.teile.filter(y => y !== t)), false))] : []),
+      ...(sgPartner(x, dinge).length ? [knoten('p', 'pa-name', 'Derselbe Termin wie'), ...sgPartner(x, dinge).map(y => zeile(y.text, [y.teile.map(name).join(', '), wann(y)].join(', '), 'Zusammenlegen', titel(x.teile, y.teile), true))] : []));
+    $(paDialog, '.ls-fehler').textContent = ''; paDialog.showModal();
   });
 }
 function sgTage(p, ablauf) {
@@ -2725,8 +2792,8 @@ function sgGleis(dinge, i) {
   const g = knoten('span', 'sg-gleis'), null_ = new Date(), ohne = dinge.filter(x => !sgMitZeit(x)); null_.setHours(0, 0, 0, 0); null_.setDate(null_.getDate() + i);
   const ort = t => Math.max(0, Math.min(100, ((t - null_) / 36e5 - 6) / 18 * 100)), teil = (klasse, a, b, farbe) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; if (farbe) t.style.background = farbe; g.append(t); };
   g.setAttribute('aria-hidden', 'true');
-  ohne.forEach((x, n) => teil('ganz' + sgArt(x), n / ohne.length * 100, (n + 1) / ohne.length * 100, x.farbe));
-  for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3), x.farbe);
+  ohne.forEach((x, n) => teil('ganz' + sgArt(x), n / ohne.length * 100, (n + 1) / ohne.length * 100, sgFarbe(x, 'right')));
+  for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3), sgFarbe(x, 'right'));
   if (!i) teil('jetzt', ort(Date.now()), ort(Date.now()));
   return g;
 }
@@ -2752,19 +2819,20 @@ function sgFrei(li, i, ab) {
 function sgPlanZeigen(tage) {
   const i = sgTagWahl, jetzt = Date.now(), dinge = tage[i].dinge, zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), aus = [];
   const inhalt = x => {
-    if (!x.karte) return x.text;
-    const b = knoten('button', 'sg-text eigen', x.text); b.type = 'button';
+    if (!x.karte && !(x.teile && (x.teile.length > 1 || sgPartner(x, dinge).length))) return x.text;
+    const b = knoten('button', 'sg-text' + (x.karte ? ' eigen' : ''), x.text); b.type = 'button';
+    if (x.teile) { sgAntippbar(b, x, dinge); return b; }
     b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte);
     return b;
   };
-  for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein, 0, x.farbe));
+  for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein, 0, sgFarbe(x)));
   let ende = i ? 0 : jetzt, vor = null;
   for (const x of zeiten) {
     const frei = x.zeit - ende, laeuft = x.zeit <= jetzt, lang = x.bis > x.zeit ? x.bis - x.zeit : 0;
     if (!i && !vor && !laeuft) aus.push(sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Noch ' + sgDauer(frei) + ' frei', '', Math.min(90, Math.max(44, frei / 6e4 * .4))), i, jetzt));
     else if (!ende ? new Date(x.zeit).getHours() > 8 : vor && frei >= 18e5) aus.push(sgFrei(sgHalt('', '', ende ? sgDauer(frei) + ' frei' : 'Bis ' + sgUhr(x.zeit) + ' frei', '', ende ? Math.min(90, Math.max(34, frei / 6e4 * .4)) : 0), i, ende));
     const klein = [x.info, laeuft ? lang && 'noch ' + sgDauer(x.bis - jetzt) : lang && sgDauer(lang), vor && frei < 0 && 'gleichzeitig mit ' + vor.text].filter(Boolean).join(', ');
-    aus.push(sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, lang / 6e4 * .6), x.farbe));
+    aus.push(sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, lang / 6e4 * .6), sgFarbe(x)));
     if (!vor || (x.bis || x.zeit) > ende) { ende = Math.max(ende, x.bis || x.zeit); vor = x; }
   }
   if (!vor) {
@@ -2815,13 +2883,14 @@ function sgWocheBreit(tage) {
     const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time'), ganz = knoten('div', 'sg-ganz'), achse = knoten('div', 'sg-achse'); d.setDate(d.getDate() + i);
     li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute');
     const eintrag = (x, klein) => {
-      const b = knoten(x.karte ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : '')); b.append(knoten('span', '', x.text));
+      const paar = x.teile && (x.teile.length > 1 || sgPartner(x, dinge).length), b = knoten(x.karte || paar ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : '')); b.append(knoten('span', '', x.text));
       for (const k of klein) if (k) b.append(knoten('small', '', k));
       b.title = [x.text, ...klein].filter(Boolean).join('\n');
       if (x.karte) { b.type = 'button'; b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte); }
+      if (paar) sgAntippbar(b, x, dinge);
       return b;
     };
-    ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => { const el = eintrag(x, [x.klein]); if (x.farbe) el.style.setProperty('--gleis', x.farbe); return el; }));
+    ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => { const el = eintrag(x, [x.klein]); if (x.teile) el.style.setProperty('--gleis', sgFarbe(x)); return el; }));
     achse.style.height = y(bis) + 'px';
     const zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), spur = [];
     if (!i) {
@@ -2832,7 +2901,7 @@ function sgWocheBreit(tage) {
     for (const x of zeiten) {
       const a = sgStunde(x.zeit, i), e = Math.max(a, sgStunde(x.bis || x.zeit, i)), laeuft = x.zeit <= jetzt;
       let s = spur.findIndex(bis => bis <= a); if (s < 0) s = spur.length; spur[s] = e;   // Gleichzeitiges liegt nebeneinander
-      const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px'; if (x.farbe) t.style.background = x.farbe;
+      const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px'; if (x.teile) t.style.background = sgFarbe(x);
       const el = setze(eintrag(x, [sgUhr(x.zeit) + (x.bis > x.zeit ? '–' + sgUhr(x.bis) : ''), laeuft && x.bis > jetzt && 'noch ' + sgDauer(x.bis - jetzt), x.info]), y(a)); el.dataset.y = y(a);
       achse.append(t, el);
     }
