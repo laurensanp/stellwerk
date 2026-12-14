@@ -1216,15 +1216,27 @@
   .sg h3 { margin: 0; font: 600 17px/1.3 var(--schrift); letter-spacing: -.005em; overflow-wrap: anywhere; }
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
   /* die Woche als Gleisbild: sieben Abschnitte, belegte leuchten wie auf dem Stelltisch */
-  .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .sg-woche .sg-tag { position: relative; min-height: 132px; padding-right: 10px; }
+  .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .sg-woche > li { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-items: start; } .sg-woche .sg-tag { position: relative; }
+  /* @wochenplan: oben liegt, was den ganzen Tag gilt, darunter läuft jeder Tag senkrecht weiter */
+  .sg-ganz { padding: 22px 0 12px; } .sg-ganz > :first-child { margin-top: 0 !important; } .sg-ganz:empty { padding-bottom: 0; }
+  .sg-achse { position: relative; grid-row: 3; } .sg-stunden .sg-achse span { position: absolute; right: 2px; transform: translateY(-50%); font: 400 12px/1 var(--text-schrift); font-variant-numeric: tabular-nums; color: var(--text-3); }
+  .sg-stunden .sg-achse .jetzt { z-index: 1; color: var(--akzent-text); font-weight: 600; }
+  .sg-tag > .sg-achse { background: linear-gradient(var(--rand-stark), var(--rand-stark)) 0 0 / 4px 100% no-repeat, repeating-linear-gradient(var(--rand) 0 1px, transparent 1px var(--zwei)) 0 0; }
+  .sg-achse i { position: absolute; left: 0; width: 4px; background: var(--text); } .sg-achse i.eigen { background: #9db3f7; } .sg-achse i.frist { background: var(--gelb); } .sg-achse i.vorbei { background: var(--grund); opacity: .6; }
+  .sg-achse i.jetzt { z-index: 1; left: -4px; width: 12px; height: 12px; border-radius: 50%; transform: translateY(-50%); background: var(--akzent); box-shadow: 0 0 0 4px var(--grund); }
+  .sg-achse i.sg-marke { z-index: 3; width: 100%; height: 2px; transform: translateY(-50%); background: #9db3f7; pointer-events: none; }
+  .sg .sg-achse > :is(.eigen, .sg-fest):not(i) { position: absolute; left: calc(var(--spuren) + 6px); width: auto; right: 0; margin: -3px 0 0; padding: 0 0 2px; font-size: 14px; line-height: 1.3; }
+  .sg-tag :is(.eigen, .sg-fest) > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .sg-achse small { line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1100px) { .sg-woche { column-gap: 4px; } .sg .sg-achse > :is(.eigen, .sg-fest):not(i), .sg .sg-ganz > * { font-size: 12.5px; } .sg-achse small { font-size: 12px; } }
+  .sg-geist b { margin-right: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
   .sg-gleis { position: absolute; top: 46px; left: 0; right: 0; height: 4px; overflow: hidden; background: var(--rand-stark); }
   .sg-gleis i { position: absolute; top: 0; bottom: 0; background: var(--text); } .sg-gleis .eigen { background: #9db3f7; } .sg-gleis .frist { background: var(--gelb); } .sg-gleis .ganz { opacity: .38; } .sg-gleis .jetzt { min-width: 3px; background: var(--akzent); }
   .sg-plan { display: none; }
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
-  .sg-woche time + * { margin-top: 24px !important; }
+  .sg-woche .sg-tag time { grid-row: 1; padding-bottom: 12px; } .sg-ganz { grid-row: 2; }
   .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font: 400 14.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
   .sg-tag button:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; } .sg .sg-tag .sg-fest.leise { font-size: 14.5px; color: var(--text-2); }
   .sg-tag small { display: block; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2); } .sg .sg-tag .eigen { color: #9db3f7; }   /* aus dem Stellwerk blau, aus dem Kalender weiß */
@@ -1251,7 +1263,7 @@
   .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
   html.sg-zieht, html.sg-zieht * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; } .sg-quelle { opacity: .4; }
-  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg .sg-woche .sg-tag.ziel, .sg .sg-frei.ziel { background: color-mix(in oklab, #9db3f7 14%, var(--grund)); }
+  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg .sg-woche .sg-tag.ziel, .sg .sg-frei.ziel { background: color-mix(in oklab, #9db3f7 8%, var(--grund)); }
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
   .sg-schwebt .sg-tag { padding: 10px 0 14px; border-radius: 15px; } .sg-schwebt time { flex-direction: column; align-items: center; gap: 0; } .sg-schwebt b { font-size: 20px; line-height: 28px; }
@@ -1278,7 +1290,7 @@
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
     /* @fahrplan: die Woche in einer Zeile, darunter läuft das Gleis des gewählten Tages senkrecht. Ohne Grid, Safari zog dessen Zeilen weit auseinander */
-    .sg-woche { display: flex; gap: 3px; } .sg-woche .sg-tag { flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; }
+    .sg-woche { display: flex; gap: 3px; } .sg-woche .sg-tag { display: block; flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; }
     .sg .sg-woche .sg-wahl { display: block; position: relative; width: 100%; min-height: 70px; margin: 0; padding: 7px 0 16px; border-radius: 10px !important; text-align: center; overflow-wrap: normal; hyphens: none; text-decoration: none; }
     .sg .sg-woche .sg-wahl[aria-pressed="true"] { background: var(--flaeche-2); } .sg-wahl small { font-size: 12.5px; line-height: 18px; } .sg-wahl b { display: block; font-size: 20px; line-height: 26px; }
     .sg-tag.heute .sg-wahl small { color: var(--akzent-text); } .sg-wahl .sg-gleis { top: auto; bottom: 8px; left: 5px; right: 5px; }
@@ -2488,7 +2500,7 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
 const sgA = document.getElementById('a-signale'), sgPc = $(sgA, '.sg-pc'), sgPost = $(sgA, '.sg-post'), sgWoche = $(sgA, '.sg-woche');
 let sgIdee = '', sgPcZeigen = () => {};   // die Idee, die oben liegt
 const sgGesehen = new Set();   // erst kommen alle einmal dran
-let sgKalender = MERKT && lager.lesen('/api/kalender') || {}, sgTagAuf = -1;   // aufgeklappter Tag im Wochenband
+let sgKalender = MERKT && lager.lesen('/api/kalender') || {};
 let sgTick = 0, sgLaeuft = null, sgUpdates = [];
 let sgWeg = [];   // Ausgeblendetes merkt sich der Server, sonst fehlt es nur auf einem Gerät
 localStorage.removeItem('signale-weg');
@@ -2660,7 +2672,7 @@ function sgTermine() {
     if (letzter < Date.now()) return [];
     const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
     const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
-    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5 }];
+    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5, info: x.ort?.split(',')[0] }];
   });
 }
 function sgTage(p, ablauf) {
@@ -2742,7 +2754,7 @@ wischbar(sgPlan, { weg: r => {   // zum Nachbartag, wie umgeblättert
 } });
 sgSchmal.addEventListener('change', () => sgZuletzt && sgWocheZeigen(...sgZuletzt));
 function sgWocheZeigen(p, ablauf) {
-  const tage = sgTage(p, ablauf), stand = [new Date().toDateString(), Math.floor(Date.now() / 6e4), sgTagAuf, sgTagWahl, sgSchmal.matches, JSON.stringify(tage)].join();
+  const tage = sgTage(p, ablauf), stand = [new Date().toDateString(), Math.floor(Date.now() / 6e4), innerHeight, sgTagWahl, sgSchmal.matches, JSON.stringify(tage)].join();
   sgZuletzt = [p, ablauf];
   if (sgZug || wischt === sgPlan || sgWoche.stand === stand) return;
   sgWoche.stand = stand;
@@ -2759,23 +2771,60 @@ function sgWocheZeigen(p, ablauf) {
     if (fokus) sgWoche.children[fokus].firstChild.focus({ preventScroll: true });
     return sgPlanZeigen(tage);
   }
-  sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
-    const d = new Date(); d.setDate(d.getDate() + i);
-    const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
-    li.dataset.tag = i; li.append(sgGleis(dinge, i));
-    zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
-    const zahl = dinge.length < 5 || sgTagAuf === i ? dinge.length : 3;
-    for (const x of dinge.slice(0, zahl)) {
-      const b = knoten(x.karte ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : ''), x.text);
-      if (x.klein) b.append(knoten('small', '', x.klein));
+  sgWocheBreit(tage);
+}
+// @wochenplan-js: am PC hat jeder Tag sein eigenes senkrechtes Gleis, alle an derselben Uhrzeitachse und im selben Maßstab
+let sgMass = { von: 8, bis: 20, h: 30 };   // gezeigte Stunden, Pixel je Stunde
+const sgStunde = (t, i) => { const d = new Date(t), tag = d.toLocaleDateString('sv'); return tag < tagIso(i) ? 0 : tag > tagIso(i) ? 24 : d.getHours() + d.getMinutes() / 60; };
+function sgWocheBreit(tage) {
+  const jetzt = Date.now(), nun = sgStunde(jetzt, 0), alle = tage.flatMap(({ i, dinge }) => dinge.filter(sgMitZeit).flatMap(x => [sgStunde(x.zeit, i), sgStunde(x.bis || x.zeit, i)]));
+  const von = Math.floor(Math.min(8, nun, ...alle) / 2) * 2, bis = Math.min(24, Math.ceil(Math.max(20, nun + .5, ...alle) / 2) * 2), h = Math.max(28, Math.min(46, (innerHeight - 400) / (bis - von)));
+  sgMass = { von, bis, h };
+  const y = std => Math.round((Math.max(von, Math.min(bis, std)) - von) * h), setze = (el, top, hoch) => { el.style.top = top + 'px'; if (hoch !== undefined) el.style.height = hoch + 'px'; return el; };
+  const uhren = knoten('li', 'sg-stunden'), leiste = knoten('div', 'sg-achse'); uhren.setAttribute('aria-hidden', 'true'); leiste.style.height = y(bis) + 'px';
+  for (let t = von; t <= bis; t += 2) if (Math.abs(y(t) - y(nun)) > 15) leiste.append(setze(knoten('span', '', t + ':00'), y(t)));
+  leiste.append(setze(knoten('span', 'jetzt', sgUhr(jetzt)), y(nun))); uhren.append(leiste);
+  sgWoche.style.setProperty('--zwei', 2 * h + 'px');
+  sgWoche.replaceChildren(uhren, ...tage.map(({ i, dinge }) => {
+    const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time'), ganz = knoten('div', 'sg-ganz'), achse = knoten('div', 'sg-achse'); d.setDate(d.getDate() + i);
+    li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute');
+    const eintrag = (x, klein) => {
+      const b = knoten(x.karte ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : '')); b.append(knoten('span', '', x.text));
+      for (const k of klein) if (k) b.append(knoten('small', '', k));
+      b.title = [x.text, ...klein].filter(Boolean).join('\n');
       if (x.karte) { b.type = 'button'; b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte); }
-      li.append(b);
+      return b;
+    };
+    ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => eintrag(x, [x.klein])));
+    achse.style.height = y(bis) + 'px';
+    const zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), spur = [];
+    if (!i) {
+      const vorbei = setze(knoten('i', 'vorbei'), 0, y(nun)), n = zeiten[0], frei = n ? n.zeit - jetzt : 0;
+      achse.append(vorbei, setze(knoten('i', 'jetzt'), y(nun)));
+      if (!n || y(sgStunde(n.zeit, 0)) - y(nun) > 46) { const t = setze(knoten('div', 'sg-fest leise', n ? 'Noch ' + sgDauer(frei) + ' frei' : 'Heute nichts mehr'), y(nun)); t.dataset.y = y(nun); achse.append(t); }
     }
-    if (zahl < dinge.length) { const b = knoten('button', 'leise', dinge.length - zahl + ' weitere'); b.type = 'button'; b.addEventListener('click', () => { sgTagAuf = i; sgWocheZeigen(p, ablauf); }); li.append(b); }
-    if (!dinge.length && !i) li.append(knoten('div', 'sg-fest leise', 'Frei'));
+    for (const x of zeiten) {
+      const a = sgStunde(x.zeit, i), e = Math.max(a, sgStunde(x.bis || x.zeit, i)), laeuft = x.zeit <= jetzt;
+      let s = spur.findIndex(bis => bis <= a); if (s < 0) s = spur.length; spur[s] = e;   // Gleichzeitiges liegt nebeneinander
+      const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px';
+      const el = setze(eintrag(x, [sgUhr(x.zeit) + (x.bis > x.zeit ? '–' + sgUhr(x.bis) : ''), laeuft && x.bis > jetzt && 'noch ' + sgDauer(x.bis - jetzt), x.info]), y(a)); el.dataset.y = y(a);
+      achse.append(t, el);
+    }
+    achse.style.setProperty('--spuren', Math.max(1, spur.length) * 6 + 'px');
+    li.append(zeit, sgGleis(dinge.filter(x => !sgMitZeit(x)), 1), ganz, achse);   // oben liegt, was den ganzen Tag gilt
     return li;
   }));
+  sgHoehenSetzen();
 }
+// Jeder Eintrag steht auf Höhe seiner Uhrzeit; liegt dort noch der vorige, rutscht er darunter
+function sgHoehenSetzen() {
+  for (const achse of sgWoche.querySelectorAll('.sg-tag > .sg-achse')) {
+    let frei = 0;
+    for (const el of achse.querySelectorAll('[data-y]')) { const top = Math.max(+el.dataset.y, frei); el.style.top = top + 'px'; frei = top + el.offsetHeight + 4; }
+    achse.style.minHeight = frei + 'px';
+  }
+}
+new ResizeObserver(sgHoehenSetzen).observe(sgWoche);
 // Das Loslassen nach Ziehen oder Wischen zählt nicht noch als Klick
 function klickSchlucken() {
   const klick = ev => { ev.preventDefault(); ev.stopPropagation(); };
@@ -2786,6 +2835,7 @@ let wischt = null;   // solange wird nicht neu gezeichnet, sonst verschwände es
 function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
   const lage = x => `translateX(${x}px) rotate(${x * kipp}deg)`;
   el.classList.add('wischbar');
+  el.addEventListener('touchmove', ev => { if (wischt === el && ev.cancelable) ev.preventDefault(); }, { passive: false });   // einmal seitlich, bleibt seitlich: ein Daumen läuft im Bogen, sonst bricht das Scrollen das Wischen ab
   el.addEventListener('pointerdown', ev => {
     if (wischt || ev.pointerType === 'mouse' || !ev.isPrimary || ev.clientX < 20 || ev.target.closest('.sg-griff, .zettel-form, .p-teile')) return;   // ganz links beginnt die Zurück-Geste
     const w = { x: ev.clientX, y: ev.clientY, dx: 0, v: 0, t: ev.timeStamp, an: false }, ab = new AbortController();
@@ -2804,8 +2854,9 @@ function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
       const dx = e.clientX - w.x, dy = e.clientY - w.y;
       if (!w.an) {
         if (sgZug?.geist) return ab.abort();   // lange gedrückt: die Karte wird schon auf einen Tag gezogen
-        if (Math.hypot(dx, dy) < 9) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.2) return ab.abort();   // senkrecht ist Scrollen
+        if (Math.hypot(dx, dy) < 6) return;   // vor den etwa 10 px, ab denen iOS zu scrollen beginnt
+        if (Math.abs(dy) > Math.abs(dx) * 1.5) return ab.abort();   // senkrecht ist Scrollen
+        if (Math.abs(dx) < Math.abs(dy)) return;   // noch unklar, der nächste Punkt entscheidet
         w.an = true; wischt = el; el.classList.add('wischt'); wurzel.classList.add('wischt');
       }
       const dt = e.timeStamp - w.t;
@@ -2835,7 +2886,7 @@ function sgLos() {
   z.geist = knoten('div', 'sg-geist', ohneEtikett(z.karte.titel)); document.body.append(z.geist);
   document.documentElement.classList.add('sg-zieht'); z.el.classList.add('sg-quelle');
   // ist die Woche nicht ganz zu sehen, schwebt sie herein
-  if (r.top < oben || r.bottom > unten) {
+  if (sgSchmal.matches ? r.top < oben || r.bottom > unten : Math.min(r.bottom, unten) - Math.max(r.top, oben) < 260) {
     z.woche = knoten('ol', 'sg-schwebt');
     for (let i = 0; i < 7; i++) {
       const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute')), zeit = knoten('time'); d.setDate(d.getDate() + i);
@@ -2850,12 +2901,30 @@ function sgFolgen() {
   z.geist.style.transform = `translate(${Math.max(8, Math.min(innerWidth - b - 8, z.x - b / 2))}px, ${Math.max(8, Math.min(z.y, z.woche ? z.woche.offsetTop + 6 : z.y) - h - 14)}px)`;   // über dem Finger und über den Tageszahlen
   const ziel = document.elementFromPoint(z.x, z.y)?.closest('.sg-tag, .sg-frei');
   if (ziel !== z.ziel) { z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; }
+  sgZielzeit(z);
+}
+// Am PC sagt die Höhe im Tag die Uhrzeit, auf Viertelstunden genau und heute nie in der Vergangenheit; über der Achse gilt nur der Tag
+function sgZielzeit(z) {
+  const achse = z.ziel?.querySelector(':scope > .sg-achse');
+  z.marke?.remove(); z.marke = null;
+  if (!achse && !z.zeit) return;
+  const oben = achse?.getBoundingClientRect().top, { von, bis, h } = sgMass;
+  z.zeit?.remove(); z.zeit = null;
+  if (!achse) return;
+  delete z.ziel.dataset.uhr;
+  if (z.y < oben) return;
+  let m = Math.round((von + (z.y - oben) / h) * 4) * 15;
+  if (z.ziel.dataset.tag === '0') m = Math.max(m, Math.ceil(sgStunde(Date.now(), 0) * 4) * 15);
+  m = Math.min(m, bis * 60 - 15, 1425);
+  const uhr = z.ziel.dataset.uhr = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  z.marke = knoten('i', 'sg-marke'); z.marke.style.top = (m / 60 - von) * h + 'px'; achse.append(z.marke);
+  z.zeit = knoten('b', '', uhr); z.geist.prepend(z.zeit);
 }
 function sgEnde(ablegen) {
   const z = sgZug; if (!z) return;
   sgZug = null; clearTimeout(z.uhr);
   if (!z.geist) return;
-  z.geist.remove(); z.woche?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
+  z.geist.remove(); z.woche?.remove(); z.marke?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
   klickSchlucken();
   if (ablegen && z.ziel) { sgTagWahl = +z.ziel.dataset.tag; terminOeffnen(z.karte, tagIso(sgTagWahl), z.ziel.dataset.uhr); }
 }

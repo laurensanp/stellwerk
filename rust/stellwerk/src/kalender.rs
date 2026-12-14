@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 const DATEI: &str = "kalender.txt";
 const TAGE: i64 = 7;
 
-/// für `GET /api/kalender`: `{"an", "name", "termine": [{titel, von, bis, ganz, zone}]}`. Zeiten stehen in der Zone des Termins,
+/// für `GET /api/kalender`: `{"an", "name", "termine": [{titel, ort, von, bis, ganz, zone}]}`. Zeiten stehen in der Zone des Termins,
 /// umrechnen kann der Browser (er kennt alle Zonen). Höchstens alle zehn Minuten neu geholt.
 pub fn bericht(l: &Stellwerk) -> Value {
     let heute = crate::ortszeit(SystemTime::now())[..10].to_owned();
@@ -303,7 +303,7 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
                 continue;
             }
             let titel = klartext(&feld(e, "SUMMARY"));
-            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone, "zone_bis": zone_bis}));
+            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "ort": klartext(&feld(e, "LOCATION")), "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone, "zone_bis": zone_bis}));
         }
     }
     aus.sort_by(|a, b| text(a, "von").cmp(text(b, "von")));
@@ -361,7 +361,7 @@ mod tests {
     fn kalender() {
         let t = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Privat\r\n\
             BEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20261102T170000\r\nDTEND;TZID=Europe/Berlin:20261102T183000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,TH\r\nEXDATE;TZID=Europe/Berlin:20261217T170000\r\nSUMMARY:Bad\r\n minton\\, Halle 2\r\nBEGIN:VALARM\r\nSUMMARY:Alarm\r\nDURATION:P9D\r\nEND:VALARM\r\nEND:VEVENT\r\n\
-            BEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261216T170000\r\nDTSTART;TZID=Europe/Berlin:20261216T190000\r\nDTEND;TZID=Europe/Berlin:20261216T200000\r\nSUMMARY:Später\r\nEND:VEVENT\r\n\
+            BEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261216T170000\r\nDTSTART;TZID=Europe/Berlin:20261216T190000\r\nDTEND;TZID=Europe/Berlin:20261216T200000\r\nLOCATION:Halle 2\\, Nord\r\nSUMMARY:Später\r\nEND:VEVENT\r\n\
             BEGIN:VEVENT\r\nUID:b\r\nDTSTART;VALUE=DATE:20261210\r\nDTEND;VALUE=DATE:20261216\r\nSUMMARY:Urlaub\r\nEND:VEVENT\r\n\
             BEGIN:VEVENT\r\nUID:c\r\nDTSTART:20261215T080000Z\r\nDURATION:PT1H\r\nEND:VEVENT\r\n\
             BEGIN:VEVENT\r\nUID:d\r\nDTSTART:20261215T080000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Abgesagt\r\nEND:VEVENT\r\n\
@@ -371,6 +371,7 @@ mod tests {
         let kurz: Vec<String> = d.iter().map(|e| format!("{} {} {}", &text(e, "von")[5..16], text(e, "titel"), text(e, "zone"))).collect();
         assert_eq!(kurz, ["12-10T00:00 Urlaub ", "12-12T08:00 Sechsmal UTC", "12-13T08:00 Sechsmal UTC", "12-14T08:00 Sechsmal UTC",
             "12-14T17:00 Badminton, Halle 2 Europe/Berlin", "12-15T08:00 Ohne Titel UTC", "12-16T19:00 Später Europe/Berlin"]);
+        assert_eq!(d.iter().map(|e| text(e, "ort")).filter(|o| !o.is_empty()).collect::<Vec<_>>(), ["Halle 2, Nord"]);
         assert_eq!((text(&d[0], "bis"), &d[0]["ganz"], text(&d[4], "bis")), ("2026-12-16T00:00:00", &json!(true), "2026-12-14T18:30:00"));
         assert_eq!(name(t), "Privat");
     }
