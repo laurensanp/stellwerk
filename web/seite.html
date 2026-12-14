@@ -1290,6 +1290,11 @@
     :is(#projekt-neu, #geheim-neu, #termin) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
     .sg-woche .sg-tag button.leise { min-height: 40px; } .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
+  /* @wischen */
+  .wischbar { touch-action: pan-y pinch-zoom; } .wischt .inhalt { overflow-x: hidden; }
+  .p-projekt .p-liste { position: relative; } .p-zeile.wischt { transition: none; position: relative; z-index: 1; background: var(--flaeche-3); }
+  .p-wisch { position: absolute; inset-inline: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; overflow: hidden; font-size: 15px; font-weight: 500; color: var(--text-3); background: var(--flaeche); }
+  .p-wisch.loeschen { justify-content: flex-end; } .p-wisch.reif { color: #fff; } .p-wisch.loeschen.reif { background: #b3372f; } .p-wisch.archiv.reif { background: #3d4f9e; }
 </style>
 </head>
 <body>
@@ -2128,10 +2133,12 @@ function filtern() {
   for (const k of Object.values(karten)) if (k.offen) platzieren(k);
 }
 
-function springen(k) {
+function springen(k, teil) {
+  if (hinueber('projekte', { projekt: k.daten.name, teil })) return;
   if (ansicht !== 'projekte') ansehen('projekte');
   waehlen(k);
   k.el.focus({ preventScroll: true });
+  if (teil) zeigen(k, teil);
 }
 
 document.querySelector('[aria-labelledby="t-stellwerk"]').addEventListener('click', ev => {
@@ -2275,16 +2282,17 @@ function sprungMarkieren(i) {
 function sprungGehen(i) {
   const z = sprungZiele[i];
   suche.value = ''; suche.dispatchEvent(new Event('input')); suche.blur();
+  if (hinueber(z.was, z.mit)) return;
   if (schmal.matches) leisteSetzen(false);
   z.los();
 }
 function sprungSuchen() {
   const w = suche.value.trim().toLowerCase();
   if (!w) return sprungZu();
-  const seiten = [...tafel.querySelectorAll('[data-ansicht]:not([hidden], :disabled)')].map(b => ({ name: $(b, '.name').textContent, art: 'Seite', los: () => ansehen(b.dataset.ansicht) })).concat({ name: 'Kalender verbinden', art: 'Einstellungen', los: zumKalender });
-  const projekte = Object.values(karten).filter(k => !k.daten.selbst).map(k => ({ name: k.daten.name, art: 'Projekt', los: () => springen(k) }));
+  const seiten = [...tafel.querySelectorAll('[data-ansicht]:not([hidden], :disabled)')].map(b => ({ name: $(b, '.name').textContent, art: 'Seite', was: b.dataset.ansicht, los: () => ansehen(b.dataset.ansicht) })).concat({ name: 'Kalender verbinden', art: 'Einstellungen', was: 'stellwerk', mit: { kalender: true }, los: zumKalender });
+  const projekte = Object.values(karten).filter(k => !k.daten.selbst).map(k => ({ name: k.daten.name, art: 'Projekt', was: 'projekte', mit: { projekt: k.daten.name }, los: () => springen(k) }));
   // in der Planung filtert und springt die Suche schon selbst durch die Karten
-  const zettel = ansicht === 'planung' ? [] : (planung ?? sprungKarten)?.karten.map(z => ({ name: z.titel, art: z.projekt, los: async () => { await ansehen('planung'); karteHolen(z.id); } })) ?? [];
+  const zettel = ansicht === 'planung' ? [] : (planung ?? sprungKarten)?.karten.map(z => ({ name: z.titel, art: z.projekt, was: 'planung', mit: { karte: z.id }, los: () => zurKarte(z.id) })) ?? [];
   const vorn = z => z.name.toLowerCase().startsWith(w) ? 0 : 1;
   sprungZiele = [...seiten, ...projekte, ...zettel].filter(z => z.name.toLowerCase().includes(w)).sort((a, b) => vorn(a) - vorn(b)).slice(0, 6);
   if (!sprungZiele.length) return sprungZu();
@@ -2428,7 +2436,7 @@ const vorWann = iso => {
 };
 const sgWann = (zeit, davor = '') => { const el = knoten('p', 'leise', davor + vorWann(zeit)); el.dataset.zeit = zeit; el.dataset.davor = davor; return el; };
 function sgSetzen(wo, liste, bauen) {   // liste: [{id, ...}], neu gebaut wird nur, was sich geändert hat
-  if (sgZug) return;   // sonst verschwindet die Karte unter dem Finger; der nächste Takt holt es nach
+  if (sgZug || wischt && sgPc.contains(wischt)) return;   // sonst verschwindet die Karte unter dem Finger; der nächste Takt holt es nach
   const alt = new Map([...wo.children].map(el => [el.dataset.id, el])), erst = !wo.dataset.da, neu = [];
   const soll = liste.map(d => {
     const stand = JSON.stringify(d), da = alt.get(d.id);
@@ -2466,19 +2474,18 @@ function sgDing(d) {
     const log = knoten('div', 'sg-log');
     for (const z of d.zeilen) log.append(knoten('div', /error|fehler|exception|traceback|panic|critical|fatal/i.test(z) ? 'schlimm' : '', z));
     tun.append(sgKnopf('Neu starten', async () => { await post('/api/aktion', { p: d.p, was: 'start' }); await laden(); await signaleLaden(true); }, m));
-    if (d.zeilen.length) tun.append(sgKnopf('Ganzes Log', () => { const k = karten[d.p]; if (k) { springen(k); zeigen(k, 'log'); } }, m));
+    if (d.zeilen.length) tun.append(sgKnopf('Ganzes Log', () => { const k = karten[d.p]; if (k) springen(k, 'log'); }, m));
     tun.append(sgKnopf('Ausblenden', () => sgAusblenden(d.id), m));
     el.append(knoten('h3', '', d.p + ' läuft nicht mehr'), sgWann(d.zeit), ...(d.zeilen.length ? [log] : []), tun, m);
     return el;
   }
   if (d.art === 'next') {   // Stapel offener Ideen: auf einen Tag ziehen, antippen öffnet die Planung
     const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff'), fertig = d.teile.filter(Boolean).length;
-    titel.type = 'button'; titel.addEventListener('click', async () => { await ansehen('planung'); karteHolen(k.id); }); h.append(titel);
+    titel.type = 'button'; titel.addEventListener('click', () => zurKarte(k.id)); h.append(titel);
     griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>';
     blatt.append(knoten('p', 'leise', k.projekt || 'Ohne Projekt'), griff, h, knoten('p', 'leise', d.teile.length ? `${fertig} von ${d.teile.length} erledigt` : ''));
-    if (d.andere.length) blatt.append(sgRund('mischen', 'Andere Idee', async () => {
+    const naechste = () => {
       const weg = !wenigBewegung.matches, hatte = sgPc.contains(document.activeElement);
-      if (weg) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(3deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
       sgGesehen.add(k.id);
       let rest = d.andere.filter(id => !sgGesehen.has(id));
       if (!rest.length) { sgGesehen.clear(); rest = d.andere; }
@@ -2486,7 +2493,14 @@ function sgDing(d) {
       const neu = $(sgPc, '.sg-blatt');
       if (weg) neu?.animate([{ transform: 'translateY(10px) scaleX(.95)', opacity: .5 }, { transform: 'none', opacity: 1 }], WEICH);
       if (hatte) neu?.querySelector('.sg-rund')?.focus({ preventScroll: true });
-    }, m));
+    };
+    if (d.andere.length) {
+      blatt.append(sgRund('mischen', 'Andere Idee', async () => {
+        if (!wenigBewegung.matches) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(3deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
+        naechste();
+      }, m));
+      wischbar(blatt, { kipp: .025, weg: () => { wischt = null; naechste(); } });
+    }
     el.classList.add('sg-next', ...['zwei', 'drei'].slice(0, d.andere.length)); el.append(blatt, m); sgZiehbar(el, k);
     return el;
   }
@@ -2496,13 +2510,13 @@ function sgDing(d) {
     tun.append(d.beendbar ? sgKnopf('Beenden', async () => {
       if (!confirm(`Beenden von ${d.name} erzwingen?\n\nEs wird nicht gefragt, ob gespeichert werden soll. Nicht Gespeichertes geht verloren.`)) return;
       await post('/api/programm', { id: d.prog, was: 'beenden' }); await signaleLaden(true);
-    }, m, 'halt') : sgKnopf('Ansehen', () => ansehen('programme'), m));
+    }, m, 'halt') : sgKnopf('Ansehen', () => geheZu('programme'), m));
   } else if (d.art === 'update') {
     t.append(knoten('h3', '', d.u.release ? d.u.p + ' ' + d.u.release + ' ist da' : 'Neuer Stand von ' + d.u.p), knoten('p', 'leise', d.u.nachricht || ''));
     tun.append(updateKnopf(d.u));
   } else {
     t.append(knoten('h3', '', anzahl(d.zahl, 'weiteres Update', 'weitere Updates')));
-    tun.append(sgKnopf('Ansehen', () => ansehen('updates'), m));
+    tun.append(sgKnopf('Ansehen', () => geheZu('updates'), m));
   }
   el.append(t, tun, m);
   return el;
@@ -2620,6 +2634,45 @@ function sgWocheZeigen(p, ablauf) {
     return li;
   }));
 }
+// Das Loslassen nach Ziehen oder Wischen zählt nicht noch als Klick
+function klickSchlucken() {
+  const klick = ev => { ev.preventDefault(); ev.stopPropagation(); };
+  addEventListener('click', klick, { capture: true, once: true }); setTimeout(() => removeEventListener('click', klick, true), 60);
+}
+// @wischen-js: mit dem Finger nach links (-1) oder rechts (1) wegwischen. Das Element hängt am Finger; weit oder schnell genug fliegt es weg, sonst federt es zurück
+let wischt = null;   // solange wird nicht neu gezeichnet, sonst verschwände es unter dem Finger
+function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
+  const lage = x => `translateX(${x}px) rotate(${x * kipp}deg)`;
+  el.classList.add('wischbar');
+  el.addEventListener('pointerdown', ev => {
+    if (wischt || ev.pointerType === 'mouse' || !ev.isPrimary || ev.clientX < 20 || ev.target.closest('.sg-griff, .zettel-form, .p-teile')) return;   // ganz links beginnt die Zurück-Geste
+    const w = { x: ev.clientX, y: ev.clientY, dx: 0, v: 0, t: ev.timeStamp, an: false }, ab = new AbortController();
+    const ende = async ok => {
+      ab.abort();
+      if (!w.an) return;
+      klickSchlucken();
+      const r = Math.sign(w.dx), reif = ok && (Math.abs(w.dx) > el.offsetWidth * .35 || Math.abs(w.dx) > 40 && w.v * r > .5), bis = reif ? r * (innerWidth + 40) : 0;
+      if (!wenigBewegung.matches) await el.animate([{ transform: lage(w.dx) }, { transform: lage(bis) }], reif ? { duration: 200, easing: 'ease-out' } : WEICH).finished.catch(() => {});
+      el.style.transform = reif ? lage(bis) : '';
+      if (reif) await weg(r); else zieht(0);
+      el.classList.remove('wischt'); wurzel.classList.remove('wischt'); wischt = null;
+    };
+    const hoeren = (art, tun) => addEventListener(art, e => { if (e.pointerId === ev.pointerId) tun(e); }, { signal: ab.signal });
+    hoeren('pointermove', e => {
+      const dx = e.clientX - w.x, dy = e.clientY - w.y;
+      if (!w.an) {
+        if (sgZug?.geist) return ab.abort();   // lange gedrückt: die Karte wird schon auf einen Tag gezogen
+        if (Math.hypot(dx, dy) < 9) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.2) return ab.abort();   // senkrecht ist Scrollen
+        w.an = true; wischt = el; el.classList.add('wischt'); wurzel.classList.add('wischt');
+      }
+      const dt = e.timeStamp - w.t;
+      if (dt > 0) { w.v = .6 * (dx - w.dx) / dt + .4 * w.v; w.t = e.timeStamp; }
+      w.dx = dx; el.style.transform = lage(dx); zieht(dx);
+    });
+    hoeren('pointerup', () => ende(true)); hoeren('pointercancel', () => ende(false));
+  });
+}
 // @ziehen-js: Karte auf einen Tag ziehen. Maus und Griff sofort, Finger sonst nach langem Drücken, damit Wischen weiter scrollt
 let sgZug = null;
 const tagIso = i => { const d = new Date(); d.setDate(d.getDate() + i); return d.toLocaleDateString('sv'); };   // sv schreibt 2026-12-31
@@ -2661,8 +2714,7 @@ function sgEnde(ablegen) {
   sgZug = null; clearTimeout(z.uhr);
   if (!z.geist) return;
   z.geist.remove(); z.woche?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
-  const klick = ev => { ev.preventDefault(); ev.stopPropagation(); };   // das Loslassen zählt nicht noch als Klick
-  addEventListener('click', klick, { capture: true, once: true }); setTimeout(() => removeEventListener('click', klick, true), 60);
+  klickSchlucken();
   if (ablegen && z.ziel) terminOeffnen(z.karte, tagIso(+z.ziel.dataset.tag));
 }
 addEventListener('pointermove', ev => {
@@ -2709,11 +2761,11 @@ teForm.addEventListener('click', async ev => {
   const was = ev.target.closest('[data-te]')?.dataset.te;
   if (was === 'ohne') { teForm.elements.uhr.value = ''; teOhne(); teForm.elements.uhr.focus(); }
   if (was === 'weg' && await terminSenden({ bis: null, uhr: null })) teDialog.close();
-  if (was === 'planung') { teDialog.close(); await ansehen('planung'); karteHolen(teKarte.id); }
+  if (was === 'planung') { teDialog.close(); zurKarte(teKarte.id); }
 });
 teDialog.addEventListener('click', ev => { if (ev.target === teDialog) teDialog.close(); });   // daneben getippt
 
-const zumKalender = async () => { await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
+const zumKalender = async () => { if (hinueber('stellwerk', { kalender: true })) return; await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
 function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion noch nicht
   if (sgLaeuft && nachAktion) return sgLaeuft.then(() => signaleLaden());
   return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
@@ -2921,7 +2973,7 @@ function verlaufZeigen(d) {
   for (const l of d.logs) {
     const a = knoten('article', 'logblock'), kopf = knoten('header');
     const knopf = knoten('button', '', 'Ganzes Log');
-    knopf.addEventListener('click', () => { const k = karten[l.p]; if (k) { springen(k); zeigen(k, 'log'); } });
+    knopf.addEventListener('click', () => { const k = karten[l.p]; if (k) springen(k, 'log'); });
     kopf.append(knoten('b', '', l.p), knoten('span', 'leise', 'zuletzt ' + zeitpunkt(l.zeit)), knopf);
     const pre = knoten('pre'); logSetzen(pre, l.zeilen.join('\n') || 'Das Log ist leer.');
     a.append(kopf, pre);
@@ -3183,7 +3235,7 @@ async function planungHolen() {   // unlesbar ist nicht leer, sonst überschrieb
   return d;
 }
 async function planungAbgleichen(immer) {
-  const sperre = () => speicherZeit || speichert || zieht || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
+  const sperre = () => speicherZeit || speichert || zieht || wischt || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
     || planA.querySelector('.schnell input')?.value.trim();   // angetippter Titel ohne Fokus ginge beim Neuzeichnen verloren
   if (!immer && sperre()) return;
   const neu = await planungHolen();
@@ -3852,6 +3904,7 @@ function planungZeile(k) {
     z = knoten('button', 'planung-zeile'); z.type = 'button';
     z.title = 'Zur Planung von ' + name;
     z.addEventListener('click', () => {
+      if (hinueber('planung', { baum: name })) return;
       planA.addEventListener('karte-neu', () => zuBaum(name), { once: true });   // erst nach dem Laden ist der Baum da
       ansehen('planung');
     });
@@ -3932,7 +3985,7 @@ async function archivZeichnen() {
     const ul = knoten('ul', '');
     for (const z of karten_) {
       const li = knoten('li', ''), zurueck = knoten('button', 'zurueck', 'Zurückholen'); zurueck.type = 'button';
-      zurueck.title = `„${z.titel}“ wieder nach Fertig legen`;
+      zurueck.title = `„${z.titel}“ zurück auf die Tafel legen`;
       zurueck.addEventListener('click', async () => {
         zurueck.disabled = true;
         try { await post('/api/archiv/zurueck', { id: z.id }); await planungAbgleichen(true).catch(() => {}); pMeldung(`„${z.titel}“ zurückgeholt`); archivZeichnen(); }
@@ -4145,8 +4198,8 @@ const rueckAngebot = knoten('span', 'rueck-angebot'); rueckAngebot.hidden = true
 rueckAngebot.setAttribute('role', 'status');
 $(planA, '.planung-meldung').after(rueckAngebot);
 let rueckUhr;
-function rueckAnbieten(text) {
-  const k = knoten('button', '', 'Rückgängig'); k.type = 'button'; k.addEventListener('click', rueckgaengig);
+function rueckAnbieten(text, tun = rueckgaengig) {
+  const k = knoten('button', '', 'Rückgängig'); k.type = 'button'; k.addEventListener('click', () => { rueckAngebot.hidden = true; tun(); });
   rueckAngebot.replaceChildren(knoten('span', '', text), k); rueckAngebot.hidden = false;
   clearTimeout(rueckUhr); rueckUhr = setTimeout(() => { rueckAngebot.hidden = true; }, 10000);
 }
@@ -4467,6 +4520,26 @@ const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
 new ResizeObserver(([k]) => wurzel.style.setProperty('--kopf', k.target.offsetHeight + 'px')).observe(document.querySelector('.kopf'), { box: 'border-box' });
 // Jeder Reiter der App ist eine eigene Seite. Über Suche oder Signale kommt man darin woandershin, der Pfeil führt immer zurück
 const HEIM = inApp && new URLSearchParams(location.search).get('tab');
+// In der App ist jeder Reiter eine eigene Seite: was in einem anderen zu Hause ist, geht dort auf, damit die Leiste unten stimmt. Eine ältere App kann das nicht, dort bleibt es im selben
+const wechseln = HEIM && window.webkit?.messageHandlers?.wechseln;
+function hinueber(was, mit) {
+  const tab = reiterVon(was);
+  if (!wechseln || tab === HEIM) return false;
+  wechseln.postMessage(JSON.stringify({ tab, was, ...mit }));
+  return true;
+}
+const geheZu = was => hinueber(was) || ansehen(was);
+const zurKarte = async id => { if (hinueber('planung', { karte: id })) return; await ansehen('planung'); karteHolen(id); };
+// Gegenstück: die App ruft es in dem Reiter auf, zu dem gewechselt wurde
+async function hierher(z) {
+  if (schmal.matches) leisteSetzen(false);
+  if (z.projekt) return karten[z.projekt] && springen(karten[z.projekt], z.teil);
+  if (z.baum) planA.addEventListener('karte-neu', () => zuBaum(z.baum), { once: true });
+  await ansehen(z.was);
+  if (z.karte) karteHolen(z.karte);
+  if (z.kalender) lkEl().scrollIntoView({ block: 'center' });
+}
+let ortSteht = false;   // beim Aufbau der Seite entsteht noch kein Schritt zurück
 function ortZeigen() {
   const liste = schmal.matches && leisteOffen(), reiter = liste ? tafel.dataset.teil : reiterVon(ansicht);
   const name = !liste && ansicht === 'projekte' && document.querySelector('#liste > .feld:not([hidden]) h2');
@@ -4476,6 +4549,8 @@ function ortZeigen() {
   zurueck.hidden = HEIM ? (['projekte', 'mehr'].includes(HEIM) ? liste && tafel.dataset.teil === HEIM : !liste && ansicht === HEIM) : liste || !['projekte', 'mehr'].includes(reiter);
   for (const b of document.querySelectorAll('#reiter button'))
     b.dataset.tab === reiter ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  // Genau wenn der Pfeil da ist, gibt es auch für die Zurück-Geste einen Schritt zurück, egal auf welchem Weg man hierher kam
+  if (ortSteht) queueMicrotask(() => { if (schmal.matches && !zurueck.hidden && !history.state?.detail) history.pushState({ detail: true }, ''); });   // erst wenn das Umschalten ganz fertig ist
 }
 // Nur in der App: das Detail schiebt sich von rechts herein und dorthin zurück, wie bei iOS
 let gleitet = null;
@@ -4496,7 +4571,7 @@ document.getElementById('reiter').addEventListener('click', ev => {
 });
 tafel.addEventListener('click', ev => {
   if (!schmal.matches || !ev.target.closest('#tafel-liste button, [data-ansicht]')) return;
-  history.pushState({ detail: true }, '');   // damit die Zurück-Geste in die Liste führt statt aus der Seite
+  if (!history.state?.detail) history.pushState({ detail: true }, '');   // damit die Zurück-Geste in die Liste führt statt aus der Seite
   gleiten('gleit-vor', () => { leisteSetzen(false); document.querySelector('.inhalt').scrollTo(0, 0); });
 });
 const zurListe = () => {
@@ -4511,6 +4586,7 @@ zurueck.addEventListener('click', () => {
 });
 addEventListener('popstate', () => {
   const pfeil = perPfeil; perPfeil = false;
+  if (schmal.matches && zurueck.hidden) return;   // schon auf der Startseite des Moduls: die Geste bewirkt nichts
   if (schmal.matches) return pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
   const t = new URLSearchParams(location.search).get('tab');
   if (t !== ansicht && TITEL[t] && t !== 'mehr') ansehen(t);
@@ -4744,8 +4820,7 @@ function zeileBedienbar(row, z) {
     if (!ev.altKey && /^[1-4]$/.test(k)) { ev.preventDefault(); verschieben(z, +k - 1); return sichtAendern(z, z.titel + ': ' + planung.spalten[z.spalte]); }
     if (!ev.altKey && k === 't' && $(row, '.teil-zahl')) { ev.preventDefault(); return teileAufklappen(row, z); }
     if (!ev.altKey && k === 'Delete') {
-      ev.preventDefault(); planung.karten.splice(planung.karten.indexOf(z), 1); sichtWahl = null;
-      brettZeichnen(); planungSpeichern(); return rueckAnbieten(`„${z.titel}“ gelöscht`);
+      ev.preventDefault(); return karteLoeschen(z);
     }
     if (!ev.altKey) {   // Pfeile wandern durch die Zeilen
       if (k !== 'ArrowDown' && k !== 'ArrowUp') return;
@@ -4769,6 +4844,41 @@ function neuInSicht(d) {
   const neu = knoten('div', 'p-neu'); neu.append(zettelForm(null, 0, d.dataset.k)); plus.replaceWith(neu); $(neu, 'input').focus();
 }
 // Liste: Zeilen ziehen; Ziel ist eine Zeile (davor einsortieren) oder die Gruppe (ans Ende)
+// Liste am Handy: nach links löscht, nach rechts archiviert, beides lässt sich zurückholen
+function karteLoeschen(z) {
+  planung.karten.splice(planung.karten.indexOf(z), 1); sichtWahl = null;
+  brettZeichnen(); planungSpeichern(); rueckAnbieten(`„${z.titel}“ gelöscht`);
+}
+async function karteArchivieren(z) {
+  const neuLaden = () => planungAbgleichen(true).catch(() => {});
+  try {
+    if (speicherZeit) { clearTimeout(speicherZeit); speicherZeit = null; await planungSenden(); } else await speichert;   // der Server archiviert, was er kennt
+    await post('/api/archivieren', { id: z.id }); await neuLaden();
+    rueckAnbieten(`„${z.titel}“ archiviert`, async () => {
+      try { await post('/api/archiv/zurueck', { id: z.id }); await neuLaden(); } catch (e) { pMeldung('Zurückholen ging nicht: ' + e.message); }
+    });
+  } catch (e) { pMeldung('Archivieren ging nicht: ' + e.message); await neuLaden(); }
+}
+function zeileWischbar(row, z) {
+  const grund = knoten('li', 'p-wisch'); grund.setAttribute('aria-hidden', 'true');
+  wischbar(row, {
+    zieht: dx => {
+      if (!dx) return grund.remove();
+      if (!grund.isConnected) { grund.style.top = row.offsetTop + 'px'; grund.style.height = row.offsetHeight + 'px'; row.parentNode.append(grund); }
+      grund.textContent = dx < 0 ? 'Löschen' : 'Archivieren';
+      grund.className = 'p-wisch ' + (dx < 0 ? 'loeschen' : 'archiv') + (Math.abs(dx) > row.offsetWidth * .35 ? ' reif' : '');
+    },
+    weg: async r => {
+      if (!wenigBewegung.matches) {   // die Lücke schließt sich, statt dass die Liste springt
+        row.style.overflow = 'hidden'; row.style.minHeight = 0;
+        const zu = el => el.animate([{ height: el.offsetHeight + 'px' }, { height: 0, paddingBlock: 0, borderTopWidth: 0 }], { ...WEICH, fill: 'forwards' }).finished;
+        await Promise.all([zu(row), zu(grund)]);
+      }
+      grund.remove(); row.hidden = true; wischt = null;
+      if (r < 0) karteLoeschen(z); else await karteArchivieren(z);
+    },
+  });
+}
 function listeBedienbar() {
   for (const ul of sichtEl.liste.querySelectorAll('.p-liste')) {
     const s = +ul.closest('[data-s]').dataset.s, k = ul.closest('.p-projekt').dataset.k, hier = () => zieht && (zieht.projekt || '') === k;
@@ -4777,7 +4887,7 @@ function listeBedienbar() {
       row.draggable = true;
       row.addEventListener('dragstart', ev => { zieht = z; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', z.id); row.classList.add('zieht'); setTimeout(() => sichtEl.liste.classList.add('zieht')); });   // erst danach: verschiebt sich sofort etwas, bricht Chrome das Ziehen ab
       row.addEventListener('dragend', () => { zieht = null; row.classList.remove('zieht'); sichtEl.liste.classList.remove('zieht'); });
-      zeileBedienbar(row, z);
+      zeileBedienbar(row, z); zeileWischbar(row, z);
     }
     ul.addEventListener('dragover', ev => { if (hier()) { ev.preventDefault(); ul.classList.add('ziel'); } });
     ul.addEventListener('dragleave', () => ul.classList.remove('ziel'));
@@ -4846,6 +4956,7 @@ const start = new URLSearchParams(location.search), startTab = start.get('tab');
 if (['projekte', 'mehr'].includes(startTab)) { if (schmal.matches) teilZeigen(startTab); }
 else { if (schmal.matches) leisteSetzen(false); ansehen(TITEL[startTab] ? startTab : 'signale'); }
 if (start.get('seite') === 'geheim') $(tafel, '[data-ansicht="geheim"]').click();
+ortSteht = true;
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });
