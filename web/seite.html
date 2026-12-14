@@ -1301,7 +1301,8 @@
     .sg .sg-woche .sg-wahl { display: block; position: relative; width: 100%; min-height: 70px; margin: 0; padding: 7px 0 16px; border-radius: 10px !important; text-align: center; overflow-wrap: normal; hyphens: none; text-decoration: none; }
     .sg .sg-woche .sg-wahl[aria-pressed="true"] { background: var(--flaeche-2); } .sg-wahl small { font-size: 12.5px; line-height: 18px; } .sg-wahl b { display: block; font-size: 20px; line-height: 26px; }
     .sg-tag.heute .sg-wahl small { color: var(--akzent-text); } .sg-wahl .sg-gleis { top: auto; bottom: 8px; left: 5px; right: 5px; }
-    .sg-plan { display: block; order: 1; margin: -12px 0 0; padding: 0; list-style: none; touch-action: pan-y; }
+    .sg-plan.wischt { clip-path: inset(0 -100vw); } .sg-plan.gleitet { transition: height .2s ease-out; } .sg-neben { position: absolute; top: 0; width: 100%; } .sg-neben ol { margin: 0; padding: 0; list-style: none; }
+    .sg-plan { position: relative; display: block; order: 1; margin: -12px 0 0; padding: 0; list-style: none; touch-action: pan-y; }
     .sg-halt { --gleis: var(--rand-stark); position: relative; box-sizing: border-box; min-height: 40px; padding: 0 0 0 78px; } .sg-halt + .sg-halt { margin-top: 4px; }
     .sg-halt::before { content: ""; position: absolute; top: 0; bottom: 0; left: 58px; width: 4px; background: var(--gleis); }
     .sg-halt { --gleis: color-mix(in oklab, var(--text) 38%, var(--grund)); } .sg-halt.voll { --gleis: var(--text); } .sg-halt.eigen { --gleis: #9db3f7; } .sg-halt.frist { --gleis: var(--gelb); } .sg-halt.sg-frei { --gleis: var(--rand-stark); border-radius: 8px; }
@@ -2797,10 +2798,10 @@ function sgGleis(dinge, i) {
   if (!i) teil('jetzt', ort(Date.now()), ort(Date.now()));
   return g;
 }
-function sgTagWaehlen(i) {
+function sgTagWaehlen(i, gewischt) {
   sgTagWahl = Math.max(0, Math.min(6, i));
   sgWocheZeigen(...sgZuletzt);
-  einblenden(sgPlan);
+  if (!gewischt) einblenden(sgPlan);
 }
 function sgHalt(klasse, links, text, klein, hoch, farbe) {
   const li = knoten('li', 'sg-halt' + klasse), zeit = knoten('span', 'sg-uhr');
@@ -2816,8 +2817,8 @@ function sgFrei(li, i, ab) {
   if (ab) { const d = new Date(Math.ceil(ab / 9e5) * 9e5); if (d.toLocaleDateString('sv') === tagIso(i)) li.dataset.uhr = sgUhr(d); }   // auf die nächste Viertelstunde
   return li;
 }
-function sgPlanZeigen(tage) {
-  const i = sgTagWahl, jetzt = Date.now(), dinge = tage[i].dinge, zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), aus = [];
+function sgPlanBauen(tage, i) {
+  const jetzt = Date.now(), dinge = tage[i].dinge, zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), aus = [];
   const inhalt = x => {
     if (!x.karte && !(x.teile && (x.teile.length > 1 || sgPartner(x, dinge).length))) return x.text;
     const b = knoten('button', 'sg-text' + (x.karte ? ' eigen' : ''), x.text); b.type = 'button';
@@ -2839,13 +2840,33 @@ function sgPlanZeigen(tage) {
     const t = !i && tage.slice(1).flatMap(t => t.dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit))[0];
     aus.push(sgFrei(sgHalt(i ? '' : ' jetzt', i ? '' : sgUhr(jetzt), i ? (dinge.length ? 'Keine festen Zeiten' : 'Frei') : 'Heute nichts mehr', t ? 'Als Nächstes ' + new Date(t.zeit).toLocaleDateString('de-DE', { weekday: 'long' }) + ' um ' + sgUhr(t.zeit) + ': ' + t.text : ''), i, i ? 0 : jetzt));
   } else if (new Date(ende).getHours() < 22 && new Date(ende).toLocaleDateString('sv') === tagIso(i)) aus.push(sgFrei(sgHalt('', '', 'Danach frei'), i, ende));
-  sgPlan.replaceChildren(...aus);
+  return aus;
 }
-wischbar(sgPlan, { weg: r => {   // zum Nachbartag, wie umgeblättert
-  wischt = null; sgPlan.style.transform = '';
-  sgTagWaehlen(sgTagWahl - r);
-  if (!wenigBewegung.matches) sgPlan.animate([{ transform: `translateX(${-r * 60}px)` }, { transform: 'none' }], WEICH);
-} });
+// Zum Nachbartag wischen: er liegt schon daneben und kommt mit dem Finger herein, die Höhe gleitet mit
+let sgNeben = null;   // { r, el, h0 }
+const sgAbstand = () => sgPlan.offsetWidth + 24;
+function sgNebenWeg() { sgNeben?.el.remove(); sgNeben = null; sgPlan.style.height = ''; sgPlan.classList.remove('gleitet'); }
+wischbar(sgPlan, {
+  weite: r => sgTagWahl - r >= 0 && sgTagWahl - r <= 6 ? sgAbstand() : 0,
+  zieht: dx => {
+    const r = Math.sign(dx);
+    if (!r) return sgNebenWeg();
+    if (sgNeben?.r !== r) {
+      sgNebenWeg();
+      if (sgTagWahl - r < 0 || sgTagWahl - r > 6) return;
+      const el = knoten('li', 'sg-neben'), ol = knoten('ol'); ol.append(...sgPlanBauen(sgTage(...sgZuletzt), sgTagWahl - r));
+      el.inert = true; el.style.left = -r * sgAbstand() + 'px'; el.append(ol);
+      sgNeben = { r, el, h0: sgPlan.offsetHeight }; sgPlan.append(el);
+    }
+    sgPlan.style.height = sgNeben.h0 + (sgNeben.el.offsetHeight - sgNeben.h0) * Math.min(1, Math.abs(dx) / sgAbstand()) + 'px';
+  },
+  los: r => {
+    if (!sgNeben) return;
+    sgPlan.classList.add('gleitet'); sgPlan.style.height = (r ? sgNeben.el.offsetHeight : sgNeben.h0) + 'px';
+    if (r) sgWoche.querySelectorAll('.sg-wahl').forEach((b, i) => b.setAttribute('aria-pressed', String(i === sgTagWahl - r)));
+  },
+  weg: r => { wischt = null; sgPlan.style.transform = ''; sgNebenWeg(); sgTagWaehlen(sgTagWahl - r, true); },
+});
 sgSchmal.addEventListener('change', () => sgZuletzt && sgWocheZeigen(...sgZuletzt));
 function sgWocheZeigen(p, ablauf) {
   const tage = sgTage(p, ablauf), stand = [new Date().toDateString(), Math.floor(Date.now() / 6e4), innerHeight, sgTagWahl, sgSchmal.matches, JSON.stringify(tage)].join();
@@ -2863,7 +2884,7 @@ function sgWocheZeigen(p, ablauf) {
       return li;
     }));
     if (fokus) sgWoche.children[fokus].firstChild.focus({ preventScroll: true });
-    return sgPlanZeigen(tage);
+    return sgPlan.replaceChildren(...sgPlanBauen(tage, sgTagWahl));
   }
   sgWocheBreit(tage);
 }
@@ -2927,7 +2948,8 @@ function klickSchlucken() {
 }
 // @wischen-js: mit dem Finger nach links (-1) oder rechts (1) wegwischen. Das Element hängt am Finger; weit oder schnell genug fliegt es weg, sonst federt es zurück
 let wischt = null;   // solange wird nicht neu gezeichnet, sonst verschwände es unter dem Finger
-function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
+// weite(r): so weit fliegt es, 0 heißt, dort geht es nicht weiter; los(r) meldet den Beginn des Flugs, 0 ist zurück
+function wischbar(el, { weg, zieht = () => {}, los = () => {}, weite = () => innerWidth + 40, kipp = 0 }) {
   const lage = x => `translateX(${x}px) rotate(${x * kipp}deg)`;
   el.classList.add('wischbar');
   el.addEventListener('touchmove', ev => { if (wischt === el && ev.cancelable) ev.preventDefault(); }, { passive: false });   // einmal seitlich, bleibt seitlich: ein Daumen läuft im Bogen, sonst bricht das Scrollen das Wischen ab
@@ -2938,7 +2960,8 @@ function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
       ab.abort();
       if (!w.an) return;
       klickSchlucken();
-      const r = Math.sign(w.dx), reif = ok && (Math.abs(w.dx) > el.offsetWidth * .35 || Math.abs(w.dx) > 40 && w.v * r > .5), bis = reif ? r * (innerWidth + 40) : 0;
+      const r = Math.sign(w.dx), reif = ok && weite(r) && (Math.abs(w.dx) > el.offsetWidth * .35 || Math.abs(w.dx) > 40 && w.v * r > .5), bis = reif ? r * weite(r) : 0;
+      los(reif ? r : 0);
       if (!wenigBewegung.matches) await el.animate([{ transform: lage(w.dx) }, { transform: lage(bis) }], reif ? { duration: 200, easing: 'ease-out' } : WEICH).finished.catch(() => {});
       el.style.transform = reif ? lage(bis) : '';
       if (reif) await weg(r); else zieht(0);
@@ -2956,7 +2979,8 @@ function wischbar(el, { weg, zieht = () => {}, kipp = 0 }) {
       }
       const dt = e.timeStamp - w.t;
       if (dt > 0) { w.v = .6 * (dx - w.dx) / dt + .4 * w.v; w.t = e.timeStamp; }
-      w.dx = dx; el.style.transform = lage(dx); zieht(dx);
+      w.dx = weite(Math.sign(dx)) ? dx : dx * .25;   // am Ende der Reihe gibt es nur etwas nach
+      el.style.transform = lage(w.dx); zieht(w.dx);
     });
     hoeren('pointerup', () => ende(true)); hoeren('pointercancel', () => ende(false));
   });
