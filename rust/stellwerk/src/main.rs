@@ -20,6 +20,7 @@ mod projekte;
 mod pruefen;
 mod signale;
 mod terminal;
+mod tokens;
 mod verlauf;
 
 use std::io::Write;

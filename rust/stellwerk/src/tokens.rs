@@ -1,0 +1,125 @@
+//! Wie viel Claude Code auf diesem PC verbraucht: Tokens je Stunde aus seinen Gesprächsprotokollen (`~\.claude\projects\**\*.jsonl`).
+//! Gezählt werden gesendete und erzeugte Tokens, ohne Cache. Claude Code löscht alte Protokolle, deshalb stehen die Summen in `tokens.json`.
+
+use crate::http::Stellwerk;
+use crate::projekte::text;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::{BufRead, BufReader, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+#[derive(Default)]
+struct Zaehler {
+    /// wie weit jede Datei gelesen ist; es wird nur angehängt
+    gelesen: HashMap<PathBuf, u64>,
+    /// Nachricht -> (Stunde in UTC, Tokens). Fortgesetzte Gespräche wiederholen Nachrichten, jede zählt einmal
+    nachrichten: HashMap<u64, (String, u64)>,
+    stand: Option<Instant>,
+}
+
+/// für `/api/tokens`: `{"stunden": {"2026-12-14T18": 12345}}`, Stunden in UTC, den Tag bildet der Browser
+pub fn bericht(l: &Stellwerk) -> Value {
+    static ZAEHLER: Mutex<Option<Zaehler>> = Mutex::new(None);
+    let mut z = ZAEHLER.lock().unwrap_or_else(|e| e.into_inner());
+    let z = z.get_or_insert_default();
+    let datei = l.ordner.join("tokens.json");
+    let alt: BTreeMap<String, u64> = std::fs::read(&datei).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    if z.stand.is_some_and(|s| s.elapsed() < Duration::from_secs(60)) {
+        return json!({"stunden": alt});
+    }
+    ordner_lesen(z, &l.projekte.git.with_file_name(".claude").join("projects"));
+    z.stand = Some(Instant::now());
+    let neu = summen(z, alt.clone());
+    if neu != alt && crate::pruefen::ersetzen(&datei, json!(neu).to_string().as_bytes()).is_err() {
+        crate::log("tokens.json ist nicht schreibbar.");
+    }
+    json!({"stunden": neu})
+}
+
+/// Gemerktes bleibt, auch wenn seine Protokolle inzwischen gelöscht sind
+fn summen(z: &Zaehler, mut alt: BTreeMap<String, u64>) -> BTreeMap<String, u64> {
+    let mut neu: BTreeMap<&str, u64> = BTreeMap::new();
+    for (stunde, n) in z.nachrichten.values() {
+        *neu.entry(stunde).or_default() += n;
+    }
+    for (stunde, n) in neu {
+        let a = alt.entry(stunde.into()).or_default();
+        *a = n.max(*a);
+    }
+    alt
+}
+
+fn ordner_lesen(z: &mut Zaehler, ordner: &Path) {
+    for e in std::fs::read_dir(ordner).into_iter().flatten().flatten() {
+        let (p, Ok(art)) = (e.path(), e.file_type()) else { continue };
+        if art.is_dir() {
+            ordner_lesen(z, &p);
+        } else if art.is_file() && p.extension().is_some_and(|x| x == "jsonl") {
+            let _ = datei_lesen(z, p); // gesperrt: beim nächsten Mal
+        }
+    }
+}
+
+fn datei_lesen(z: &mut Zaehler, p: PathBuf) -> std::io::Result<()> {
+    let mut f = std::fs::File::open(&p)?;
+    let (laenge, mut ab) = (f.metadata()?.len(), z.gelesen.get(&p).copied().unwrap_or(0));
+    if laenge == ab {
+        return Ok(());
+    }
+    if laenge < ab {
+        ab = 0;
+    }
+    f.seek(SeekFrom::Start(ab))?;
+    let (mut f, mut zeile) = (BufReader::with_capacity(1 << 16, f), vec![]);
+    while f.read_until(b'\n', &mut zeile)? > 0 && zeile.ends_with(b"\n") {
+        ab += zeile.len() as u64;
+        zaehlen(z, &zeile);
+        zeile.clear();
+    }
+    z.gelesen.insert(p, ab);
+    Ok(())
+}
+
+fn zaehlen(z: &mut Zaehler, zeile: &[u8]) {
+    // die meisten Zeilen sind Werkzeugausgaben: ungelesen überspringen
+    let Some(t) = std::str::from_utf8(zeile).ok().filter(|t| t.contains("\"usage\"") && t.contains("\"assistant\"")) else { return };
+    let Ok(d) = serde_json::from_str::<Value>(t) else { return };
+    let (m, zeit) = (&d["message"], text(&d, "timestamp"));
+    let n: u64 = ["input_tokens", "output_tokens"].iter().filter_map(|k| m["usage"][k].as_u64()).sum();
+    if d["type"] != "assistant" || n == 0 || !zeit.is_char_boundary(13) || zeit.len() < 13 {
+        return;
+    }
+    let mut h = DefaultHasher::new();
+    (text(m, "id"), text(&d, "requestId")).hash(&mut h);
+    // eine Nachricht steht in mehreren Zeilen, die letzte kennt alle ihre Tokens
+    let e = z.nachrichten.entry(h.finish()).or_insert_with(|| (zeit[..13].into(), 0));
+    e.1 = e.1.max(n);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn zaehlt_jede_nachricht_einmal_und_vergisst_nichts() {
+        let o = std::env::temp_dir().join(format!("stellwerk-tokens-{}", std::process::id()));
+        std::fs::create_dir_all(o.join("p/unter")).unwrap();
+        let z = |id: &str, zeit: &str, aus: u64| format!("{}\n", json!({"type": "assistant", "timestamp": zeit, "requestId": "r", "message": {"id": id, "usage": {"input_tokens": 10, "output_tokens": aus, "cache_read_input_tokens": 999}}}));
+        let a = o.join("p/a.jsonl");
+        std::fs::write(&a, format!("kein json \"usage\" \"assistant\"\n{}{}{}", z("1", "2026-12-14T18:59:59.1Z", 1), z("1", "2026-12-14T19:00:00.1Z", 90), z("2", "2026-12-14T19:10:00Z", 40).trim_end())).unwrap();
+        std::fs::write(o.join("p/unter/b.jsonl"), z("1", "2026-12-14T18:59:59.1Z", 90)).unwrap();
+        let mut s = Zaehler::default();
+        ordner_lesen(&mut s, &o);
+        let soll = |l: &[(&str, u64)]| l.iter().map(|(k, n)| (k.to_string(), *n)).collect::<BTreeMap<_, _>>();
+        assert_eq!(summen(&s, BTreeMap::new()), soll(&[("2026-12-14T18", 100)]), "die angefangene letzte Zeile zählt noch nicht");
+        std::fs::OpenOptions::new().append(true).open(&a).unwrap().write_all(b"\n").unwrap();
+        ordner_lesen(&mut s, &o);
+        let alt = soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300)]);
+        assert_eq!(summen(&s, alt), soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300), ("2026-12-14T19", 50)]));
+        std::fs::remove_dir_all(o).unwrap();
+    }
+}

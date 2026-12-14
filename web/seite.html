@@ -1303,7 +1303,17 @@
   .sg-folge ul { margin: 6px 0 12px; padding: 0; list-style: none; }
   .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
   .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
+  /* @tokens: Tokens je Tag, gezeichnet wie /stats in Claude Code: dessen Farbe in vier Stufen, leere Tage als Punkt */
+  .tk { --claude: #da7756; grid-column: 1 / -1; } .tk-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; } .tk-kopf .leise { font-variant-numeric: tabular-nums; text-align: right; }
+  .tk-raster { display: grid; grid-template-rows: 20px repeat(7, auto); gap: 3px; } .tk-raster b { font: 400 12.5px/16px var(--text-schrift); color: var(--text-2); white-space: nowrap; } .tk-raster b.tk-tag { align-self: center; line-height: 1; height: 1em; }
+  .tk i { aspect-ratio: 1; border-radius: 3px; background: radial-gradient(circle, var(--text-3) 1.2px, transparent 1.7px); } .tk-raster i { cursor: pointer; }
+  .tk i[data-s="1"] { background: color-mix(in srgb, var(--claude) 25%, var(--grund)); } .tk i[data-s="2"] { background: color-mix(in srgb, var(--claude) 50%, var(--grund)); }
+  .tk i[data-s="3"] { background: color-mix(in srgb, var(--claude) 75%, var(--grund)); } .tk i[data-s="4"] { background: var(--claude); }
+  .tk-raster i.an { outline: 2px solid var(--text); outline-offset: 1px; }
+  .tk-fuss { display: flex; align-items: center; gap: 4px; margin: 12px 0 0 27px; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
+  .tk-zahlen { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px 24px; margin: 18px 0 0; } .tk-zahlen div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 14px; } .tk-zahlen dt { color: var(--text-2); } .tk-zahlen dd { margin: 0; color: var(--claude); font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {
+    .tk { order: 4; margin-top: 6px; } .tk-zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sg { display: flex; flex-direction: column; gap: 30px; } .sg > *, .sg-pc > *, .sg-post > * { min-width: 0; }
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
@@ -1452,6 +1462,12 @@
     <ol class="sg-plan" aria-label="Der gewählte Tag"></ol>
     <div class="sg-pc" role="group" aria-label="Am PC"></div>
     <div class="sg-post" role="group" aria-label="GitHub"></div>
+    <section class="tk" hidden aria-labelledby="h-tokens">
+      <div class="tk-kopf"><h3 id="h-tokens">Claude Code</h3><p class="leise" role="status"></p></div>
+      <div class="tk-raster" role="img"></div>
+      <div class="tk-fuss" aria-hidden="true">Weniger<i data-s="1"></i><i data-s="2"></i><i data-s="3"></i><i data-s="4"></i>Mehr</div>
+      <dl class="tk-zahlen"></dl>
+    </section>
   </div>
 </section>
 
@@ -3276,6 +3292,59 @@ teForm.addEventListener('click', async ev => {
 teDialog.addEventListener('click', ev => { if (ev.target === teDialog) teDialog.close(); });   // daneben getippt
 
 const zumKalender = async () => { if (hinueber('stellwerk', { kalender: true })) return; await ansehen('stellwerk'); lkEl().scrollIntoView({ block: 'center' }); };
+// @tokens-js: was Claude Code am PC je Tag verbraucht hat, so viele Wochen, wie hineinpassen
+// Stunden in UTC zu Tagen hier; Stufe 1 bis 4 nach Vierteln aller Tage mit Verbrauch, wie Claude Code sie bildet
+function tkTage(stunden) {
+  const tage = {};
+  for (const [h, n] of Object.entries(stunden)) { const t = new Date(h + ':00:00Z').toLocaleDateString('sv'); tage[t] = (tage[t] || 0) + n; }
+  const werte = Object.values(tage).sort((a, b) => a - b), ab = [.25, .5, .75].map(p => werte[Math.floor(werte.length * p)]);
+  return Object.fromEntries(Object.entries(tage).map(([t, n]) => [t, { n, s: 1 + ab.filter(x => n >= x).length }]));
+}
+// Tage in Folge: die laufende Serie (heute darf noch fehlen) und die längste
+function tkSerien(tage, heute) {
+  const vor = t => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() - 1); return d.toLocaleDateString('sv'); };
+  const bis = t => { let n = 0; for (; tage[t]; t = vor(t)) n++; return n; };
+  return { jetzt: bis(tage[heute] ? heute : vor(heute)), laengste: Math.max(0, ...Object.keys(tage).map(bis)) };
+}
+// @ende-tokens-js
+const tkEl = $(sgA, '.tk'), tkRaster = $(tkEl, '.tk-raster');
+let tkDaten = MERKT && lager.lesen('/api/tokens') || {}, tkTag = '', tkBild = '';
+const tkText = tag => {
+  const n = tkDaten.tage[tag]?.n || 0;
+  return (tag === tagIso(0) ? 'Heute' : new Date(tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })) + ': ' + (n ? n.toLocaleString('de-DE') + ' Tokens' : 'nichts');
+};
+function tkZeigen(d = tkDaten) {
+  if (d.stunden) tkDaten = { stunden: d.stunden, tage: tkTage(d.stunden) };
+  tkEl.hidden = !Object.keys(tkDaten.tage || {}).length;
+  if (tkEl.hidden || !tkRaster.clientWidth) return;
+  const wochen = Math.min(53, Math.floor((tkRaster.clientWidth - 24) / 17)), heute = tagIso(0), bild = [wochen, heute, tkTag, JSON.stringify(tkDaten.tage)].join();
+  if (bild === tkBild) return;
+  tkBild = bild;
+  const tag = new Date(heute + 'T12:00'), neu = []; tag.setDate(tag.getDate() - tag.getDay() - (wochen - 1) * 7);   // die Woche beginnt sonntags, wie dort
+  const schild = (text, zeile, spalte, art = '') => { const b = knoten('b', art, text); b.style.gridArea = `${zeile} / ${spalte} / auto / span ${art ? 1 : 2}`; neu.push(b); };
+  schild('Mo', 3, 1, 'tk-tag'); schild('Mi', 5, 1, 'tk-tag'); schild('Fr', 7, 1, 'tk-tag');
+  const monat = d => d.toLocaleDateString('de-DE', { month: 'short' }).slice(0, 3);
+  for (let w = 0, m = ''; w < wochen; w++) {
+    const spaeter = new Date(tag); spaeter.setDate(spaeter.getDate() + 14);
+    if (monat(tag) !== m) { m = monat(tag); if (w < wochen - 1 && (w || monat(spaeter) === m)) schild(m, 1, w + 2); }
+    for (let i = 0; i < 7; i++, tag.setDate(tag.getDate() + 1)) {
+      const t = tag.toLocaleDateString('sv'), el = knoten('i', t === tkTag ? 'an' : '');
+      if (t > heute) break;
+      el.style.gridArea = `${i + 2} / ${w + 2}`; el.dataset.tag = t; el.title = tkText(t);
+      if (tkDaten.tage[t]) el.dataset.s = tkDaten.tage[t].s;
+      neu.push(el);
+    }
+  }
+  tkRaster.style.gridTemplateColumns = `21px repeat(${wochen}, minmax(0, 1fr))`;
+  tkRaster.replaceChildren(...neu);
+  $(tkEl, '.leise').textContent = tkText(tkTag || heute);
+  const alle = Object.values(tkDaten.tage), serie = tkSerien(tkDaten.tage, heute);
+  $(tkEl, 'dl').replaceChildren(...[['Tokens', alle.reduce((a, x) => a + x.n, 0).toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 })], ['Aktive Tage', alle.length],
+    ['Aktuelle Serie', anzahl(serie.jetzt, 'Tag', 'Tage')], ['Längste Serie', anzahl(serie.laengste, 'Tag', 'Tage')]].map(([k, v]) => { const z = knoten('div'); z.append(knoten('dt', '', k), knoten('dd', '', v)); return z; }));
+  tkRaster.setAttribute('aria-label', `Tokens je Tag, ${anzahl(Object.keys(tkDaten.tage).length, 'Tag', 'Tage')} mit Verbrauch`);
+}
+tkRaster.addEventListener('click', ev => { const t = ev.target.dataset.tag; if (t) { tkTag = t === tkTag ? '' : t; tkZeigen(); } });
+new ResizeObserver(() => tkZeigen()).observe(sgA);
 function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion noch nicht
   if (sgLaeuft && nachAktion) return sgLaeuft.then(() => signaleLaden());
   return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
@@ -3288,12 +3357,13 @@ async function signaleHolen() {
     else { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }); d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); }
     if (pfad === '/api/kalender' && d.fehler && !d.termine?.length) d.termine = sgKalender.termine || [];   // Abruf misslungen: die bekannten Termine bleiben
     if (pfad === '/api/kalender') for (const k of d.kalender || []) if (k.fehler && !d.termine.some(t => t.k === k.id)) d.termine.push(...(sgKalender.termine || []).filter(t => t.k === k.id));
-    if (MERKT && ['/api/signale', '/api/kalender'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
+    if (MERKT && ['/api/signale', '/api/kalender', '/api/tokens'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
     return d;
   };
   // in der App steht die Woche vom letzten Mal sofort da, bevor der PC geantwortet hat
   const l = !OHNE_PC && !sgWoche.stand && lager.lesen('planung');
   if (l) sgWocheZeigen(l.jetzt || l.basis, lager.lesen('/api/signale')?.ablauf);
+  holen('/api/tokens').then(tkZeigen).catch(() => {});
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
   const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), planungHolen().catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);

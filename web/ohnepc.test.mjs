@@ -65,3 +65,11 @@ test('Kalender ohne PC: Farbe gilt sofort, Getrenntes ist samt Terminen weg', ()
   const d = { an: true, kalender: [{ id: 'a', farbe: '#111111', wer: '' }, { id: 'b', farbe: '#222222', wer: '' }], termine: [{ k: 'a' }, { k: 'b' }] };
   assert.deepEqual(anwenden(d, { a: { farbe: '#333333' }, b: { weg: true } }), { an: true, kalender: [{ id: 'a', farbe: '#333333', wer: '' }], termine: [{ k: 'a' }] });
 });
+
+const { tkTage, tkSerien } = new Function(s.slice(s.indexOf('function tkTage('), s.indexOf('// @ende-tokens-js')) + 'return { tkTage, tkSerien };')();
+test('Tokens: Stunden werden zu Tagen hier, Stufen nach Vierteln', () => {
+  const h = (tag, std) => new Date(2026, 11, tag, std).toISOString().slice(0, 13);
+  const m = tkTage({ [h(1, 0)]: 1, [h(1, 23)]: 9, [h(2, 12)]: 20, [h(3, 12)]: 30, [h(4, 12)]: 400 });
+  assert.deepEqual(m, { '2026-12-01': { n: 10, s: 1 }, '2026-12-02': { n: 20, s: 2 }, '2026-12-03': { n: 30, s: 3 }, '2026-12-04': { n: 400, s: 4 } });
+  assert.deepEqual([tkSerien(m, '2026-12-04'), tkSerien(m, '2026-12-05'), tkSerien(m, '2026-12-06')], [{ jetzt: 4, laengste: 4 }, { jetzt: 4, laengste: 4 }, { jetzt: 0, laengste: 4 }]);
+});

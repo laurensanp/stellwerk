@@ -532,6 +532,7 @@ impl Anfrage<'_> {
         let r = match pfad {
             "/api/planung" => crate::planung::laden(&l.ordner),
             "/api/kalender" => Ok(crate::kalender::bericht(l)),
+            "/api/tokens" => Ok(crate::tokens::bericht(l)),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
             "/api/projekte" => l.projekte.antwort(&einst).map_err(|_| "Projekte nicht lesbar.".into()).map(|mut d| {
                 if !self.lokal() {
