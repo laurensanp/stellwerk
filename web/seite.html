@@ -63,6 +63,7 @@
   .tabelle .trenner button { margin-left: 10px; }
 
   .tabelle .schalter { margin: 0; padding: 0; }
+  .tabelle td:first-child { overflow-wrap: anywhere; }   /* lange Namen brechen um, statt die letzte Spalte hinauszuschieben */
   .tabelle .befehl { display: block; max-width: min(52ch, 34vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Planung: eine Karte (Map) zum Herumziehen, darauf ein Baum pro Projekt: Wurzel als Gravurschild, Striche zu vier farbigen Spaltenköpfen */
@@ -78,7 +79,7 @@
   .baum-neu { display: flex; gap: 8px; margin-left: auto; }
   .baum-neu select { font: 14px/1.3 var(--schrift); padding: 7px 9px; }
   .baum-neu select:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
-  .map { position: relative; flex: 1; min-height: 420px; overflow: hidden; cursor: grab; touch-action: none; outline: 0; user-select: none;
+  .map { position: relative; flex: 1; min-height: 420px; overflow: clip; cursor: grab; touch-action: none; outline: 0; user-select: none;
     background: var(--pult-tief) radial-gradient(circle, #dde3ec 1.2px, transparent 1.6px) 0 0 / 28px 28px; }
   .map:focus-visible { box-shadow: inset 0 0 0 3px var(--blau); }
   .map.zieht { cursor: grabbing; }
@@ -1288,6 +1289,7 @@
   .terminal .monitor-kopf h3 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 860px) {
     :is(#projekt-neu, #geheim-neu, #termin) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
+    .zl-ohne button, .logblock button { min-height: 44px; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
     .sg-woche .sg-tag button.leise { min-height: 40px; } .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
   /* @wischen */
@@ -3336,10 +3338,8 @@ function blickSetzen(x, y, z = blick.z) {
   localStorage.setItem('planung-blick', JSON.stringify(blick));
   planA.dispatchEvent(new Event('blick'));   // Minimap folgt
 }
-// Mit Tab erreichte Karten ins Bild schieben. Der Browser würde die Fläche dafür selbst scrollen, dann stimmen Blick und Minimap nicht mehr
-flaeche.addEventListener('scroll', () => flaeche.scrollTo(0, 0));
+// Mit Tab erreichte Karten ins Bild schieben. overflow: clip, sonst scrollt der Browser die Fläche dafür selbst und Blick und Minimap stimmen nicht mehr
 flaeche.addEventListener('focusin', ev => {
-  flaeche.scrollTo(0, 0);
   if (!welt.contains(ev.target) || !ev.target.matches(':focus-visible')) return;
   const f = flaeche.getBoundingClientRect(), r = ev.target.getBoundingClientRect(), m = 24;
   const dx = Math.max(0, f.left + m - r.left) || Math.min(0, f.right - m - r.right), dy = Math.max(0, f.top + m - r.top) || Math.min(0, f.bottom - m - r.bottom);
