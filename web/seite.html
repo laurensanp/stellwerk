@@ -1257,6 +1257,7 @@
   .sg-next.zwei::before, .sg-next.drei::after { content: ""; position: absolute; z-index: -1; inset: 0 6px; box-sizing: border-box; border: 1px solid var(--rand-stark); border-radius: 10px; background: var(--flaeche); transform: translateY(6px); }
   .sg-next.drei::after { z-index: -2; inset-inline: 12px; transform: translateY(12px); }
   .sg-blatt { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; box-sizing: border-box; min-height: 150px; padding: 10px 8px 8px 18px; border: 1px solid var(--rand-stark); border-radius: 10px; background: var(--flaeche-2); }
+  .sg-blatt.unten { position: absolute; z-index: -1; inset: 0 0 auto; min-height: 100%; overflow: hidden; }
   .sg-blatt > .leise { align-self: center; } .sg-next h3 { grid-column: 1 / -1; margin: 2px 10px 10px 0; }
   .sg .sg-karte { width: 100%; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text); font: 600 20px/1.3 var(--schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: inherit; } .sg .sg-karte:hover { background: none; }
   .sg .sg-rund { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
@@ -2590,27 +2591,48 @@ function sgDing(d) {
     return el;
   }
   if (d.art === 'next') {   // Stapel offener Ideen: auf einen Tag ziehen, antippen öffnet die Planung
-    const k = d.karte, titel = knoten('button', 'sg-karte', ohneEtikett(k.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff'), fertig = d.teile.filter(Boolean).length;
-    titel.type = 'button'; titel.addEventListener('click', () => zurKarte(k.id)); h.append(titel);
-    griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>';
-    blatt.append(knoten('p', 'leise', k.projekt || 'Ohne Projekt'), griff, h, knoten('p', 'leise', d.teile.length ? `${fertig} von ${d.teile.length} erledigt` : ''));
+    const k = d.karte, bauen = ({ karte, teile }) => {
+      const titel = knoten('button', 'sg-karte', ohneEtikett(karte.titel)), h = knoten('h3'), blatt = knoten('div', 'sg-blatt'), griff = knoten('span', 'sg-griff');
+      titel.type = 'button'; titel.addEventListener('click', () => zurKarte(karte.id)); h.append(titel);
+      griff.setAttribute('aria-hidden', 'true'); griff.title = 'Auf einen Tag ziehen'; griff.innerHTML = '<svg class="ico"><use href="#i-griff"/></svg>';
+      blatt.append(knoten('p', 'leise', karte.projekt || 'Ohne Projekt'), griff, h, knoten('p', 'leise', teile.length ? `${teile.filter(Boolean).length} von ${teile.length} erledigt` : ''));
+      if (d.andere.length) blatt.append(sgRund('mischen', 'Andere Idee', mischen, m));
+      return blatt;
+    };
+    // Die nächste Idee liegt schon darunter, sobald sich die obere bewegt, und kommt mit ihr hoch
+    let unten = null, danach = null, mehr = 0;   // mehr: um so viel ist die nächste höher
+    const lage = t => `translateY(${6 * (1 - t)}px) scaleX(${1 - 12 * (1 - t) / blatt.offsetWidth})`;
+    const zeigen = () => {
+      if (unten) return;
+      if (!danach) {
+        sgGesehen.add(k.id);
+        let rest = d.andere.filter(x => !sgGesehen.has(x.karte.id));
+        if (!rest.length) { sgGesehen.clear(); rest = d.andere; }
+        danach = rest[Math.floor(Math.random() * rest.length)];
+      }
+      unten = bauen(danach); unten.classList.add('unten'); unten.inert = true; el.prepend(unten);
+      mehr = unten.offsetHeight - blatt.offsetHeight; heben(0);
+    };
+    const heben = (t, ms) => {
+      const { transform, height } = unten.style;
+      unten.style.transform = lage(t); unten.style.height = blatt.offsetHeight + mehr * t + 'px';
+      if (ms && !wenigBewegung.matches) unten.animate([{ transform, height }, {}], { duration: ms, easing: 'ease-out' });
+    };
     const naechste = () => {
-      const weg = !wenigBewegung.matches, hatte = sgPc.contains(document.activeElement);
-      sgGesehen.add(k.id);
-      let rest = d.andere.filter(id => !sgGesehen.has(id));
-      if (!rest.length) { sgGesehen.clear(); rest = d.andere; }
-      sgIdee = rest[Math.floor(Math.random() * rest.length)]; sgPcZeigen();
+      const hatte = sgPc.contains(document.activeElement), hoch = blatt.offsetHeight;
+      sgIdee = danach.karte.id; sgPcZeigen();
       const neu = $(sgPc, '.sg-blatt');
-      if (weg) neu?.animate([{ transform: 'translateY(10px) scaleX(.95)', opacity: .5 }, { transform: 'none', opacity: 1 }], WEICH);
+      if (neu && neu.offsetHeight < hoch && !wenigBewegung.matches) neu.animate([{ minHeight: hoch + 'px' }, { minHeight: neu.offsetHeight + 'px' }], WEICH);
       if (hatte) neu?.querySelector('.sg-rund')?.focus({ preventScroll: true });
     };
-    if (d.andere.length) {
-      blatt.append(sgRund('mischen', 'Andere Idee', async () => {
-        if (!wenigBewegung.matches) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(3deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
-        naechste();
-      }, m));
-      wischbar(blatt, { kipp: .025, weg: () => { wischt = null; naechste(); } });
-    }
+    const mischen = async () => {
+      zeigen(); heben(1, 190);
+      if (!wenigBewegung.matches) await blatt.animate([{}, { transform: 'translate(38%, -10px) rotate(3deg)', opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
+      naechste();
+    };
+    const blatt = bauen(d);
+    if (d.andere.length) wischbar(blatt, { kipp: .025, weg: () => { wischt = null; naechste(); }, los: r => heben(r ? 1 : 0, 200),
+      zieht: dx => { if (dx) { zeigen(); heben(Math.min(1, Math.abs(dx) / blatt.offsetWidth / .6)); } else { unten?.remove(); unten = null; } } });
     el.classList.add('sg-next', ...['zwei', 'drei'].slice(0, d.andere.length)); el.append(blatt, m); sgZiehbar(el, k);
     return el;
   }
@@ -2687,8 +2709,9 @@ function sgNext(p) {   // offen: Ideen und Geplantes ohne Tag, gleiche Aufgabe i
   const k = offen.find(x => x.id === sgIdee) || offen[Math.floor(Date.now() / 864e5) % offen.length];   // jeden Tag liegt eine andere oben
   if (!k) return [];
   sgIdee = k.id;
-  return [{ art: 'next', id: 'next', karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte },
-    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).map(z => /\[[xX]\]/.test(z)), andere: offen.filter(x => x !== k).map(x => x.id) }];
+  const karte = k => ({ karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte },
+    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).map(z => /\[[xX]\]/.test(z)) });
+  return [{ art: 'next', id: 'next', ...karte(k), andere: offen.filter(x => x !== k).map(karte) }];
 }
 // Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
 function sgZeit(iso, zone) {
