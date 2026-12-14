@@ -206,8 +206,9 @@ pub fn archivieren(ordner: &Path, d: &Value) -> Result<Value, String> {
     if !alt.is_empty() {
         let bisher = archiv(ordner)?;
         let bisher = liste(&bisher, "karten");
-        let neu = alt.iter().copied().filter(|k| !bisher.iter().any(|b| b["id"] == k["id"]));
-        archiv_schreiben(ordner, bisher.iter().chain(neu).collect())?;
+        // dieselbe Karte liegt schon dort: es gilt, was auf der Tafel stand
+        let bisher = bisher.iter().filter(|b| !alt.iter().any(|k| b["id"] == k["id"]));
+        archiv_schreiben(ordner, bisher.chain(alt.iter().copied()).collect())?;
         schreiben(ordner, &json!({"karten": bleibt, "baeume": pl["baeume"]}))?;
     }
     Ok(json!({"ok": true, "zahl": alt.len(), "stand": stand(&ordner.join("planung.json"))}))

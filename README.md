@@ -67,7 +67,7 @@ Beides läuft nur, solange die Seite sichtbar offen ist.
 **Suche** (`/` oder `Strg K`): filtert die offene Ansicht und springt zu jeder Seite, jedem Projekt und jeder Karte. Pfeiltasten wählen, Enter öffnet.
 Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zur vorigen. In Logs sind Fehler rot und Warnungen gelb.
 
-In der iPhone-App gehen Planung und Signale (Woche, Ideen, Termine) auch, wenn der PC aus ist. Änderungen bleiben auf dem iPhone und werden zusammengeführt, sobald er wieder läuft. Nur Archivieren wartet auf den PC.
+In der iPhone-App geht fast alles auch, wenn der PC aus ist: Planung samt Archiv, Signale und Kalender-Einstellungen. Änderungen bleiben auf dem iPhone und gehen an den PC, sobald er wieder läuft. Projekte, Verlauf, Updates und Autostart zeigen den letzten Stand. Auf den PC warten nur Programme, Ports, Geheimnisse, Antworten auf GitHub, neue Kalender und alles, was dort etwas startet oder stoppt.
 
 ## Signale
 

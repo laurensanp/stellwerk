@@ -1311,7 +1311,7 @@
   .tk i[data-s="3"] { background: color-mix(in srgb, var(--claude) 75%, var(--grund)); } .tk i[data-s="4"] { background: var(--claude); }
   .tk-raster i.an { outline: 2px solid var(--text); outline-offset: 1px; }
   .tk-fuss { display: flex; align-items: center; gap: 4px; margin: 12px 0 0 27px; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
-  .tk-zahlen { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px 24px; margin: 18px 0 0; } .tk-zahlen div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 14px; } .tk-zahlen dt { color: var(--text-2); } .tk-zahlen dd { margin: 0; color: var(--claude); font-variant-numeric: tabular-nums; }
+  .tk-zahlen { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 24px; margin: 18px 0 0; } .tk-zahlen div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 14px; } .tk-zahlen dt { color: var(--text-2); } .tk-zahlen dd { margin: 0; color: var(--claude); font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {
     .tk { order: 4; margin-top: 6px; } .tk-zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sg { display: flex; flex-direction: column; gap: 30px; } .sg > *, .sg-pc > *, .sg-post > * { min-width: 0; }
@@ -1894,7 +1894,7 @@ async function gesichtEinrichten() {   // gleich nach der Anmeldung, fragt nicht
   if (schluessel) await post('/api/gesicht', { schluessel, neu: true }).catch(() => gesicht('weg'));
 }
 
-// @ohnepc-js: In der App gehen Planung und Woche auch ohne PC. Die App zeigt dann ihre gemerkte Seite mit <meta name="ohnepc">,
+// @ohnepc-js: In der App geht ohne PC alles, was ihn nicht selbst steuert. Die App zeigt dann ihre gemerkte Seite mit <meta name="ohnepc">,
 // die Daten liegen im localStorage: basis ist der letzte Stand des PCs, jetzt die Tafel mit allem, was er noch nicht weiß.
 const OHNE_PC = !!document.querySelector('meta[name=ohnepc]'), MERKT = document.documentElement.classList.contains('app');
 const lager = {
@@ -1921,6 +1921,69 @@ function tafelMerken(basis, hier) {
   if (!l) ohneNetz();
   const jetzt = { ...tafelMischen(basis, hier, l.jetzt || l.basis), stand: 'ohnepc' + Date.now() };
   if (!lager.schreiben('planung', { basis: l.basis, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+}
+// Lesen: ohne PC der letzte Stand. Programme, Ports, Einstellungsdateien und Geheimnisse laufen nie hierüber
+async function abrufen(pfad) {
+  const wo = pfad.replace('?neu=1', '');
+  if (OHNE_PC) return lager.lesen(wo) ?? ohneNetz();
+  const r = await fetch(pfad), d = await r.json();
+  if (!r.ok) throw new Error(d.fehler || r.status);
+  if (MERKT) { lager.schreiben(wo, d); lager.schreiben('zeit-' + wo, Date.now()); }
+  return d;
+}
+// Senden, was doppelt nicht schadet: ohne PC gilt es hier sofort, er bekommt es beim Verbinden
+async function postMerken(pfad, daten) {
+  if (!OHNE_PC) try { return await post(pfad, daten); } catch (e) { if (!e.ohneNetz || !MERKT) throw e; }
+  if (!lager.schreiben('post-offen', [...lager.lesen('post-offen') || [], { pfad, daten }])) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+  const d = lager.lesen(pfad) || {};
+  if (pfad === '/api/github') d.nachrichten = (d.nachrichten || []).filter(n => !daten.ids.includes(n.id));
+  if (pfad === '/api/signale') d.weg = [...d.weg || [], daten.weg];
+  if (pfad === '/api/kalender') {
+    const neu = daten.paare.map(p => ({ titel: [...p].sort(), zusammen: daten.zusammen }));
+    d.paare = [...(d.paare || []).filter(a => !neu.some(b => gleich([...a.titel].sort(), b.titel))), ...neu];
+  }
+  lager.schreiben(pfad, d);
+  return d;
+}
+async function postNachreichen() {
+  for (const x of MERKT && !OHNE_PC && lager.lesen('post-offen') || []) {
+    try { await post(x.pfad, x.daten); } catch (e) { if (e.status !== 400) return; }   // 400: gibt es dort nicht mehr
+    const offen = lager.lesen('post-offen') || [], i = offen.findIndex(y => gleich(x, y));
+    if (i >= 0) { offen.splice(i, 1); lager.schreiben('post-offen', offen); }
+  }
+}
+// Archiv ohne PC: offen ist { id: 'rein' | 'raus' }. Die Karte bleibt in der gemerkten Tafel, bis der PC sie wirklich archiviert hat
+function archivAnwenden(karten, archiv, offen) {
+  return { karten: karten.filter(z => offen[z.id] !== 'rein'), archiv: [...karten.filter(z => offen[z.id] === 'rein'), ...archiv.filter(z => !offen[z.id])] };
+}
+function archivOhnePc() {
+  const l = lager.lesen('planung');
+  if (!l) ohneNetz();
+  const t = l.jetzt || l.basis, a = archivAnwenden(t.karten, lager.lesen('/api/archiv')?.karten || [], lager.lesen('archiv-offen') || {});
+  return { tafel: { ...t, karten: a.karten }, archiv: a.archiv };
+}
+function archivMerken(ids, was) {
+  const offen = lager.lesen('archiv-offen') || {}, archiv = lager.lesen('/api/archiv')?.karten || [];
+  for (const id of ids) {
+    const z = archiv.find(x => x.id === id), l = lager.lesen('planung'), t = l.jetzt || l.basis;
+    if (was === 'raus' && !z) { delete offen[id]; continue; }
+    if (was === 'raus' && !t.karten.some(x => x.id === id)) tafelMerken(t, { ...t, karten: [...t.karten, z] });
+    offen[id] = was;
+  }
+  if (!lager.schreiben('archiv-offen', offen)) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+}
+const archivRein = id => OHNE_PC ? archivMerken([id], 'rein') : post('/api/archivieren', { id });
+const archivRaus = id => OHNE_PC ? archivMerken([id], 'raus') : post('/api/archiv/zurueck', { id });
+async function archivNachreichen(was) {   // true: es hat sich am PC etwas geändert
+  let getan = false;
+  for (const [id, w] of Object.entries(MERKT && lager.lesen('archiv-offen') || {})) {
+    if (w !== was) continue;
+    try { await (was === 'rein' ? archivRein : archivRaus)(id); } catch (e) { if (e.status !== 400) return getan; }
+    const offen = lager.lesen('archiv-offen') || {};
+    if (offen[id] === was) { delete offen[id]; lager.schreiben('archiv-offen', offen); }
+    getan = true;
+  }
+  return getan;
 }
 
 function melden(k, text, art) {
@@ -2127,7 +2190,7 @@ async function nebenHolen() {   // Verlauf alle 10 s, Update-Stand aus dem Zwisc
   if (neben.laeuft || Date.now() - neben.zeit < 10000) return;
   neben.laeuft = true;
   try {
-    const [v, u] = await Promise.all([fetch('/api/verlauf').then(r => r.json()), fetch('/api/updates').then(r => r.json())]);
+    const [v, u] = await Promise.all([abrufen('/api/verlauf'), abrufen('/api/updates')]);
     neben.verlauf = v.ereignisse || []; neben.updates = u.projekte || []; neben.zeit = Date.now();
   } catch (e) { /* nächster Versuch beim nächsten Takt */ }
   neben.laeuft = false;
@@ -2189,7 +2252,7 @@ let gewaehlt = localStorage.getItem('gewaehlt');
 function waehlen(k) {
   gewaehlt = k.daten.name; localStorage.setItem('gewaehlt', gewaehlt);
   filtern(); ortZeigen();
-  if (!k.offen && k.daten.log) zeigen(k, 'log', true);
+  if (!k.offen && k.daten.log && !OHNE_PC) zeigen(k, 'log', true);
 }
 
 // Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
@@ -2204,21 +2267,35 @@ function seiteErneuern(neu) {
   location.replace(u);
 }
 let getrennt = false, wegSeit = 0, nachreichen = true;
+function projekteZeigen(liste) {
+  const namen = new Set(liste.map(p => p.name));
+  for (const n in karten) if (!namen.has(n)) { karten[n].el.remove(); karten[n].mon.remove(); karten[n].eintrag.remove(); delete karten[n]; }
+  for (const d of liste) {
+    const k = karten[d.name] || neueKarte(d.name);
+    k.daten = d;
+    zeichnen(k);
+    if (k.offen === 'log') logLaden(k);
+  }
+  filtern();
+}
+async function projekteOhnePc() {   // er ist aus, also läuft auch nichts; der Rest ist der letzte Stand
+  const d = lager.lesen('/api/projekte');
+  if (!d) return;
+  await Promise.all([nebenHolen(), projektPlanungHolen()]);
+  projekteZeigen(d.projekte.map(p => ({ ...p, prozesse: [], ports: [], aufgaben: [], status: null, cpu: 0, ram: 0 })));
+  for (const b of document.querySelectorAll('#liste button:not(.planung-zeile)')) { b.disabled = true; b.title = 'Geht erst, wenn der PC wieder an ist.'; }
+}
 async function laden() {
   try {
     const antwort = await (await fetch('/api/projekte', MERKT ? { signal: AbortSignal.timeout(8000) } : {})).json(), liste = antwort.projekte;
     if (OHNE_PC) return seiteErneuern();   // der PC ist wieder da: die echte Seite holen, sie gleicht ab
     pc = antwort.pc || {}; wegSeit = 0;
-    if (nachreichen) { nachreichen = false; lkNachreichen(); }   // gerade verbunden: was ohne PC eingestellt wurde
-    const namen = new Set(liste.map(p => p.name));
-    for (const n in karten) if (!namen.has(n)) { karten[n].el.remove(); karten[n].mon.remove(); karten[n].eintrag.remove(); delete karten[n]; }
-    for (const d of liste) {
-      const k = karten[d.name] || neueKarte(d.name);
-      k.daten = d;
-      zeichnen(k);
-      if (k.offen === 'log') logLaden(k);
+    if (nachreichen) { nachreichen = false; lkNachreichen(); postNachreichen(); if (Object.keys(MERKT && lager.lesen('archiv-offen') || {}).length) planungHolen().catch(() => {}); }   // gerade verbunden: was ohne PC dazukam
+    if (MERKT && Date.now() - lager.lesen('vorrat') > 6e5) {   // für die Zeit ohne PC, auch was hier noch nie offen war
+      lager.schreiben('vorrat', Date.now()); lager.schreiben('/api/projekte', { projekte: liste });
+      for (const p of ['/api/verlauf', '/api/autostart', '/api/archiv']) abrufen(p).catch(() => {});
     }
-    filtern();
+    projekteZeigen(liste);
     const selbst = Object.values(karten).find(k => k.daten.selbst);
     for (const b of document.querySelectorAll('[aria-labelledby="t-stellwerk"] button')) b.disabled = !selbst;
     if (selbst && ansicht === 'stellwerk') stellwerkZeigen(selbst);
@@ -2375,7 +2452,8 @@ async function kalenderHolen() {
   return offen ? lkAnwenden(d, offen) : d;
 }
 if (OHNE_PC) {   // nur zeigen, was auch ohne ihn geht
-  for (const b of document.querySelectorAll('[data-ansicht]')) b.disabled = !['signale', 'planung', 'stellwerk'].includes(b.dataset.ansicht);
+  for (const b of document.querySelectorAll('[data-ansicht]')) b.disabled = ['programme', 'ports', 'geheim'].includes(b.dataset.ansicht);
+  for (const el of document.querySelectorAll('.proj-neu, #a-updates [data-x="pruefen"]')) el.hidden = true;
   for (const el of [$(lsEl(), '[data-ls="neustart"]'), $(lsEl(), '.ts-daten'), $(lsEl(), '.ls-form'), $(lkEl(), '.lk-zeile'), $(lkEl(), '.hinweis')]) el.hidden = true;
   $(lsEl(), '.stand').textContent = 'Der PC ist aus. Port und neue Kalender gehen erst mit ihm.';
 }
@@ -2564,20 +2642,20 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
     else if (ansicht === 'geheim') await geheimOeffnen();
-    else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
+    else if (ansicht === 'verlauf') verlaufZeigen(await abrufen('/api/verlauf'));
     else if (ansicht === 'stellwerk' && OHNE_PC) lkZeigen(sgKalender);
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await kalenderHolen()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
-    else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
+    else if (ansicht === 'autostart') autostartZeigen(await abrufen('/api/autostart'));
     else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
-    else if (ansicht === 'updates') updatesZeigen(await (await fetch('/api/updates' + (neu ? '?neu=1' : ''))).json());
+    else if (ansicht === 'updates') updatesZeigen(await abrufen('/api/updates' + (neu ? '?neu=1' : '')));
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
   const seite = document.getElementById('a-' + ansicht);
   if (seite && !seite.dataset.da) { seite.dataset.da = '1'; for (const el of seite.children) if (!el.matches('header')) einblenden(el); }   // statt hart für „Lädt …“ einzuspringen
 }
 
 // Bausteine jeder Seite: oben eine Zeile Stand (antippen erklärt die Seite), darunter Listen, Fremdes in einer Klappgruppe
-const standSetzen = (id, text) => { $(document.getElementById('a-' + id), '.stand').textContent = text; };
+const standSetzen = (id, text) => { const z = OHNE_PC && id !== 'updates' && lager.lesen('zeit-/api/' + id); $(document.getElementById('a-' + id), '.stand').textContent = text + (z ? ' Stand vom ' + zeitpunkt(z) + '.' : ''); };
 const anzahl = (n, eins, viele) => n + ' ' + (n === 1 ? eins : viele);
 const AUF = { autostart: true };   // welche Klappgruppen offen sind
 function tabelleLeeren(id) {
@@ -2648,7 +2726,7 @@ function sgRund(bild, name, tun, melden) {
   b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${bild}"/></svg>`; b.title = name; b.setAttribute('aria-label', name);
   return b;
 }
-const sgAusblenden = async id => { await post('/api/signale', { weg: id }); await signaleLaden(true); };
+const sgAusblenden = async id => { await postMerken('/api/signale', { weg: id }); await signaleLaden(true); };
 const ohneEtikett = t => t.replace(/\s*#[\p{L}\d_-]+/gu, '') || t;
 function sgDing(d) {
   const el = knoten('article', 'sg-ding'), m = knoten('p', 'sg-meldung'), tun = knoten('div', 'sg-tun');
@@ -2734,7 +2812,7 @@ function sgFaden(n) {
   if (n.id === 'zuletzt') return knoten('p', 'leise sg-zuletzt', 'Unbeantwortet');
   if (['fehler', 'kalender', 'planung'].includes(n.id)) { const el = knoten('article', 'sg-faden'); el.append(knoten('h3', '', n.name || 'GitHub'), knoten('p', 'leise', n.text)); return el; }
   const m = knoten('p', 'sg-meldung'); m.setAttribute('role', 'status');
-  const gelesen = ids => async () => { await post('/api/github', { ids }); await signaleLaden(true); };
+  const gelesen = ids => async () => { await postMerken('/api/github', { ids }); await signaleLaden(true); };
   if (n.id === 'folge') {
     const el = knoten('details', 'sg-folge'), s = knoten('summary'), ul = knoten('ul');
     s.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-auf"/></svg>';
@@ -2768,7 +2846,7 @@ function sgFaden(n) {
   feld.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && feld.value.trim()) { ev.preventDefault(); los.click(); } });
   text.addEventListener('click', () => { if (!getSelection().toString()) text.classList.toggle('auf'); });   // lange Kommentare: ein Tipp zeigt alles
   f.addEventListener('submit', ev => ev.preventDefault());
-  if (n.nr) { huelle.append(feld, los); f.append(huelle); }
+  if (n.nr && !OHNE_PC) { huelle.append(feld, los); f.append(huelle); }
   f.append(weg);
   const rechts = sgWann(n.zeit, n.wer + ', ');
   text.style.gridColumn = rechts.style.gridColumn = '2'; bild.style.gridRow = 'span 2';
@@ -2851,7 +2929,7 @@ function sgAntippbar(el, x, dinge) {
       text.append(knoten('small', '', klein)); b.append(text, knoten('span', 'pa-tun', knopf));
       b.addEventListener('click', async () => {
         b.disabled = true; $(paDialog, '.ls-fehler').textContent = '';
-        try { sgKalender = await post('/api/kalender', { paare, zusammen }); paDialog.close(); sgWocheZeigen(...sgZuletzt); }
+        try { sgKalender = await postMerken('/api/kalender', { paare, zusammen }); paDialog.close(); sgWocheZeigen(...sgZuletzt); }
         catch (e) { $(paDialog, '.ls-fehler').textContent = e.message; b.disabled = false; }
       });
       return b;
@@ -3338,8 +3416,8 @@ function tkZeigen(d = tkDaten) {
   tkRaster.style.gridTemplateColumns = `21px repeat(${wochen}, minmax(0, 1fr))`;
   tkRaster.replaceChildren(...neu);
   $(tkEl, '.leise').textContent = tkText(tkTag || heute);
-  const alle = Object.values(tkDaten.tage), serie = tkSerien(tkDaten.tage, heute);
-  $(tkEl, 'dl').replaceChildren(...[['Tokens', alle.reduce((a, x) => a + x.n, 0).toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 })], ['Aktive Tage', alle.length],
+  const knapp = n => n.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 }), alle = Object.values(tkDaten.tage), serie = tkSerien(tkDaten.tage, heute);
+  $(tkEl, 'dl').replaceChildren(...[['Tokens', knapp(alle.reduce((a, x) => a + x.n, 0))], ['Meiste an einem Tag', knapp(Math.max(...alle.map(x => x.n)))], ['Aktive Tage', alle.length],
     ['Aktuelle Serie', anzahl(serie.jetzt, 'Tag', 'Tage')], ['Längste Serie', anzahl(serie.laengste, 'Tag', 'Tage')]].map(([k, v]) => { const z = knoten('div'); z.append(knoten('dt', '', k), knoten('dd', '', v)); return z; }));
   tkRaster.setAttribute('aria-label', `Tokens je Tag, ${anzahl(Object.keys(tkDaten.tage).length, 'Tag', 'Tage')} mit Verbrauch`);
 }
@@ -3350,6 +3428,7 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
   return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
 }
 async function signaleHolen() {
+  await postNachreichen();
   const holen = async pfad => {
     if (OHNE_PC) return lager.lesen(pfad) || {};
     let d;
@@ -3357,7 +3436,7 @@ async function signaleHolen() {
     else { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }); d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); }
     if (pfad === '/api/kalender' && d.fehler && !d.termine?.length) d.termine = sgKalender.termine || [];   // Abruf misslungen: die bekannten Termine bleiben
     if (pfad === '/api/kalender') for (const k of d.kalender || []) if (k.fehler && !d.termine.some(t => t.k === k.id)) d.termine.push(...(sgKalender.termine || []).filter(t => t.k === k.id));
-    if (MERKT && ['/api/signale', '/api/kalender', '/api/tokens'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
+    if (MERKT && ['/api/signale', '/api/kalender', '/api/tokens', '/api/github'].includes(pfad) && !(pfad === '/api/github' && d.fehler)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
     return d;
   };
   // in der App steht die Woche vom letzten Mal sofort da, bevor der PC geantwortet hat
@@ -3365,7 +3444,7 @@ async function signaleHolen() {
   if (l) sgWocheZeigen(l.jetzt || l.basis, lager.lesen('/api/signale')?.ablauf);
   holen('/api/tokens').then(tkZeigen).catch(() => {});
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), OHNE_PC ? {} : holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), planungHolen().catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
   sgWeg = s.weg || [];
   sgWocheZeigen(plan, s.ablauf);
@@ -3385,7 +3464,7 @@ async function signaleHolen() {
   sgSetzen(sgPost, [
     ...(plan.fehler ? [{ id: 'planung', name: 'Planung', text: plan.fehler }] : []),
     ...(k.fehler ? [{ id: 'kalender', name: 'Kalender', text: k.fehler }] : []),
-    ...(OHNE_PC ? [{ id: 'fehler', text: 'Der PC ist aus. GitHub und Programme kommen mit ihm zurück.' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
+    ...(OHNE_PC && !g.nachrichten ? [{ id: 'fehler', text: 'Der PC ist aus. GitHub kommt mit ihm zurück.' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
@@ -3564,7 +3643,7 @@ function verlaufZeigen(d) {
   logs.replaceChildren();
   for (const l of d.logs) {
     const a = knoten('article', 'logblock'), kopf = knoten('header');
-    const knopf = knoten('button', '', 'Ganzes Log');
+    const knopf = knoten('button', '', 'Ganzes Log'); knopf.hidden = OHNE_PC;
     knopf.addEventListener('click', () => { const k = karten[l.p]; if (k) springen(k, 'log'); });
     kopf.append(knoten('b', '', l.p), knoten('span', 'leise', 'zuletzt ' + zeitpunkt(l.zeit)), knopf);
     const pre = knoten('pre'); logSetzen(pre, l.zeilen.join('\n') || 'Das Log ist leer.');
@@ -3582,7 +3661,7 @@ document.querySelector('#a-verlauf .sicht-wahl').addEventListener('click', ev =>
 });
 
 function updateKnopf(u) {
-  const k = knoten('button', '', 'Update');
+  const k = knoten('button', '', 'Update'); k.disabled = OHNE_PC;
   if (u.ausliefern) {   // das Stellwerk mit seinem Repo auf diesem PC: Update heißt veröffentlichen und einspielen
     k.title = 'Testet und baut den Stand aus dem Repo, veröffentlicht ihn auf GitHub und spielt ihn hier ein';
     k.addEventListener('click', () => {
@@ -3624,7 +3703,8 @@ document.querySelector('#a-updates [data-x="pruefen"]').addEventListener('click'
   ev.target.disabled = false; ev.target.textContent = 'Jetzt prüfen';
 });
 // Zahl an „Updates“ schon vor dem ersten Öffnen; das Stellwerk fragt GitHub höchstens alle 15 Minuten
-setTimeout(async () => { try { updatesZeigen(await (await fetch('/api/updates')).json()); signaleLaden(); } catch (e) {} }, 3000);
+setTimeout(async () => { try { updatesZeigen(await abrufen('/api/updates')); signaleLaden(); } catch (e) {} }, 3000);
+if (OHNE_PC) setTimeout(projekteOhnePc);
 
 // „+“ neben PROJEKTE: Fenster „Projekt hinzufügen“. Name und Ordner hängen zusammen, weil der Server den Ordnernamen als Projektnamen nimmt.
 const pnDialog = document.getElementById('projekt-neu'), pnForm = $(pnDialog, 'form'), pnF = pnForm.elements;
@@ -3689,7 +3769,7 @@ function autostartZeigen(liste) {
     s.setAttribute('aria-label', e.name + ' startet mit Windows');
     s.append(knoten('span', 'hebel'), e.an ? 'an' : 'aus');
     s.firstChild.setAttribute('aria-hidden', 'true');
-    s.disabled = !e.aenderbar;
+    s.disabled = OHNE_PC || !e.aenderbar;
     if (!e.aenderbar) s.title = e.hinweis || 'Gilt für alle Konten: nur mit Admin-Rechten, im Task-Manager unter Autostart.';
     s.addEventListener('click', async () => {
       const an = s.getAttribute('aria-checked') !== 'true';   // sofort umlegen, bei Fehler zurück
@@ -3876,8 +3956,10 @@ async function planungLesen() {   // unlesbar ist nicht leer, sonst überschrieb
 }
 async function planungHolen(nochmal) {   // in der App vorher nachreichen, was ohne PC dazukam
   const l = MERKT && lager.lesen('planung');
-  if (OHNE_PC) return l ? l.jetzt || l.basis : ohneNetz();
+  if (OHNE_PC) return archivOhnePc().tafel;
+  await archivNachreichen('raus');
   const d = await planungLesen();
+  if (!l?.jetzt && await archivNachreichen('rein')) return planungHolen(nochmal);
   if (!l?.jetzt) { if (MERKT && l?.basis.stand !== d.stand) lager.schreiben('planung', { basis: d }); return d; }
   const neu = tafelMischen(l.basis, l.jetzt, d);
   try { await post('/api/planung', { karten: neu.karten, baeume: neu.baeume, stand: d.stand }); } catch (e) {
@@ -3935,7 +4017,7 @@ function schnellFeld(k, s) {
 // Offene GitHub-Issues als graue Vorschläge in „Ideen“; ein Klick übernimmt sie als Karte (Link in der Notiz)
 const issueCache = new Map();
 async function vorschlaegeZeigen(k, sp) {
-  if (!issueCache.has(k)) issueCache.set(k, fetch('/api/issues?p=' + encodeURIComponent(k)).then(r => r.json()).catch(() => []));
+  if (!issueCache.has(k)) issueCache.set(k, abrufen('/api/issues?p=' + encodeURIComponent(k)).catch(() => []));
   const liste = await issueCache.get(k), da = planung.karten.map(z => z.notiz || '').join('\n');
   const neu = liste.filter(i => !da.includes(i.url));
   if (!neu.length || !sp.isConnected) return;
@@ -4617,9 +4699,9 @@ function archivKnopf() {
   const b = knoten('button', 'archivieren', 'Archivieren'); b.type = 'button';
   b.title = 'Karten, die vor über 14 Tagen fertig wurden, aus allen Bäumen ins Archiv verschieben (planung-archiv.json)';
   b.addEventListener('click', async () => {
-    if (OHNE_PC) return pMeldung('Archivieren geht erst, wenn der PC wieder an ist.');
     b.disabled = true;
-    try { const { zahl } = await post('/api/archivieren', { tage: 14 }); await planungAbgleichen(true).catch(() => {}); pMeldung(zahl === 1 ? '1 Karte archiviert' : zahl + ' Karten archiviert'); }
+    const alt = planung.karten.filter(z => z.spalte === FERTIG && z.fertig && z.fertig < Date.now() / 1000 - 14 * 86400).map(z => z.id);
+    try { const { zahl } = OHNE_PC ? (archivMerken(alt, 'rein'), { zahl: alt.length }) : await post('/api/archivieren', { tage: 14 }); await planungAbgleichen(true).catch(() => {}); pMeldung(zahl === 1 ? '1 Karte archiviert' : zahl + ' Karten archiviert'); }
     catch (e) { pMeldung('Archivieren ging nicht: ' + e.message); b.disabled = false; }
   });
   return b;
@@ -4629,7 +4711,7 @@ const archivEl = document.getElementById('archiv'), archivKnopfKopf = $(planA, '
 async function archivZeichnen() {
   const inhalt = $(archivEl, '.archiv-inhalt');
   let liste;
-  try { ({ karten: liste } = await (await fetch('/api/archiv')).json()); }
+  try { liste = OHNE_PC ? archivOhnePc().archiv : (await abrufen('/api/archiv')).karten; }
   catch (e) { inhalt.replaceChildren(knoten('p', 'leer', 'Archiv nicht lesbar: ' + e.message)); return; }
   inhalt.replaceChildren();
   if (!liste.length) return inhalt.append(knoten('p', 'leer', 'Das Archiv ist leer. „Archivieren“ in der Fertig-Spalte legt alte Karten hier ab.'));
@@ -4642,7 +4724,7 @@ async function archivZeichnen() {
       zurueck.title = `„${z.titel}“ zurück auf die Tafel legen`;
       zurueck.addEventListener('click', async () => {
         zurueck.disabled = true;
-        try { await post('/api/archiv/zurueck', { id: z.id }); await planungAbgleichen(true).catch(() => {}); pMeldung(`„${z.titel}“ zurückgeholt`); archivZeichnen(); }
+        try { await archivRaus(z.id); await planungAbgleichen(true).catch(() => {}); pMeldung(`„${z.titel}“ zurückgeholt`); archivZeichnen(); }
         catch (e) { pMeldung('Zurückholen ging nicht: ' + e.message); zurueck.disabled = false; }
       });
       li.append(knoten('span', 'titel', z.titel), knoten('span', 'wann', z.fertig ? new Date(z.fertig * 1000).toLocaleDateString('de-DE') : '–'), zurueck);
@@ -5504,13 +5586,12 @@ function karteLoeschen(z) {
   brettZeichnen(); planungSpeichern(); rueckAnbieten(`„${z.titel}“ gelöscht`);
 }
 async function karteArchivieren(z) {
-  if (OHNE_PC) { brettZeichnen(); return pMeldung('Archivieren geht erst, wenn der PC wieder an ist.'); }
   const neuLaden = () => planungAbgleichen(true).catch(() => {});
   try {
     if (speicherZeit) { clearTimeout(speicherZeit); speicherZeit = null; await planungSenden(); } else await speichert;   // der Server archiviert, was er kennt
-    await post('/api/archivieren', { id: z.id }); await neuLaden();
+    await archivRein(z.id); await neuLaden();
     rueckAnbieten(`„${z.titel}“ archiviert`, async () => {
-      try { await post('/api/archiv/zurueck', { id: z.id }); await neuLaden(); } catch (e) { pMeldung('Zurückholen ging nicht: ' + e.message); }
+      try { await archivRaus(z.id); await neuLaden(); } catch (e) { pMeldung('Zurückholen ging nicht: ' + e.message); }
     });
   } catch (e) { pMeldung('Archivieren ging nicht: ' + e.message); await neuLaden(); }
 }

@@ -73,3 +73,25 @@ test('Tokens: Stunden werden zu Tagen hier, Stufen nach Vierteln', () => {
   assert.deepEqual(m, { '2026-12-01': { n: 10, s: 1 }, '2026-12-02': { n: 20, s: 2 }, '2026-12-03': { n: 30, s: 3 }, '2026-12-04': { n: 400, s: 4 } });
   assert.deepEqual([tkSerien(m, '2026-12-04'), tkSerien(m, '2026-12-05'), tkSerien(m, '2026-12-06')], [{ jetzt: 4, laengste: 4 }, { jetzt: 4, laengste: 4 }, { jetzt: 0, laengste: 4 }]);
 });
+
+const lagerMit = daten => {   // der echte Code mit einem Lager im Speicher, ohne PC
+  const l = new Map(Object.entries(daten).map(([k, w]) => [k, JSON.stringify(w)]));
+  const lager = { lesen: k => JSON.parse(l.get(k) ?? 'null'), schreiben: (k, w) => l.set(k, JSON.stringify(w)) };
+  const teil = s.slice(s.indexOf('const gleich ='), s.indexOf('function melden('));
+  return { lager, ...new Function('lager', 'OHNE_PC', 'MERKT', 'ohneNetz', teil + 'return { archivMerken, archivOhnePc, postMerken };')(lager, true, true, () => { throw Error(); }) };
+};
+test('Archiv ohne PC: rein, zurück und wieder rein, keine Karte geht verloren', () => {
+  const { lager, archivMerken, archivOhnePc } = lagerMit({ planung: { basis: t(z('a'), z('b')) }, '/api/archiv': { karten: [z('x')] } });
+  const steht = () => { const a = archivOhnePc(); return [ids(a.tafel), a.archiv.map(k => k.id).join('')]; };
+  archivMerken(['a'], 'rein'); assert.deepEqual(steht(), ['b', 'ax']);
+  assert.equal(ids(lager.lesen('planung').basis), 'ab', 'in der gemerkten Tafel bleibt sie, sonst löschte der Abgleich sie am PC');
+  archivMerken(['a'], 'raus'); assert.deepEqual([steht(), lager.lesen('archiv-offen')], [['ab', 'x'], {}]);
+  archivMerken(['x'], 'raus'); assert.deepEqual([steht(), lager.lesen('archiv-offen')], [['abx', ''], { x: 'raus' }]);
+  archivMerken(['x'], 'rein'); assert.deepEqual(steht(), ['ab', 'x']);
+});
+test('Gelesenes, Ausgeblendetes und Terminpaare gelten ohne PC sofort und warten auf ihn', async () => {
+  const { lager, postMerken } = lagerMit({ '/api/github': { nachrichten: [{ id: '1' }, { id: '2' }] }, '/api/kalender': { paare: [{ titel: ['a', 'b'], zusammen: true }] } });
+  await postMerken('/api/github', { ids: ['1'] }); await postMerken('/api/signale', { weg: 'x' });
+  assert.deepEqual((await postMerken('/api/kalender', { paare: [['b', 'a']], zusammen: false })).paare, [{ titel: ['a', 'b'], zusammen: false }]);
+  assert.deepEqual([lager.lesen('/api/github').nachrichten, lager.lesen('/api/signale').weg, lager.lesen('post-offen').length], [[{ id: '2' }], ['x'], 3]);
+});
