@@ -2323,10 +2323,48 @@ function lkZeigen(d) {
   }));
   lkMelden(d.fehler && !d.kalender?.length ? d.fehler : '', 'fehler');
 }
+// Ohne PC: offen ist { id: { farbe, wer, weg } }, was er noch nicht weiß
+function lkAnwenden(d, offen) {
+  return { ...d, kalender: (d.kalender || []).filter(k => !offen[k.id]?.weg).map(k => ({ ...k, ...offen[k.id] })), termine: (d.termine || []).filter(t => !offen[t.k]?.weg) };
+}
+function lkMerken({ id, ...neu }) {
+  const offen = lager.lesen('kalender-offen') || {};
+  offen[id] = { ...offen[id], ...neu };
+  if (!lager.schreiben('kalender-offen', offen)) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+  lager.schreiben('/api/kalender', sgKalender = lkAnwenden(sgKalender, offen));
+  lkZeigen(sgKalender); lkMelden('Auf dem iPhone gespeichert.', 'ok');
+}
+async function lkNachreichen() {
+  for (const [id, neu] of Object.entries(MERKT && lager.lesen('kalender-offen') || {}))
+    for (const [was, wert] of Object.entries(neu.weg ? { weg: true } : neu)) {
+      try { await post('/api/kalender', { id, [was]: wert }); } catch (e) { if (e.status !== 400) return; }   // 400: den Kalender gibt es dort nicht mehr
+      const offen = lager.lesen('kalender-offen') || {};
+      if (was === 'weg') delete offen[id]; else if (offen[id]?.[was] === wert) delete offen[id][was];   // inzwischen neu Gewähltes bleibt
+      if (offen[id] && !Object.keys(offen[id]).length) delete offen[id];
+      lager.schreiben('kalender-offen', offen);
+    }
+}
+async function kalenderHolen() {
+  await lkNachreichen();
+  const r = await fetch('/api/kalender', { signal: AbortSignal.timeout(30000) }), d = await r.json();
+  if (!r.ok) throw new Error(d.fehler || r.status);
+  const offen = MERKT && lager.lesen('kalender-offen');
+  return offen ? lkAnwenden(d, offen) : d;
+}
+if (OHNE_PC) {   // nur zeigen, was auch ohne ihn geht
+  for (const b of document.querySelectorAll('[data-ansicht]')) b.disabled = !['signale', 'planung', 'stellwerk'].includes(b.dataset.ansicht);
+  for (const el of [$(lsEl(), '[data-ls="neustart"]'), $(lsEl(), '.ts-daten'), $(lsEl(), '.ls-form'), $(lkEl(), '.lk-zeile'), $(lkEl(), '.hinweis')]) el.hidden = true;
+  $(lsEl(), '.stand').textContent = 'Der PC ist aus. Port und neue Kalender gehen erst mit ihm.';
+}
 async function lkSenden(daten, el) {
   el.disabled = true; lkMelden('');
-  try { lkZeigen(sgKalender = await post('/api/kalender', daten)); return true; }
-  catch (e) { lkZeigen(sgKalender); lkMelden(e.message, 'fehler'); }   // zurück auf die Farbe, die gilt
+  try {
+    if (OHNE_PC) { lkMerken(daten); return true; }
+    lkZeigen(sgKalender = await post('/api/kalender', daten)); return true;
+  } catch (e) {
+    if (e.ohneNetz && MERKT && daten.id) { try { lkMerken(daten); return true; } catch (f) { e = f; } }
+    lkZeigen(sgKalender); lkMelden(e.message, 'fehler');
+  }   // zurück auf die Farbe, die gilt
   finally { el.disabled = false; }
 }
 lkEl().addEventListener('submit', async ev => {
@@ -2504,7 +2542,8 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
     else if (ansicht === 'geheim') await geheimOeffnen();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
-    else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
+    else if (ansicht === 'stellwerk' && OHNE_PC) lkZeigen(sgKalender);
+    else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await kalenderHolen()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
     else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
@@ -3237,8 +3276,9 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
 async function signaleHolen() {
   const holen = async pfad => {
     if (OHNE_PC) return lager.lesen(pfad) || {};
-    const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json();
-    if (!r.ok) throw new Error(d.fehler || r.status);
+    let d;
+    if (pfad === '/api/kalender') d = await kalenderHolen();
+    else { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }); d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); }
     if (pfad === '/api/kalender' && d.fehler && !d.termine?.length) d.termine = sgKalender.termine || [];   // Abruf misslungen: die bekannten Termine bleiben
     if (pfad === '/api/kalender') for (const k of d.kalender || []) if (k.fehler && !d.termine.some(t => t.k === k.id)) d.termine.push(...(sgKalender.termine || []).filter(t => t.k === k.id));
     if (MERKT && ['/api/signale', '/api/kalender'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);

@@ -59,3 +59,9 @@ test('Fahrplan: Überschneidungen laufen in eigenen Bahnen bis zu ihrem Ende', (
   assert.deepEqual(kurz([0, 10], [2, 4], [6, 8]), [[[0, 1]], [[0, 1], [1, .5]], [[0, 1], [1, .5]]]);   // frei gewordene Bahn wird wieder benutzt
   assert.deepEqual(kurz([3, 9], [3, 6], [4, 0]), [[[0, 1]], [[0, 1], [1, 1]], [[0, 1], [1, .4], [2, 0]]]);   // gleicher Beginn, und einer ohne Ende
 });
+
+const anwenden = new Function(s.slice(s.indexOf('function lkAnwenden('), s.indexOf('function lkMerken(')) + 'return lkAnwenden;')();
+test('Kalender ohne PC: Farbe gilt sofort, Getrenntes ist samt Terminen weg', () => {
+  const d = { an: true, kalender: [{ id: 'a', farbe: '#111111', wer: '' }, { id: 'b', farbe: '#222222', wer: '' }], termine: [{ k: 'a' }, { k: 'b' }] };
+  assert.deepEqual(anwenden(d, { a: { farbe: '#333333' }, b: { weg: true } }), { an: true, kalender: [{ id: 'a', farbe: '#333333', wer: '' }], termine: [{ k: 'a' }] });
+});
