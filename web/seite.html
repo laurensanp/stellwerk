@@ -1311,14 +1311,18 @@
     .sg-halt { --gleis: var(--rand-stark); position: relative; box-sizing: border-box; min-height: 40px; padding: 0 0 0 78px; } .sg-halt + .sg-halt { margin-top: 4px; }
     .sg-halt::before { content: ""; position: absolute; top: 0; bottom: 0; left: 58px; width: 4px; background: var(--gleis); }
     .sg-halt { --gleis: color-mix(in oklab, var(--text) 38%, var(--grund)); } .sg-halt.voll { --gleis: var(--text); } .sg-halt.eigen { --gleis: #9db3f7; } .sg-halt.frist { --gleis: var(--gelb); } .sg-halt.sg-frei { --gleis: var(--rand-stark); border-radius: 8px; }
-    .sg-halt.spuren { --spur: 0px; padding-left: calc(78px + var(--mehr, 0px)); } .sg-halt.spuren::before { display: none; } .sg-halt.spuren.weiter { margin-top: 0; }   /* Gleichzeitiges: je Termin ein Strich, nebeneinander */
+    .sg-halt.spuren { padding-left: calc(78px + var(--mehr, 0px)); } .sg-halt.spuren::before { display: none; } .sg-halt.spuren.weiter { margin-top: 0; }   /* Gleichzeitiges: je Termin ein Strich, nebeneinander */
     .sg-bahn { --gleis: var(--text); position: absolute; top: 0; width: 4px; min-height: 8px; background: var(--gleis); } .sg-bahn.eigen { --gleis: #9db3f7; } .sg-bahn.frist { --gleis: var(--gelb); }
     .sg-uhr { position: absolute; top: 9px; left: 0; width: 54px; color: var(--text); font: 500 14.5px/1.35 var(--text-schrift); font-variant-numeric: tabular-nums; } .sg-halt:not(.voll, .jetzt) .sg-uhr { font-size: 12.5px; line-height: 20px; color: var(--text-2); }
     .sg-halt small { display: block; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--text-2); }
     .sg .sg-halt .sg-text { display: block; box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: 9px 0 8px; border: 0; border-radius: 0 !important; background: none; color: var(--text); font: 400 15px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
     .sg .sg-halt.eigen .sg-text { color: #9db3f7; } .sg .sg-halt.frist .sg-text { color: var(--gelb); } .sg .sg-frei .sg-text { font-size: 14px; color: var(--text-2); }
-    .sg-halt.jetzt .sg-uhr, .sg-halt.laeuft .sg-uhr > span { color: var(--akzent-text); } .sg .sg-halt.jetzt .sg-text { color: var(--text); }
-    .sg-halt.jetzt::after, .sg-halt.laeuft::after { content: ""; position: absolute; top: 13px; left: calc(54px + var(--spur, 0px)); width: 12px; height: 12px; border-radius: 50%; background: var(--akzent); box-shadow: 0 0 0 4px var(--grund); }
+    .sg-halt.jetzt .sg-uhr { color: var(--akzent-text); } .sg .sg-halt.jetzt .sg-text { color: var(--text); }
+    /* der eine Punkt: wo auf dem Gleis die Zeit gerade steht */
+    .sg-jetzt { position: absolute; z-index: 1; top: var(--nun); right: 0; left: calc(54px + var(--mitte, 0px)); height: 0; pointer-events: none; }
+    .sg-jetzt::before { content: ""; position: absolute; top: -6px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--akzent); box-shadow: 0 0 0 4px var(--grund); }
+    .sg-jetzt b { position: absolute; top: -10px; right: 0; color: var(--akzent-text); font: 500 14.5px/20px var(--text-schrift); font-variant-numeric: tabular-nums; } .sg-halt.jetzt .sg-jetzt b { display: none; }
+    .sg .sg-halt.nun:not(.jetzt) .sg-text { padding-right: 52px; }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
   /* @schmal-feinschliff: lange Wörter umbrechen, Tippflächen groß genug */
@@ -2866,7 +2870,7 @@ function sgBahnen(zeiten) {
 }
 function sgBahnZeigen(li, b) {
   li.classList.add('spuren'); li.classList.toggle('weiter', !b.erste);
-  li.style.setProperty('--spur', b.spur * 6 + 'px'); li.style.setProperty('--mehr', Math.max(0, b.zahl - 2) * 6 + 'px');
+  li.style.setProperty('--mitte', (b.zahl - 1) * 3 + 'px'); li.style.setProperty('--mehr', Math.max(0, b.zahl - 2) * 6 + 'px');
   li.prepend(...b.striche.map(({ x, spur, teil, luft }) => {
     const el = knoten('i', 'sg-bahn' + sgArt(x)), f = x.farben || [], bis = b.ab + (b.bis - b.ab) * teil;
     el.style.left = 58 + spur * 6 + 'px'; el.style.height = `calc(${teil * 100}% - ${luft ? 4 : 0}px)`;
@@ -2876,6 +2880,25 @@ function sgBahnZeigen(li, b) {
   }));
   return li;
 }
+// Der Punkt sitzt in der Zeile, deren Zeitraum gerade läuft, anteilig auf ihrer Höhe. zeilen: li mit zeit = [von, bis]
+function sgJetztSetzen(zeilen) {
+  const jetzt = Date.now(), mit = zeilen.filter(li => li.zeit);
+  const li = mit.find(li => li.zeit[0] <= jetzt && jetzt < li.zeit[1]) || mit.find(li => li.zeit[0] > jetzt) || mit.at(-1);
+  if (!li) return;
+  const [von, bis] = li.zeit, frei = li.classList.contains('jetzt');   // freie Zeit beginnt jetzt, dort steht die Uhrzeit links daneben
+  let p = zeilen.map(z => z.querySelector('.sg-jetzt')).find(Boolean);
+  if (!p) { p = knoten('i', 'sg-jetzt'); p.setAttribute('aria-hidden', 'true'); p.append(knoten('b')); }
+  if (p.parentElement !== li) { p.parentElement?.classList.remove('nun'); li.classList.add('nun'); li.prepend(p); }
+  p.style.setProperty('--nun', frei ? '19px' : Math.max(0, Math.min(1, (jetzt - von) / (bis - von))) * 100 + '%');
+  p.firstChild.textContent = sgUhr(jetzt); if (frei) li.querySelector('.sg-uhr').firstChild.textContent = sgUhr(jetzt);
+}
+let sgMinute = 0;
+setInterval(() => {
+  if (document.hidden || ansicht !== 'signale' || !sgZuletzt) return;
+  const m = Math.floor(Date.now() / 6e4);
+  if (m !== sgMinute) { sgMinute = m; sgWocheZeigen(...sgZuletzt); }   // Restzeiten, und am PC der Punkt
+  if (sgSchmal.matches && !sgTagWahl) sgJetztSetzen([...sgPlan.children]);
+}, 1000);
 function sgPlanBauen(tage, i) {
   const jetzt = Date.now(), dinge = tage[i].dinge, zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), bahnen = sgBahnen(zeiten), aus = [];
   const inhalt = x => {
@@ -2886,20 +2909,23 @@ function sgPlanBauen(tage, i) {
     return b;
   };
   for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein, 0, sgFarbe(x)));
+  const zeile = (zeit, li) => { li.zeit = zeit; aus.push(li); };
   let ende = i ? 0 : jetzt, vor = null;
   for (const x of zeiten) {
     const frei = x.zeit - ende, laeuft = x.zeit <= jetzt, lang = x.bis > x.zeit ? x.bis - x.zeit : 0, bahn = bahnen.get(x);
-    if (!i && !vor && !laeuft) aus.push(sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Noch ' + sgDauer(frei) + ' frei', '', Math.min(90, Math.max(44, frei / 6e4 * .4))), i, jetzt));
+    if (!i && ende === jetzt && !laeuft && (!vor || frei >= 18e5)) zeile([jetzt, x.zeit], sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Noch ' + sgDauer(frei) + ' frei', '', Math.min(90, Math.max(44, frei / 6e4 * .4))), i, jetzt));
     else if (!ende ? new Date(x.zeit).getHours() > 8 : vor && frei >= 18e5) aus.push(sgFrei(sgHalt('', '', ende ? sgDauer(frei) + ' frei' : 'Bis ' + sgUhr(x.zeit) + ' frei', '', ende ? Math.min(90, Math.max(34, frei / 6e4 * .4)) : 0), i, ende));
     const klein = [x.info, laeuft ? lang && 'noch ' + sgDauer(x.bis - jetzt) : lang && sgDauer(lang)].filter(Boolean).join(', ');
     const halt = sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, (bahn ? bahn.bis - bahn.ab : lang) / 6e4 * .6), sgFarbe(x));
-    aus.push(bahn ? sgBahnZeigen(halt, bahn) : halt);
+    zeile([x.zeit, bahn ? bahn.bis : x.zeit + lang], bahn ? sgBahnZeigen(halt, bahn) : halt);
     if (!vor || (x.bis || x.zeit) > ende) { ende = Math.max(ende, x.bis || x.zeit); vor = x; }
   }
   if (!vor) {
     const t = !i && tage.slice(1).flatMap(t => t.dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit))[0];
-    aus.push(sgFrei(sgHalt(i ? '' : ' jetzt', i ? '' : sgUhr(jetzt), i ? (dinge.length ? 'Keine festen Zeiten' : 'Frei') : 'Heute nichts mehr', t ? 'Als Nächstes ' + new Date(t.zeit).toLocaleDateString('de-DE', { weekday: 'long' }) + ' um ' + sgUhr(t.zeit) + ': ' + t.text : ''), i, i ? 0 : jetzt));
-  } else if (new Date(ende).getHours() < 22 && new Date(ende).toLocaleDateString('sv') === tagIso(i)) aus.push(sgFrei(sgHalt('', '', 'Danach frei'), i, ende));
+    zeile([jetzt, Infinity], sgFrei(sgHalt(i ? '' : ' jetzt', i ? '' : sgUhr(jetzt), i ? (dinge.length ? 'Keine festen Zeiten' : 'Frei') : 'Heute nichts mehr', t ? 'Als Nächstes ' + new Date(t.zeit).toLocaleDateString('de-DE', { weekday: 'long' }) + ' um ' + sgUhr(t.zeit) + ': ' + t.text : ''), i, i ? 0 : jetzt));
+  } else if (!i && ende === jetzt) zeile([jetzt, Infinity], sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Heute nichts mehr'), i, jetzt));
+  else if (new Date(ende).getHours() < 22 && new Date(ende).toLocaleDateString('sv') === tagIso(i)) aus.push(sgFrei(sgHalt('', '', 'Danach frei'), i, ende));
+  if (!i) sgJetztSetzen(aus);
   return aus;
 }
 // Zum Nachbartag wischen: er liegt schon daneben und kommt mit dem Finger herein, die Höhe gleitet mit
