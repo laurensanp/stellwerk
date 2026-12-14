@@ -27,7 +27,7 @@
   /* Seitenleiste wie eine Doku-Navigation: Gruppen mit kleiner Überschrift und Trennlinie, Zeilen mit Strich-Symbol */
   .rahmen { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .tafel { min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
-    padding: 8px 10px 16px; scrollbar-color: #5b6780 transparent; }
+    padding: 8px 10px 0; scrollbar-color: #5b6780 transparent; }   /* unten kein Rand: sonst scheint unter der klebenden Kontozeile die Liste durch */
   .tafel > section, .tafel > nav { padding: 14px 0 12px; border-top: 1px solid #dde3ec; }
   .tafel > :first-child { border-top: 0; }
   .tafel-kopf { display: flex; align-items: center; justify-content: space-between; padding-right: 6px; }
@@ -939,7 +939,7 @@
     .tafel > nav { display: flex; flex-direction: column; } .tafel[data-teil="projekte"] .tafel-kopf { order: 1; } .tafel-kopf h2 { display: none; }
     .tafel .proj-neu, .tafel .proj-neu:hover { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; margin: 0; padding: 0 12px; gap: 14px; font-size: 16px; color: var(--text-3); }
     .proj-neu::after { content: "Projekt hinzufügen"; }
-    .profil { background: var(--grund); padding: 8px 4px; }
+    .profil { position: relative; background: var(--grund); padding: 8px 4px; }
 
     .inhalt { scrollbar-gutter: auto; }
     .monitor button, #a-stellwerk button, .ls-roh summary { min-height: 44px; } .ls-roh summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
