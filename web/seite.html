@@ -356,7 +356,7 @@
   .ls-feld .hinweis { margin-bottom: 10px; }
   .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
   .lk-liste { max-width: 620px; margin: 0 0 12px; padding: 0; list-style: none; } .lk-liste:empty { display: none; }
-  .lk-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rand); } .lk-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lk-liste small { display: block; color: var(--gelb); }
+  .lk-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rand); } .lk-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lk-liste small { display: block; color: var(--gelb); } .lk-liste select { display: block; max-width: 100%; min-height: 36px; margin: 4px 0 8px; } .lk-liste li:has(select) { padding-top: 8px; }
   .lk-liste input[type=color] { flex: none; width: 44px; height: 44px; min-height: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
   .lk-liste input::-webkit-color-swatch-wrapper { padding: 0; } .lk-liste input::-webkit-color-swatch { border: 0; border-radius: 5px; }
   .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
@@ -2288,6 +2288,13 @@ function lkZeigen(d) {
     farbe.type = 'color'; farbe.value = k.farbe; farbe.title = 'Farbe ändern'; farbe.setAttribute('aria-label', 'Farbe von ' + k.name);
     farbe.addEventListener('change', () => lkSenden({ id: k.id, farbe: farbe.value }, farbe));
     weg.type = 'button'; weg.setAttribute('aria-label', k.name + ' trennen'); weg.addEventListener('click', () => lkSenden({ id: k.id, weg: true }, weg));
+    if (k.leute?.length || k.wer) {
+      const wer = knoten('select'), wahl = (wert, text) => { const o = knoten('option', '', text); o.value = wert; wer.append(o); };
+      wahl('', 'Alle Termine');
+      for (const n of new Set([...(k.leute || []), ...(k.wer ? [k.wer.slice(1)] : [])])) { wahl('=' + n, 'Nur ' + n); wahl('+' + n, n + ' und gemeinsame'); }
+      wer.value = k.wer; wer.setAttribute('aria-label', 'Wessen Termine aus ' + k.name); wer.addEventListener('change', () => lkSenden({ id: k.id, wer: wer.value }, wer));
+      name.append(wer);
+    }
     if (k.fehler) name.append(knoten('small', '', k.fehler));
     li.append(farbe, name, weg);
     return li;

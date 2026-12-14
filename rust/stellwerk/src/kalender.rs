@@ -1,12 +1,12 @@
 //! Termine der nächsten sieben Tage aus privaten Kalenderlinks (iCalendar, etwa von Google oder iCloud).
 //! Wer einen Link kennt, liest den ganzen Kalender: er steht nur in `kalender.txt` und geht nie an die Seite oder ins Log.
-//! Je Zeile ein Kalender: der Link, nach einem Leerzeichen seine Farbe.
+//! Je Zeile ein Kalender: Link, Farbe und, wenn nur eine Person gezeigt wird, `=Name` oder `+Name` (mit den Terminen für alle).
 
 use crate::http::Stellwerk;
 use crate::planung::monatstage;
 use crate::projekte::text;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -21,12 +21,21 @@ static SPERRE: Mutex<()> = Mutex::new(());
 struct Kalender {
     link: String,
     farbe: String,
+    wer: String,
 }
 
 impl Kalender {
     /// so heißt er gegenüber der Seite, der Link lässt sich daraus nicht zurückrechnen
     fn id(&self) -> String {
         crate::anmeldung::sha(&self.link)[..12].into()
+    }
+
+    fn zeigt(&self, termin: &Value) -> bool {
+        let namen = termin["wer"].as_array().map_or(&[][..], |w| w);
+        match self.wer.chars().next() {
+            None => true,
+            Some(art) => namen.iter().any(|n| *n == self.wer[1..]) || art == '+' && namen.is_empty(),
+        }
     }
 }
 
@@ -38,10 +47,10 @@ fn lesen(l: &Stellwerk) -> Result<Vec<Kalender>, String> {
     };
     let mut aus = vec![];
     for z in t.lines().filter(|z| !z.trim().is_empty()) {
-        let mut teile = z.split_whitespace();
+        let mut teile = z.trim().splitn(3, ' ');
         let (link, farbe) = (teile.next().unwrap_or_default().into(), teile.next().filter(|f| ist_farbe(f)).map(Into::into));
         let farbe = farbe.unwrap_or_else(|| neue_farbe(&aus));
-        aus.push(Kalender { link, farbe });
+        aus.push(Kalender { link, farbe, wer: teile.next().filter(|w| ist_wer(w)).unwrap_or_default().into() });
     }
     Ok(aus)
 }
@@ -50,11 +59,15 @@ fn ist_farbe(f: &str) -> bool {
     f.len() == 7 && f.starts_with('#') && f[1..].bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+fn ist_wer(w: &str) -> bool {
+    w.is_empty() || w.starts_with(['=', '+']) && w.len() > 1 && w.len() <= 200 && w.trim() == w && !w.chars().any(char::is_control)
+}
+
 fn neue_farbe(da: &[Kalender]) -> String {
     FARBEN.iter().find(|f| da.iter().all(|k| k.farbe != **f)).unwrap_or(&FARBEN[da.len() % FARBEN.len()]).to_string()
 }
 
-/// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, fehler?}], "termine": [{k, titel, ort, von, bis, ganz, zone}], "fehler"?}`,
+/// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, leute, wer, fehler?}], "termine": [{k, titel, ort, von, bis, ganz, zone}], "fehler"?}`,
 /// `k` ist die id des Kalenders. Zeiten stehen in der Zone des Termins, umrechnen kann der Browser (er kennt alle Zonen).
 /// Jeder Kalender wird höchstens alle zehn Minuten neu geholt.
 pub fn bericht(l: &Stellwerk) -> Value {
@@ -72,13 +85,13 @@ pub fn bericht(l: &Stellwerk) -> Value {
     let (mut kalender, mut termine, mut fehler) = (vec![], vec![], vec![]);
     for (i, (k, d)) in alle.iter().zip(staende).enumerate() {
         let (id, name) = (k.id(), Some(text(&d, "name")).filter(|n| !n.is_empty()).map_or_else(|| format!("Kalender {}", i + 1), Into::into));
-        let mut eintrag = json!({"id": id, "name": name, "farbe": k.farbe});
+        let mut eintrag = json!({"id": id, "name": name, "farbe": k.farbe, "leute": d["leute"], "wer": k.wer});
         if let Some(e) = d["fehler"].as_str() {
             eintrag["fehler"] = json!(e);
             fehler.push(if alle.len() > 1 { format!("{name}: {e}") } else { e.into() });
         }
         kalender.push(eintrag);
-        termine.extend(d["termine"].as_array().into_iter().flatten().cloned().map(|mut t| {
+        termine.extend(d["termine"].as_array().into_iter().flatten().filter(|t| k.zeigt(t)).cloned().map(|mut t| {
             t["k"] = json!(id);
             t
         }));
@@ -90,7 +103,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
     d
 }
 
-/// `{"name", "termine", "fehler"?}` eines Kalenders, frisch oder von eben
+/// `{"name", "leute", "termine", "fehler"?}` eines Kalenders, frisch oder von eben
 fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
     let alt = l.projekte.z().kalender.get(&k.id()).cloned();
     if let Some((zeit, tag, d)) = &alt
@@ -100,7 +113,7 @@ fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
         return d.clone();
     }
     let d = match holen(l, &k.link) {
-        Ok(t) => json!({"name": name(&t), "termine": termine(&t, heute, crate::ortszeit)}),
+        Ok(t) => json!({"name": name(&t), "leute": leute(&t), "termine": termine(&t, heute, crate::ortszeit)}),
         // kurz gestört: die Termine von eben bleiben stehen
         Err(e) => {
             let mut d = alt.map_or_else(|| json!({"termine": []}), |(_, _, d)| d);
@@ -112,7 +125,8 @@ fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
     d
 }
 
-/// für `POST /api/kalender`: `{"link": "https://…"}` verbindet einen weiteren, `{"id", "farbe": "#rrggbb"}` färbt ihn, `{"id", "weg": true}` trennt ihn
+/// für `POST /api/kalender`: `{"link": "https://…"}` verbindet einen weiteren, `{"id", "farbe": "#rrggbb"}` färbt ihn,
+/// `{"id", "wer": "=Name"}` zeigt nur diese Person (`+Name` auch Termine für alle, leer alles), `{"id", "weg": true}` trennt ihn
 pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
     let link = d["link"].as_str().map(|t| t.trim().replacen("webcal://", "https://", 1));
     if let Some(link) = &link {
@@ -128,24 +142,28 @@ pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
             return Err(format!("Mehr als {HOECHSTENS} Kalender gehen nicht."));
         }
         let farbe = neue_farbe(&alle);
-        alle.push(Kalender { link, farbe });
+        alle.push(Kalender { link, farbe, wer: String::new() });
     } else {
         let i = alle.iter().position(|k| k.id() == text(d, "id")).ok_or("Diesen Kalender gibt es nicht mehr.")?;
         match d["farbe"].as_str() {
             Some(f) if ist_farbe(f) => alle[i].farbe = f.to_lowercase(),
             Some(_) => return Err("Das ist keine Farbe.".into()),
+            None if d["wer"].is_string() => match text(d, "wer") {
+                w if ist_wer(w) => alle[i].wer = w.into(),
+                _ => return Err("Dieser Name geht nicht.".into()),
+            },
             None if d["weg"] == true => {
                 let k = alle.remove(i);
                 l.projekte.z().kalender.remove(&k.id());
             }
-            None => return Err("farbe oder weg fehlt.".into()),
+            None => return Err("farbe, wer oder weg fehlt.".into()),
         }
     }
     let datei = l.ordner.join(DATEI);
     if alle.is_empty() {
         std::fs::remove_file(datei).map_err(|_| "kalender.txt lässt sich nicht löschen.")?;
     } else {
-        let t: String = alle.iter().map(|k| format!("{} {}\n", k.link, k.farbe)).collect();
+        let t: String = alle.iter().map(|k| format!("{}\n", format!("{} {} {}", k.link, k.farbe, k.wer).trim_end())).collect();
         crate::pruefen::ersetzen(&datei, t.as_bytes()).map_err(|_| "kalender.txt ist nicht schreibbar.")?;
     }
     drop(sperre);
@@ -184,6 +202,31 @@ fn klartext(t: &str) -> String {
 
 fn name(t: &str) -> String {
     zeilen(t).iter().find_map(|z| z.strip_prefix("X-WR-CALNAME:").map(klartext)).unwrap_or_default()
+}
+
+/// der Name eines Teilnehmers aus `ROLE=…;CN="Nach, Vor"`
+fn cn(zusatz: &str) -> Option<String> {
+    let w = zusatz.strip_prefix("CN=").or_else(|| zusatz.split_once(";CN=").map(|(_, w)| w))?;
+    let w = w.strip_prefix('"').map_or_else(|| w.split(';').next(), |w| w.split('"').next())?;
+    Some(klartext(w)).filter(|n| !n.is_empty())
+}
+
+/// wer in Terminen vorkommt, zur Auswahl; bei mehr als zwölf ist es kein Familienkalender, sondern ein Adressbuch
+fn leute(t: &str) -> Vec<String> {
+    let namen: BTreeSet<String> = zeilen(t).iter().filter_map(|z| cn(teilen(z)?.0.strip_prefix("ATTENDEE;")?)).collect();
+    if namen.len() > 12 { vec![] } else { namen.into_iter().collect() }
+}
+
+/// wen ein Termin betrifft, leer heißt alle. Viele schreiben es vorn in den Titel („Tom und Mia: Kino“, „Alle: Essen“), das geht vor:
+/// die Teilnehmer fehlen dann oft oder nennen nur den, der ihn eingetragen hat
+fn wen(titel: &str, teilnehmer: &str, leute: &[String]) -> Vec<String> {
+    let vorn = titel.split_once(':').map_or("", |(v, _)| v).to_lowercase();
+    let worte: Vec<&str> = vorn.split(|c: char| !c.is_alphanumeric()).collect();
+    let genannt: Vec<String> = leute.iter().filter(|n| worte.contains(&n.to_lowercase().as_str())).cloned().collect();
+    if !genannt.is_empty() || ["alle", "familie", "family"].iter().any(|a| worte.contains(a)) {
+        return genannt;
+    }
+    teilnehmer.lines().map(Into::into).collect()
 }
 
 /// Tage seit 1970 (Gregorianisch, nach Howard Hinnant)
@@ -337,6 +380,7 @@ fn d_im(d: i64) -> u32 {
 /// Termine von heute an, sieben Tage, dazu je ein Tag Rand für andere Zeitzonen; laufende mehrtägige zählen mit
 fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
     let Some(heute) = zeitpunkt(&heute.replace('-', "")).map(|m| m / 1440) else { return vec![] };
+    let leute = leute(t);
     let mut alle: Vec<HashMap<String, (String, String)>> = vec![];
     let mut tiefe = 0; // ein VALARM im Termin hat eigene Felder
     for z in zeilen(t) {
@@ -354,6 +398,8 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
                 if k == "EXDATE" && !e.1.is_empty() {
                     e.1 += ",";
                     e.1 += wert;
+                } else if k == "ATTENDEE" {
+                    e.1 += &cn(zusatz).map(|n| n + "\n").unwrap_or_default();
                 } else {
                     *e = (zusatz.into(), wert.into());
                 }
@@ -402,7 +448,8 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
                 continue;
             }
             let titel = klartext(&feld(e, "SUMMARY"));
-            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "ort": klartext(&feld(e, "LOCATION")), "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone, "zone_bis": zone_bis}));
+            let wer = wen(&titel, &feld(e, "ATTENDEE"), &leute);
+            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "ort": klartext(&feld(e, "LOCATION")), "wer": wer, "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone, "zone_bis": zone_bis}));
         }
     }
     aus.sort_by(|a, b| text(a, "von").cmp(text(b, "von")));
@@ -476,6 +523,29 @@ mod tests {
     }
 
     #[test]
+    fn nur_eine_person() {
+        let termin = |titel: &str, wer: &str| format!("BEGIN:VEVENT\nUID:{titel}\nDTSTART;VALUE=DATE:20261214\nSUMMARY:{titel}\n{wer}END:VEVENT\n");
+        let t = [termin("Meins", "ORGANIZER;CN=Mia:mailto:m@x\nATTENDEE;ROLE=REQ-PARTICIPANT;CN=Tom:mailto:t@x\n"), termin("Ihrs", "ATTENDEE;CN=Mia:mailto:m@x\n"),
+            termin("Beide", "ATTENDEE;CN=\"Mia\";X=1:mailto:m@x\nATTENDEE;CN=Tom:mailto:t@x\n"), termin("Alle", "")].concat();
+        assert_eq!(leute(&t), ["Mia", "Tom"]);
+        assert_eq!((cn("CN=\"Nach, Vor; Dr.\";X=1").as_deref(), cn("ROLE=X")), (Some("Nach, Vor; Dr."), None));
+        let namen = leute(&t);
+        for (titel, teilnehmer, soll) in [("Tom: Sport", "Mia\n", vec!["Tom"]), ("MIA/Tom : Kino", "", vec!["Mia", "Tom"]), ("Alle: Essen", "Mia\n", vec![]),
+            ("Tomate: kaufen", "Mia\n", vec!["Mia"]), ("Tom anrufen", "Mia\n", vec!["Mia"]), ("Eltern: Kino", "", vec![])] {
+            assert_eq!(wen(titel, teilnehmer, &namen), soll, "{titel}");
+        }
+        let d = termine(&t, "2026-12-14", crate::utc);
+        let zeigt = |wer: &str| {
+            let k = Kalender { link: String::new(), farbe: String::new(), wer: wer.into() };
+            d.iter().filter(|t| k.zeigt(t)).map(|t| text(t, "titel")).collect::<Vec<_>>()
+        };
+        assert_eq!(zeigt(""), ["Meins", "Ihrs", "Beide", "Alle"]);
+        assert_eq!(zeigt("=Tom"), ["Meins", "Beide"]);
+        assert_eq!(zeigt("+Tom"), ["Meins", "Beide", "Alle"]);
+        assert_eq!(zeigt("=To"), [""; 0]);
+    }
+
+    #[test]
     fn flug_endet_in_anderer_zone() {
         let t = "BEGIN:VEVENT\nUID:a\nDTSTART;TZID=Europe/Berlin:20261214T100000\nDTEND;TZID=America/New_York:20261214T123000\nEND:VEVENT\n";
         let d = termine(t, "2026-12-14", crate::utc);
@@ -533,6 +603,11 @@ mod tests {
             assert!(setzen(&l, &falsch).is_err(), "{falsch}");
         }
         assert_eq!(std::fs::read_to_string(l.ordner.join(DATEI)).unwrap(), "https://x/gut #ececee\nhttps://x/gut2 #ab12ef\n");
+        for falsch in ["Tom", "=", "=Tom ", "=Tom\nhttps://y"] {
+            assert!(setzen(&l, &json!({"id": id(&d, 1), "wer": falsch})).is_err(), "{falsch}");
+        }
+        let d = setzen(&l, &json!({"id": id(&d, 1), "wer": "+Tom von Au"})).unwrap();
+        assert_eq!((&d["kalender"][0]["wer"], &d["kalender"][1]["wer"], &d["kalender"][1]["farbe"]), (&json!(""), &json!("+Tom von Au"), &json!("#ab12ef")));
         let d = setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap();
         assert_eq!((d["kalender"].as_array().unwrap().len(), &d["kalender"][0]["farbe"]), (1, &json!("#ab12ef")));
         assert_eq!(setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap(), json!({"an": false}));
