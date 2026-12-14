@@ -9,7 +9,10 @@
 <script>if (localStorage.getItem('leiste-zu')) document.documentElement.classList.add('tafel-zu');
   // ?app=1: Seite steckt in der iPhone-App, deren Leiste ersetzt die Reiter. Bleibt nach Abmelden und Anmelden erhalten
   if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('app', '1');
-  if (sessionStorage.getItem('app')) document.documentElement.classList.add('app');</script>
+  if (sessionStorage.getItem('app')) {
+    document.documentElement.classList.add('app');
+    document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, user-scalable=no';   // eine App zoomt nicht
+  }</script>
 <style>
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
   * { box-sizing: border-box; }

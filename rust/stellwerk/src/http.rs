@@ -367,6 +367,9 @@ impl Anfrage<'_> {
             // der Knopf steht als Kommentar in der Datei: ohne GitHub-Zugang bleibt er unsichtbar
             s = s.replace("<!--github", "").replace("github-->", "").replace("{{zurueck_url}}", &url_kodieren(&ziel));
         }
+        if aus_der_app(&ziel) {
+            s = s.replace("initial-scale=1\"", "initial-scale=1, maximum-scale=1, user-scalable=no\""); // eine App zoomt nicht
+        }
         for (k, v) in werte {
             s = s.replace(&format!("{{{{{k}}}}}"), &html_escape(v));
         }
@@ -908,6 +911,7 @@ pub mod tests {
         assert!(r.contains("Location: /?app=1&tab=mehr\r\n") && r.contains("Max-Age=2592000"), "{r}");
         assert!(holen("/anmelden?zurueck=/%3Fapp=1", "").contains("value=\"1\" checked>"));
         assert!(!holen("/anmelden", "").contains("value=\"1\" checked>"));
+        assert!(holen("/anmelden?zurueck=/%3Fapp=1", "").contains("user-scalable=no") && !holen("/anmelden", "").contains("user-scalable"));
 
         // zweite App fürs Netz: öffentlich ihre Kennung, am PC weiter die erste; ohne ihr Secret gar nichts
         let zweite = format!("{env}STELLWERK_OEFFENTLICHE_URL=https://ls.example.de/\nSTELLWERK_GITHUB_CLIENT_ID_OEFFENTLICH=netz\n");
