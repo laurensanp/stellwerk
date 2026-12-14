@@ -1310,10 +1310,10 @@
   .tk i[data-s="1"] { background: color-mix(in srgb, var(--claude) 25%, var(--grund)); } .tk i[data-s="2"] { background: color-mix(in srgb, var(--claude) 50%, var(--grund)); }
   .tk i[data-s="3"] { background: color-mix(in srgb, var(--claude) 75%, var(--grund)); } .tk i[data-s="4"] { background: var(--claude); }
   .tk-raster i.an { outline: 2px solid var(--text); outline-offset: 1px; }
-  .tk-fuss { display: flex; align-items: center; gap: 4px; margin: 12px 0 0 27px; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
-  .tk-zahlen { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 24px; margin: 18px 0 0; } .tk-zahlen div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 14px; } .tk-zahlen dt { color: var(--text-2); } .tk-zahlen dd { margin: 0; color: var(--claude); font-variant-numeric: tabular-nums; }
+  .tk-fuss { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 12px 0 0; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
+  .tk-zahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 8px; margin: 20px 0 0; text-align: center; } .tk-zahlen div { display: flex; flex-direction: column-reverse; gap: 2px; } .tk-zahlen dt { font-size: 13px; color: var(--text-2); } .tk-zahlen dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--claude); font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {
-    .tk { order: 4; margin-top: 6px; } .tk-zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tk { order: 4; margin-top: 6px; } .tk-zahlen { grid-template-columns: repeat(6, 1fr); } .tk-zahlen div { grid-column: span 2; } .tk-zahlen div:nth-child(-n+2) { grid-column: span 3; }
     .sg { display: flex; flex-direction: column; gap: 30px; } .sg > *, .sg-pc > *, .sg-post > * { min-width: 0; }
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
