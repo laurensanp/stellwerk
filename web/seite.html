@@ -1037,6 +1037,9 @@
 
     /* In der iPhone-App schwebt deren Glasleiste über dem Inhalt; er läuft darunter durch und endet mit Abstand */
     html.app { --leiste: max(90px, env(safe-area-inset-bottom)); }
+    /* langes Drücken markiert und kopiert in der App nichts; Eingabefelder brauchen es */
+    html.app, html.app * { -webkit-touch-callout: none; -webkit-user-select: none !important; user-select: none !important; }
+    html.app :is(input, textarea) { -webkit-user-select: text !important; user-select: text !important; }
     html.app .reiter { display: none; }
     html:is(.gleit-vor, .gleit-zurueck) .rahmen { view-transition-name: inhalt; background: var(--grund); }
     ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
