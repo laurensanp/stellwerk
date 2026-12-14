@@ -2181,12 +2181,13 @@ function seiteErneuern(neu) {
   if (!inApp) u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);   // in der App sagt tab, welcher Reiter das ist
   location.replace(u);
 }
-let getrennt = false, wegSeit = 0;
+let getrennt = false, wegSeit = 0, nachreichen = true;
 async function laden() {
   try {
     const antwort = await (await fetch('/api/projekte', MERKT ? { signal: AbortSignal.timeout(8000) } : {})).json(), liste = antwort.projekte;
     if (OHNE_PC) return seiteErneuern();   // der PC ist wieder da: die echte Seite holen, sie gleicht ab
     pc = antwort.pc || {}; wegSeit = 0;
+    if (nachreichen) { nachreichen = false; lkNachreichen(); }   // gerade verbunden: was ohne PC eingestellt wurde
     const namen = new Set(liste.map(p => p.name));
     for (const n in karten) if (!namen.has(n)) { karten[n].el.remove(); karten[n].mon.remove(); karten[n].eintrag.remove(); delete karten[n]; }
     for (const d of liste) {
@@ -2212,7 +2213,7 @@ async function laden() {
       '<p class="leer">Keine Projekte gefunden. Ein Projekt erscheint, sobald ein Autostart-Eintrag in einen Ordner unter %LOCALAPPDATA% zeigt oder dort ein install.ps1 liegt.</p>';
   } catch (e) {
     document.getElementById('stand').textContent = OHNE_PC ? 'PC aus, Planung geht weiter' : 'Keine Verbindung, versuche es weiter …';
-    getrennt = true;
+    getrennt = nachreichen = true;
     wegSeit ||= Date.now();
     if (!OHNE_PC && Date.now() - wegSeit > 8000 && !beschaeftigt()) { wegSeit = 0; window.webkit?.messageHandlers?.ohnepc?.postMessage(1); }   // die App holt die gemerkte Seite
   }
