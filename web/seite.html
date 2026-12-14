@@ -2443,7 +2443,7 @@ async function ansichtLaden(neu) {
     if (ansicht === 'signale') await signaleLaden();
     else if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
     else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
-    else if (ansicht === 'geheim') await geheimLaden();
+    else if (ansicht === 'geheim') await geheimOeffnen();
     else if (ansicht === 'verlauf') verlaufZeigen(await (await fetch('/api/verlauf')).json());
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
@@ -3273,10 +3273,21 @@ const geheimA = document.getElementById('a-geheim'), gnDialog = document.getElem
 const inApp = document.documentElement.classList.contains('app');
 document.querySelector('[data-ansicht="geheim"]').hidden = !inApp && !['localhost', '127.0.0.1'].includes(location.hostname);
 // nach der Anmeldung zurück hierher; mit /?app=1 vorn bleibt man in der App angemeldet
-const geheimAnmelden = () => { location.href = '/anmelden?zurueck=' + encodeURIComponent(!inApp ? '/?tab=geheim'
+const geheimAnmelden = () => { sessionStorage.setItem('geheim-angemeldet', '1'); location.href = '/anmelden?zurueck=' + encodeURIComponent(!inApp ? '/?tab=geheim'
   : '/?app=1&leiste=' + LEISTE + '&tab=' + (LEISTE.includes('geheim') ? 'geheim' : 'mehr&seite=geheim')); };
 let gnEintrag = null;
 const geheimStand = t => { $(geheimA, '.stand').textContent = t; };
+// Wer ein Face ID hinterlegt hat, wird bei jedem Öffnen gefragt, auch wenn der Server noch offen hat. Nur gleich nach einer Anmeldung nicht, sonst käme man ohne Gesicht nie hinein
+async function geheimOeffnen() {
+  const eben = sessionStorage.getItem('geheim-angemeldet'); sessionStorage.removeItem('geheim-angemeldet');
+  if (eben || !await gesicht('da')) return geheimLaden();
+  tabelleLeeren('geheim'); geheimZu(true);
+}
+function geheimZu(fragen) {
+  const an = $(geheimA, '.neu-anmelden');
+  $(geheimA, '.neu-suchen').hidden = true; an.hidden = false; an.gesicht = true; an.textContent = 'Mit Face ID öffnen'; geheimStand('');
+  if (fragen) geheimMitGesicht();
+}
 async function geheimLaden(meldung, gefragt) {
   const knopf = $(geheimA, '.neu-suchen'), an = $(geheimA, '.neu-anmelden');
   knopf.disabled = true; an.hidden = true; geheimStand('Suche läuft …');
@@ -3285,7 +3296,7 @@ async function geheimLaden(meldung, gefragt) {
     knopf.hidden = !(an.hidden = !d.neu_anmelden);
     if (d.neu_anmelden) {
       tabelleLeeren('geheim');
-      if (an.gesicht = await gesicht('da')) { an.textContent = 'Mit Face ID öffnen'; geheimStand('Öffnet die Seite für 10 Minuten.'); if (!gefragt) geheimMitGesicht(); return; }
+      if (an.gesicht = await gesicht('da')) return geheimZu(!gefragt);
       an.textContent = 'Neu anmelden';
       return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.');
     }
@@ -3342,7 +3353,13 @@ async function geheimMitGesicht() {
   an.gesicht = false; an.textContent = 'Neu anmelden'; geheimStand('Face ID hat nicht geklappt. Du kannst dich neu anmelden.');
 }
 $(geheimA, '.neu-anmelden').addEventListener('click', ev => ev.currentTarget.gesicht ? geheimMitGesicht() : geheimAnmelden());
-document.addEventListener('visibilitychange', geheimMitGesicht);
+// Zurück aus einem anderen Reiter oder einer anderen App: wieder fragen, außer man gibt gerade einen neuen Wert ein
+let geheimWeg = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { geheimWeg = ansicht === 'geheim' && !$(geheimA, '.neu-anmelden').disabled; return; }
+  if (geheimWeg && ansicht === 'geheim' && !gnDialog.open) geheimOeffnen(); else geheimMitGesicht();
+  geheimWeg = false;
+});
 $(gnDialog, '[data-gn="zu"]').addEventListener('click', () => gnDialog.close());
 gnDialog.addEventListener('close', () => gnForm.reset());   // der neue Wert bleibt nicht im Feld stehen
 gnForm.addEventListener('submit', async ev => {
