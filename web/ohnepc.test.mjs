@@ -1,4 +1,4 @@
-// Prüft das Zusammenführen der Planung (dreiWege, tafelMischen in seite.html) und doppelter Termine (sgZusammen): node --test web/ohnepc.test.mjs
+// Prüft das Zusammenführen der Planung (dreiWege, tafelMischen in seite.html), doppelter Termine (sgZusammen) und den Tagesfahrplan (sgBahnen): node --test web/ohnepc.test.mjs
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,4 +49,13 @@ test('von Hand verbunden oder getrennt geht vor', () => {
   assert.deepEqual(paare(l), ['Turnen + Turnen', 'Vereinsabend']);
   assert.deepEqual(paare(l, [{ titel: ['Vereinsabend', 'Turnen'], zusammen: true }]), ['Turnen + Vereinsabend', 'Turnen']);
   assert.equal(paare(l, [{ titel: ['Turnen', 'Turnen'], zusammen: false }]).length, 3);
+});
+
+const bahnen = new Function(s.slice(s.indexOf('function sgBahnen('), s.indexOf('function sgBahnZeigen(')) + 'return sgBahnen;')();
+const kurz = (...z) => { const l = z.map(([zeit, bis]) => ({ zeit, bis })), m = bahnen(l); return l.map(x => m.get(x)?.striche.map(b => [b.spur, b.teil])); };
+test('Fahrplan: Überschneidungen laufen in eigenen Bahnen bis zu ihrem Ende', () => {
+  assert.deepEqual(kurz([1, 5], [5, 9]), [undefined, undefined]);   // nacheinander: kein Nebeneinander
+  assert.deepEqual(kurz([0, 10], [4, 7]), [[[0, 1]], [[0, 1], [1, .5]]]);
+  assert.deepEqual(kurz([0, 10], [2, 4], [6, 8]), [[[0, 1]], [[0, 1], [1, .5]], [[0, 1], [1, .5]]]);   // frei gewordene Bahn wird wieder benutzt
+  assert.deepEqual(kurz([3, 9], [3, 6], [4, 0]), [[[0, 1]], [[0, 1], [1, 1]], [[0, 1], [1, .4], [2, 0]]]);   // gleicher Beginn, und einer ohne Ende
 });

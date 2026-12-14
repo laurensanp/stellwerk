@@ -1,6 +1,6 @@
 [package]
 name = "stellwerk"
-version = "2.19.4"
+version = "2.20.0"
 edition = "2024"
 
 [dependencies]
