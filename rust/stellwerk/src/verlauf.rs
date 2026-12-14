@@ -32,17 +32,17 @@ pub fn log(projekt: &Value, n: usize) -> std::io::Result<String> {
     Ok(if n == 0 { t } else { letzte_zeilen(&t, n).join("\n") })
 }
 
-fn alle_logs(projekte: &[Value]) -> std::io::Result<Vec<Value>> {
+fn alle_logs(projekte: &[Value]) -> Vec<Value> {
     let mut aus = vec![];
     for p in projekte {
         let Some(pfad) = p["log"].as_str() else { continue };
-        let t = log_ende(Path::new(pfad))?;
+        // ein gesperrtes oder gerade gelöschtes Log fehlt, die anderen bleiben
+        let (Ok(t), Ok(zeit)) = (log_ende(Path::new(pfad)), std::fs::metadata(pfad).and_then(|m| m.modified())) else { continue };
         let z: Vec<&str> = letzte_zeilen(&t, 40).into_iter().filter(|z| !z.trim().is_empty()).collect();
-        let zeit = crate::ortszeit(std::fs::metadata(pfad)?.modified()?);
-        aus.push(json!({"p": p["name"], "log": pfad, "zeit": zeit, "zeilen": z[z.len().saturating_sub(6)..]}));
+        aus.push(json!({"p": p["name"], "log": pfad, "zeit": crate::ortszeit(zeit), "zeilen": z[z.len().saturating_sub(6)..]}));
     }
     aus.sort_by(|a, b| text(b, "zeit").cmp(text(a, "zeit")));
-    Ok(aus)
+    aus
 }
 
 impl Projekte {
@@ -54,7 +54,7 @@ impl Projekte {
         };
         // halbe erste Zeile nach dem Abschneiden fällt beim Parsen weg
         let ereignisse: Vec<Value> = letzte_zeilen(&t, 150).into_iter().rev().filter_map(|z| serde_json::from_str(z).ok()).collect();
-        Ok(json!({"ereignisse": ereignisse, "logs": alle_logs(projekte)?}))
+        Ok(json!({"ereignisse": ereignisse, "logs": alle_logs(projekte)}))
     }
 
     /// Eintrag in den Verlauf; klappt das nicht, bleibt die Aktion selbst trotzdem gültig
@@ -109,5 +109,22 @@ mod tests {
         assert_eq!(letzte_zeilen("a\r\nb\n\nc\n", 9), ["a", "b", "", "c"]);
         assert_eq!(letzte_zeilen("10%\r20%\r\nfertig", 2), ["20%", "fertig"]);
         assert!(letzte_zeilen("", 5).is_empty());
+    }
+
+    #[test]
+    fn gesperrtes_log_fehlt_allein() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let o = std::env::temp_dir().join(format!("stellwerk-logs-{}", std::process::id()));
+        std::fs::create_dir_all(&o).unwrap();
+        let p = ["a", "b"].map(|n| {
+            std::fs::write(o.join(n), "zeile\n").unwrap();
+            json!({"name": n, "log": o.join(n)})
+        });
+        let zu = std::fs::OpenOptions::new().read(true).share_mode(0).open(o.join("a")).unwrap();
+        let l = alle_logs(&p);
+        assert_eq!((l.len(), &l[0]["p"]), (1, &json!("b")));
+        drop(zu);
+        assert_eq!(alle_logs(&p).len(), 2);
+        let _ = std::fs::remove_dir_all(&o);
     }
 }

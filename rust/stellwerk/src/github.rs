@@ -9,8 +9,8 @@ use std::io::Write;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::{LazyLock, OnceLock, mpsc};
-use std::time::{Duration, SystemTime};
+use std::sync::{LazyLock, Mutex, OnceLock, mpsc};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Python oder PowerShell
 static VERSION: LazyLock<Regex> =
@@ -19,7 +19,8 @@ static VERSION: LazyLock<Regex> =
 /// Token der gh-Anmeldung (schreibend nur für Antworten und „Gelesen“ in signale.rs): 5000 statt 60 Abfragen pro Stunde. Ohne gh geht es anonym.
 pub fn gh_token() -> &'static str {
     static TOKEN: OnceLock<String> = OnceLock::new();
-    TOKEN.get_or_init(|| {
+    static LEER: Mutex<Option<Instant>> = Mutex::new(None);
+    merken(&TOKEN, &LEER, Duration::from_secs(60), || {
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let r = Command::new("gh").args(["auth", "token"]).stdin(Stdio::null()).creation_flags(KEIN_FENSTER).output();
@@ -27,6 +28,21 @@ pub fn gh_token() -> &'static str {
         });
         rx.recv_timeout(Duration::from_secs(5)).unwrap_or_default()
     })
+}
+
+/// Ein Token gilt, bis das Stellwerk endet. Keines (gh zu langsam, noch nicht angemeldet) gilt nur für `pause`, dann wird neu gefragt.
+fn merken<'a>(token: &'a OnceLock<String>, leer: &Mutex<Option<Instant>>, pause: Duration, holen: impl FnOnce() -> String) -> &'a str {
+    if let Some(t) = token.get() {
+        return t;
+    }
+    let mut leer = leer.lock().unwrap(); // gleichzeitige Abfragen warten auf dieselbe Antwort
+    if token.get().is_none() && leer.is_none_or(|z| z.elapsed() >= pause) {
+        match holen() {
+            t if t.is_empty() => *leer = Some(Instant::now()),
+            t => _ = token.set(t),
+        }
+    }
+    token.get().map_or("", |t| t)
 }
 
 /// `curl`, in Tests eine Attrappe
@@ -194,6 +210,16 @@ fn letzter_guter(alt: &[Value], e: Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leeres_token_gilt_nur_kurz() {
+        let (token, leer) = (OnceLock::new(), Mutex::new(None));
+        let h = Duration::from_secs(3600);
+        assert_eq!(merken(&token, &leer, h, String::new), "");
+        assert_eq!(merken(&token, &leer, h, || unreachable!("in der Pause nicht neu fragen")), "");
+        assert_eq!(merken(&token, &leer, Duration::ZERO, || "x".into()), "x");
+        assert_eq!(merken(&token, &leer, Duration::ZERO, || unreachable!()), "x");
+    }
 
     #[test]
     fn vergleich() {

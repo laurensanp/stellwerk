@@ -188,15 +188,21 @@ fn archiv_schreiben(ordner: &Path, karten: Vec<&Value>) -> Result<(), String> {
     crate::pruefen::json_ersetzen(&ordner.join("planung-archiv.json"), &json!({"karten": karten})).map_err(|_| "Archiv nicht schreibbar.".into())
 }
 
-/// Fertige Karten, die vor mehr als `tage` Tagen fertig wurden, wandern ins Archiv.
+/// Fertige Karten, die vor mehr als `tage` Tagen fertig wurden, wandern ins Archiv; mit `id` genau diese eine Karte, auch eine offene.
 /// Erst das Archiv schreiben, dann die Tafel: bricht es dazwischen ab, stehen die Karten doppelt, nie nirgends.
 pub fn archivieren(ordner: &Path, d: &Value) -> Result<Value, String> {
     let tage = d.get("tage").map_or(Some(30), Value::as_i64).filter(|t| (1..=3650).contains(t)).ok_or("tage muss eine Zahl von 1 bis 3650 sein.")?;
     let grenze = (micros() / 1_000_000) as i64 - tage * 86400;
     let _g = SPERRE.lock().unwrap();
     let pl = lesen(&ordner.join("planung.json"))?;
-    let (alt, bleibt): (Vec<&Value>, Vec<&Value>) =
-        liste(&pl, "karten").iter().partition(|k| k["spalte"] == FERTIG && k["fertig"].as_i64().is_some_and(|f| f != 0 && f < grenze));
+    let id = d.get("id");
+    let (alt, bleibt): (Vec<&Value>, Vec<&Value>) = liste(&pl, "karten").iter().partition(|k| match id {
+        Some(id) => k["id"] == *id,
+        None => k["spalte"] == FERTIG && k["fertig"].as_i64().is_some_and(|f| f != 0 && f < grenze),
+    });
+    if id.is_some() && alt.is_empty() {
+        return Err("Die Karte gibt es nicht mehr.".into());
+    }
     if !alt.is_empty() {
         let bisher = archiv(ordner)?;
         let bisher = liste(&bisher, "karten");
@@ -207,17 +213,16 @@ pub fn archivieren(ordner: &Path, d: &Value) -> Result<Value, String> {
     Ok(json!({"ok": true, "zahl": alt.len(), "stand": stand(&ordner.join("planung.json"))}))
 }
 
-/// Holt eine Karte aus dem Archiv zurück nach „Fertig“, mit ihrer alten Fertig-Zeit; gibt sie und den neuen Stand zurück.
+/// Holt eine Karte aus dem Archiv zurück in ihre Spalte, mit ihrer alten Fertig-Zeit; gibt sie und den neuen Stand zurück.
 /// Erst die Tafel, dann das Archiv: bricht es dazwischen ab, steht die Karte doppelt, nie nirgends.
 pub fn zurueck(ordner: &Path, id: &str) -> Result<(Value, Value), String> {
     let _g = SPERRE.lock().unwrap();
     let bisher = archiv(ordner)?;
     let bisher = liste(&bisher, "karten");
-    let mut k = bisher.iter().find(|k| k["id"] == id).ok_or_else(|| format!("Karte {id} liegt nicht im Archiv."))?.clone();
+    let k = bisher.iter().find(|k| k["id"] == id).ok_or_else(|| format!("Karte {id} liegt nicht im Archiv."))?.clone();
     let pl = lesen(&ordner.join("planung.json"))?;
     let mut karten = liste(&pl, "karten").to_vec();
     if !karten.iter().any(|x| x["id"] == id) {
-        k["spalte"] = json!(FERTIG);
         karten.push(k.clone());
         schreiben(ordner, &json!({"karten": karten, "baeume": pl["baeume"]}))?;
     }
@@ -329,6 +334,13 @@ mod tests {
         zurueck(&o, "alt").unwrap();
         assert!(zurueck(&o, "alt").is_err());
         assert_eq!((&laden(&o).unwrap()["karten"][1]["fertig"], &archiv(&o).unwrap()["karten"]), (&json!(5), &json!([])));
+        // eine einzelne offene Karte geht auch, und kommt in ihre Spalte zurück
+        let offen = karte(&o, &json!({"titel": "offen", "spalte": 1})).unwrap();
+        let vorher = laden(&o).unwrap()["karten"].as_array().unwrap().len();
+        assert_eq!(archivieren(&o, &json!({"id": offen["id"]})).unwrap()["zahl"], 1);
+        assert!(archivieren(&o, &json!({"id": offen["id"]})).is_err() && archivieren(&o, &json!({"id": null})).is_err());
+        assert_eq!(laden(&o).unwrap()["karten"].as_array().unwrap().len(), vorher - 1);
+        assert_eq!(zurueck(&o, offen["id"].as_str().unwrap()).unwrap().0["spalte"], 1);
         // kaputte Datei nie überschreiben, keine .neu-Reste
         for kaputt in ["", "{halb", "null", "[]", r#"{"karten": {"id": "x"}}"#] {
             std::fs::write(o.join("planung.json"), kaputt).unwrap();

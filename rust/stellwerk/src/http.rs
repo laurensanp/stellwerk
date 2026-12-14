@@ -347,6 +347,9 @@ impl Anfrage<'_> {
             fehler = "Noch kein Konto. Das erste Konto nur direkt am PC (localhost) anlegen.".into();
         }
         reg = reg && self.lokal();
+        if fehler.is_empty() && self.lokal() && self.l.einst().is_none() {
+            fehler = "einstellungen.json ist nicht lesbar, deshalb ist auch am PC die Anmeldung nötig.".into();
+        }
         let ziel = anm::sicheres_ziel(zurueck);
         let werte = [
             ("titel", if reg { "Erstes Konto anlegen" } else { "Anmelden" }),
@@ -676,6 +679,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
             let a = planung::archivieren(&l.ordner, d)?;
             match a["zahl"].as_u64() {
                 Some(0) | None => {}
+                Some(_) if d.get("id").is_some() => l.projekte.ereignis("Planung", "1 Karte archiviert", "info"),
                 Some(n) => l.projekte.ereignis("Planung", &format!("{n} fertige Karte{} archiviert", if n == 1 { "" } else { "n" }), "info"),
             }
             Ok(a)

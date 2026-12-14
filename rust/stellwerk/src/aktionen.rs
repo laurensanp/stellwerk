@@ -198,9 +198,13 @@ pub fn einstellungspfad<'a>(p: &Value, datei: &'a str, lokal: bool) -> Result<&'
 
 /// `/api/datei`
 pub fn speichern(l: &Stellwerk, projekt: &str, datei: &str, inhalt: &str, lokal: bool) -> Result<(), String> {
-    let pfad = einstellungspfad(&l.finde(projekt, false)?, datei, lokal)?;
+    let p = l.finde(projekt, false)?;
+    let pfad = einstellungspfad(&p, datei, lokal)?;
     if hat_endung(pfad, &["json"]) {
-        let v = serde_json::from_str(inhalt).map_err(|e| format!("Kein gültiges JSON (Zeile {}, Spalte {}).", e.line(), e.column()))?;
+        let v: Value = serde_json::from_str(inhalt).map_err(|e| format!("Kein gültiges JSON (Zeile {}, Spalte {}).", e.line(), e.column()))?;
+        if p["selbst"] == true && name(pfad) == "einstellungen.json" && !v.is_object() {
+            return Err("Die Einstellungen müssen in { } stehen.".into()); // alles andere gilt als kaputt, dann verlangt auch der PC eine Anmeldung
+        }
         if !lokal && crate::pruefen::maskiert(&v) {
             return Err("Die Datei enthält verdeckte Geheimnisse (***) und lässt sich nur direkt am PC speichern.".into());
         }
@@ -418,6 +422,10 @@ mod tests {
         s(&i, "a=***\r\nb=2", true).unwrap();
         assert_eq!(std::fs::read_to_string(&i).unwrap(), "a=***\r\nb=2");
         assert!(!app.join("settings.json.neu").exists());
+        let eigene = l.ordner.join("einstellungen.json");
+        std::fs::write(&eigene, "{}").unwrap();
+        let s = |t: &str| speichern(&l, "stellwerk", eigene.to_str().unwrap(), t, true);
+        assert!(s("[]").unwrap_err().contains("{ }") && s("{\"port\": 8090}").is_ok());
         let _ = std::fs::remove_dir_all(&basis);
     }
 

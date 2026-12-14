@@ -38,7 +38,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
 
 /// für `POST /api/kalender`: `{"link": "https://…"}`, leer trennt den Kalender
 pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
-    let link = text(d, "link").trim().replacen("webcal://", "https://", 1);
+    let link = d["link"].as_str().ok_or("link fehlt.")?.trim().replacen("webcal://", "https://", 1);
     let datei = l.ordner.join(DATEI);
     if link.is_empty() {
         match std::fs::remove_file(datei) {
@@ -273,10 +273,13 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
             continue;
         }
         let ganz = !feld(e, "DTSTART").contains('T');
-        let lang = zeitpunkt(&feld(e, "DTEND")).map_or_else(|| dauer(&feld(e, "DURATION")), |b| b - start).max(if ganz { 1440 } else { 0 });
-        let zone = if feld(e, "DTSTART").ends_with('Z') { "UTC" } else {
-            e["DTSTART"].0.split(';').find_map(|p| p.strip_prefix("TZID=")).unwrap_or("").trim_matches('"')
-        };
+        let zone_von = |k: &str| e.get(k).map_or("", |(zusatz, wert)| {
+            if wert.ends_with('Z') { "UTC" } else { zusatz.split(';').find_map(|p| p.strip_prefix("TZID=")).unwrap_or("").trim_matches('"') }
+        });
+        let zone = zone_von("DTSTART");
+        let zone_bis = if e.contains_key("DTEND") { zone_von("DTEND") } else { zone }; // ein Flug endet in einer anderen Zone
+        let lang = zeitpunkt(&feld(e, "DTEND")).map_or_else(|| dauer(&feld(e, "DURATION")), |b| b - start);
+        let lang = if ganz { lang.max(1440) } else if zone == zone_bis { lang.max(0) } else { lang }; // über Zonen hinweg kann das Ende auf der Uhr vor dem Start liegen
         let (tag0, uhr) = (start.div_euclid(1440), start.rem_euclid(1440));
         let mut r = e.get("RRULE").map(|w| regel(&w.1));
         let ende = feld(e, "RRULE").split(';').find_map(|t| t.strip_prefix("UNTIL=")).filter(|u| u.contains('T')).and_then(|u| zum_start(u, &feld(e, "DTSTART"), ort));
@@ -300,7 +303,7 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
                 continue;
             }
             let titel = klartext(&feld(e, "SUMMARY"));
-            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone}));
+            aus.push(json!({"titel": if titel.is_empty() { "Ohne Titel".into() } else { titel }, "von": iso(d * 1440 + uhr), "bis": iso(d * 1440 + uhr + lang), "ganz": ganz, "zone": zone, "zone_bis": zone_bis}));
         }
     }
     aus.sort_by(|a, b| text(a, "von").cmp(text(b, "von")));
@@ -373,6 +376,16 @@ mod tests {
     }
 
     #[test]
+    fn flug_endet_in_anderer_zone() {
+        let t = "BEGIN:VEVENT\nUID:a\nDTSTART;TZID=Europe/Berlin:20261214T100000\nDTEND;TZID=America/New_York:20261214T123000\nEND:VEVENT\n";
+        let d = termine(t, "2026-12-14", crate::utc);
+        assert_eq!((text(&d[0], "zone"), text(&d[0], "zone_bis"), text(&d[0], "bis")), ("Europe/Berlin", "America/New_York", "2026-12-14T12:30:00"));
+        // in Ortszeiten vor dem Start: das Ende darf trotzdem stehen bleiben, die Seite rechnet die Zonen um
+        let t = "BEGIN:VEVENT\nUID:a\nDTSTART;TZID=Asia/Tokyo:20261214T170000\nDTEND;TZID=America/Los_Angeles:20261214T100000\nEND:VEVENT\n";
+        assert_eq!(text(&termine(t, "2026-12-14", crate::utc)[0], "bis"), "2026-12-14T10:00:00");
+    }
+
+    #[test]
     fn utc_in_serien() {
         fn eine_stunde_vor(t: SystemTime) -> String {
             crate::utc(t + Duration::from_secs(3600)) // wie Berlin im Winter, aber auf jedem PC gleich
@@ -410,6 +423,7 @@ mod tests {
         let d = setzen(&l, &json!({"link": " webcal://x/gut "})).unwrap();
         assert_eq!((&d["an"], &d["name"]), (&json!(true), &json!("Privat")));
         assert!(!d.to_string().contains("x/gut"), "der Link geht nie an die Seite");
+        assert!(setzen(&l, &json!({})).is_err() && setzen(&l, &json!({"link": 5})).is_err() && l.ordner.join(DATEI).exists(), "nur ein leerer Link trennt");
         assert_eq!(setzen(&l, &json!({"link": ""})).unwrap(), json!({"an": false}));
         assert!(!l.ordner.join(DATEI).exists());
         let _ = std::fs::remove_dir_all(&l.ordner);
