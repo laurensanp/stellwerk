@@ -53,7 +53,7 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 | 📊 **Last** | CPU und RAM; oben die Summe aller Projekte und die Last des ganzen PCs |
 | ⏯️ **Steuern** | Start, Stop, Neustart |
 | 🪟 **Autostart** | an und aus |
-| 🔑 **Geheimnisse** | API-Schlüssel, Tokens und Passwörter in Projekten und Umgebungsvariablen finden, ersetzen, löschen; zeigt nur die ersten sechs Zeichen; am PC und in der App, übers Netz nur bis 10 Minuten nach der Anmeldung |
+| 🔑 **Geheimnisse** | API-Schlüssel, Tokens und Passwörter in Projekten und Umgebungsvariablen finden, ersetzen, löschen; zeigt nur die ersten sechs Zeichen; am PC und in der App, übers Netz nur bis 10 Minuten nach der Anmeldung, in der App auch nach Face ID, das beim Öffnen der Seite von selbst fragt |
 | 📜 **Log** | letzte Zeilen der neuesten `*.log` im Installordner |
 | ⚙️ **Einstellungen** | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml im Browser bearbeiten, JSON wird vor dem Speichern geprüft |
 | 📁 **Ordner** | Installordner und Repo unter `~\git\<Name>` öffnen |
@@ -67,12 +67,14 @@ Beides läuft nur, solange die Seite sichtbar offen ist.
 **Suche** (`/` oder `Strg K`): filtert die offene Ansicht und springt zu jeder Seite, jedem Projekt und jeder Karte. Pfeiltasten wählen, Enter öffnet.
 Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zur vorigen. In Logs sind Fehler rot und Warnungen gelb.
 
+In der iPhone-App gehen Planung und Signale (Woche, Ideen, Termine) auch, wenn der PC aus ist. Änderungen bleiben auf dem iPhone und werden zusammengeführt, sobald er wieder läuft. Nur Archivieren wartet auf den PC.
+
 ## Signale
 
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
-- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender. Karten sind blau, Kalendertermine weiß, Überfälliges gelb.
-- **Einplanen:** Die oberste Idee auf einen Tag der Woche ziehen, am Handy am Griff oder nach langem Drücken. Danach lässt sich eine Uhrzeit setzen, muss aber nicht. Aus „Ideen“ rückt sie dabei nach „Geplant“. Ein Klick auf eine blaue Karte im Wochenband ändert Titel, Tag und Uhrzeit oder nimmt sie wieder herunter. Termine aus dem Kalender sind nur zu lesen.
+- **Woche:** fällige Karten der nächsten sieben Tage, Überfälliges bei heute, dazu der Ablauf der iPhone-App (`~\git\ios\ablauf.txt`) und die Termine aus deinem Kalender. Karten sind blau, Kalendertermine weiß, Überfälliges gelb. Der Balken je Tag zeigt, wann zwischen 6 und 24 Uhr etwas liegt. Am Handy steht darunter der gewählte Tag als Fahrplan: was gerade läuft, wie lange es dauert und wo frei ist. Tippen oder wischen wechselt den Tag.
+- **Einplanen:** Die oberste Idee auf einen Tag der Woche ziehen, am Handy am Griff oder nach langem Drücken. Danach lässt sich eine Uhrzeit setzen, muss aber nicht. Auf eine freie Lücke im Fahrplan gezogen, ist deren Beginn schon eingetragen. Aus „Ideen“ rückt sie dabei nach „Geplant“. Ein Klick auf eine blaue Karte im Wochenband ändert Titel, Tag und Uhrzeit oder nimmt sie wieder herunter. Termine aus dem Kalender sind nur zu lesen.
 - **Am PC:** Projekte mit Autostart, die nicht mehr laufen, ohne dass sie hier gestoppt wurden (drei Tage lang, mit den letzten Logzeilen), Programme, die nicht reagieren, und Updates.
 - **Offene Ideen:** ein Stapel aus „Ideen“ und „Geplant“ ohne Tag, jeden Tag liegt eine andere oben. Der Mischknopf holt die nächste, bis alle einmal dran waren. Am Handy geht das auch, indem du die Karte nach links oder rechts wegwischst.
 - **GitHub:** ungelesene Nachrichten mit dem Kommentar selbst, zum Antworten und als gelesen Markieren. Eine Antwort erscheint unter deinem Namen auf GitHub. Fremde Repos, denen du nur folgst, stehen gesammelt darunter, ebenso das neueste gelesene Gespräch, das noch offen und unbeantwortet ist.

@@ -1217,9 +1217,10 @@
   .sg p { margin: 0; line-height: 1.5; } .sg .leise { font-size: 13.5px; color: var(--text-2); }
   /* die Woche als Gleisbild: sieben Abschnitte, belegte leuchten wie auf dem Stelltisch */
   .sg-woche { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .sg-woche .sg-tag { --gleis: var(--rand-stark); position: relative; min-height: 132px; padding-right: 10px; }
-  .sg-woche .sg-tag::before { content: ""; position: absolute; top: 46px; left: 0; right: 0; height: 4px; background: var(--gleis); }
-  .sg-woche .sg-tag:has(.sg-fest:not(.leise)) { --gleis: var(--text); } .sg-woche .sg-tag:has(.eigen:not(.leise)) { --gleis: #9db3f7; } .sg-woche .sg-tag:has(.frist:not(.leise)) { --gleis: var(--gelb); }
+  .sg-woche .sg-tag { position: relative; min-height: 132px; padding-right: 10px; }
+  .sg-gleis { position: absolute; top: 46px; left: 0; right: 0; height: 4px; overflow: hidden; background: var(--rand-stark); }
+  .sg-gleis i { position: absolute; top: 0; bottom: 0; background: var(--text); } .sg-gleis .eigen { background: #9db3f7; } .sg-gleis .frist { background: var(--gelb); } .sg-gleis .ganz { opacity: .38; } .sg-gleis .jetzt { min-width: 3px; background: var(--akzent); }
+  .sg-plan { display: none; }
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
@@ -1245,12 +1246,12 @@
   .sg .sg-rund { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); }
   .sg .sg-rund:hover { background: var(--flaeche-3); color: var(--text); } .sg-rund .ico { width: 21px; height: 21px; color: inherit; } .sg-blatt .sg-rund { grid-column: 2; grid-row: 3; }
   /* @ziehen: die nächste Aufgabe und Karten im Wochenband auf einen Tag ziehen */
-  .sg-next, .sg-tag .eigen { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sg-next, .sg-tag .eigen, button.sg-text { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .sg-griff { display: grid; place-items: center; width: 44px; height: 40px; color: var(--text-3); touch-action: none; } .sg-griff .ico { color: inherit; stroke-width: 2.6; }
   .sg-geist { position: fixed; z-index: 60; top: 0; left: 0; max-width: 240px; padding: 9px 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 12px; pointer-events: none; font: 500 14px/1.35 var(--text-schrift); color: #9db3f7;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 10px 28px rgba(0,0,0,.45); }
   html.sg-zieht, html.sg-zieht * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; } .sg-quelle { opacity: .4; }
-  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg .sg-woche .sg-tag.ziel { --gleis: #9db3f7; background: color-mix(in oklab, #9db3f7 14%, var(--grund)); }
+  .sg-tag.ziel { background: color-mix(in oklab, #9db3f7 22%, var(--flaeche)); } .sg .sg-woche .sg-tag.ziel, .sg .sg-frei.ziel { background: color-mix(in oklab, #9db3f7 14%, var(--grund)); }
   .sg-schwebt { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--leiste, 0px) + 12px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 660px; margin: 0 auto; padding: 5px; list-style: none; border-radius: 20px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.45); }
   .sg-schwebt .sg-tag { padding: 10px 0 14px; border-radius: 15px; } .sg-schwebt time { flex-direction: column; align-items: center; gap: 0; } .sg-schwebt b { font-size: 20px; line-height: 28px; }
@@ -1273,14 +1274,24 @@
   .sg-folge li a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; overflow-wrap: anywhere; } .sg-folge li a:hover { background: var(--flaeche-2); }
   .sg-folge li small { display: block; color: var(--text-2); font-size: 12.5px; }
   @media (max-width: 760px) {
-    .sg { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+    .sg { display: flex; flex-direction: column; gap: 30px; } .sg > *, .sg-pc > *, .sg-post > * { min-width: 0; }
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
-    /* das Gleis läuft am Handy senkrecht */
-    .sg-woche { grid-template-columns: minmax(0, 1fr); } .sg-woche .sg-tag { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 0 24px; align-items: start; min-height: 40px; padding: 0; }
-    .sg-woche .sg-tag::before { top: 0; bottom: 0; left: 78px; right: auto; width: 4px; height: auto; }
-    .sg-woche time { grid-row: 1; } .sg-woche b { width: 1.2em; font-size: 20px; line-height: 38px; }
-    .sg-woche .sg-tag > :not(time) { grid-column: 2; margin: 0 !important; padding: 9px 0 8px; }
+    /* @fahrplan: die Woche in einer Zeile, darunter läuft das Gleis des gewählten Tages senkrecht. Ohne Grid, Safari zog dessen Zeilen weit auseinander */
+    .sg-woche { display: flex; gap: 3px; } .sg-woche .sg-tag { flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; }
+    .sg .sg-woche .sg-wahl { display: block; position: relative; width: 100%; min-height: 70px; margin: 0; padding: 7px 0 16px; border-radius: 10px !important; text-align: center; overflow-wrap: normal; hyphens: none; text-decoration: none; }
+    .sg .sg-woche .sg-wahl[aria-pressed="true"] { background: var(--flaeche-2); } .sg-wahl small { font-size: 12.5px; line-height: 18px; } .sg-wahl b { display: block; font-size: 20px; line-height: 26px; }
+    .sg-tag.heute .sg-wahl small { color: var(--akzent-text); } .sg-wahl .sg-gleis { top: auto; bottom: 8px; left: 5px; right: 5px; }
+    .sg-plan { display: block; order: 1; margin: -12px 0 0; padding: 0; list-style: none; touch-action: pan-y; }
+    .sg-halt { --gleis: var(--rand-stark); position: relative; box-sizing: border-box; min-height: 40px; padding: 0 0 0 78px; } .sg-halt + .sg-halt { margin-top: 4px; }
+    .sg-halt::before { content: ""; position: absolute; top: 0; bottom: 0; left: 58px; width: 4px; background: var(--gleis); }
+    .sg-halt { --gleis: color-mix(in oklab, var(--text) 38%, var(--grund)); } .sg-halt.voll { --gleis: var(--text); } .sg-halt.eigen { --gleis: #9db3f7; } .sg-halt.frist { --gleis: var(--gelb); } .sg-halt.sg-frei { --gleis: var(--rand-stark); border-radius: 8px; }
+    .sg-uhr { position: absolute; top: 9px; left: 0; width: 54px; color: var(--text); font: 500 14.5px/1.35 var(--text-schrift); font-variant-numeric: tabular-nums; } .sg-halt:not(.voll, .jetzt) .sg-uhr { font-size: 12.5px; line-height: 20px; color: var(--text-2); }
+    .sg-halt small { display: block; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--text-2); }
+    .sg .sg-halt .sg-text { display: block; box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: 9px 0 8px; border: 0; border-radius: 0 !important; background: none; color: var(--text); font: 400 15px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .sg .sg-halt.eigen .sg-text { color: #9db3f7; } .sg .sg-halt.frist .sg-text { color: var(--gelb); } .sg .sg-frei .sg-text { font-size: 14px; color: var(--text-2); }
+    .sg-halt.jetzt .sg-uhr, .sg-halt.laeuft .sg-uhr > span { color: var(--akzent-text); } .sg .sg-halt.jetzt .sg-text { color: var(--text); }
+    .sg-halt.jetzt::after, .sg-halt.laeuft::after { content: ""; position: absolute; top: 13px; left: 54px; width: 12px; height: 12px; border-radius: 50%; background: var(--akzent); box-shadow: 0 0 0 4px var(--grund); }
     .sg .sg-antwort textarea { font-size: 16px; }
   }
   /* @schmal-feinschliff: lange Wörter umbrechen, Tippflächen groß genug */
@@ -1290,7 +1301,7 @@
   @media (max-width: 860px) {
     :is(#projekt-neu, #geheim-neu, #termin) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
     .zl-ohne button, .logblock button { min-height: 44px; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
-    .sg-woche .sg-tag button.leise { min-height: 40px; } .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
+    .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
   /* @wischen */
   .wischbar { touch-action: pan-y pinch-zoom; } .wischt .inhalt { overflow-x: hidden; }
@@ -1401,6 +1412,7 @@
   <header class="ansicht-kopf"><h2 id="h-signale">Signale</h2></header>
   <div class="sg">
     <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
+    <ol class="sg-plan" aria-label="Der gewählte Tag"></ol>
     <div class="sg-pc" role="group" aria-label="Am PC"></div>
     <div class="sg-post" role="group" aria-label="GitHub"></div>
   </div>
@@ -1461,7 +1473,7 @@
 
 <section class="ansicht" id="a-geheim" hidden aria-labelledby="h-geheim">
   <header class="ansicht-kopf"><h2 id="h-geheim">Geheimnisse</h2><div class="seiten-tasten"><button type="button" class="neu-suchen">Neu suchen</button><button type="button" class="pn-los neu-anmelden" hidden>Neu anmelden</button></div></header>
-  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Unterwegs geht das nur bis 10 Minuten nach der Anmeldung.</p></details>
+  <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">API-Schlüssel, Tokens und Passwörter aus deinen Projekten und Umgebungsvariablen. Du siehst nur den Anfang, kurze Werte bleiben ganz verdeckt. Unterwegs geht das nur bis 10 Minuten nach der Anmeldung oder Face ID.</p></details>
   <div class="tabelle-rahmen"><table class="tabelle">
     <thead><tr><th>Name</th><th>Projekt</th><th>Wert</th><th>Hinweis</th><th>Ändern</th></tr></thead><tbody></tbody>
   </table></div>
@@ -1745,7 +1757,7 @@ window.fetch = async (...a) => {
   return r;
 };
 // Abmelden nur mit Anmeldung (dann liefert das Stellwerk <meta name="csrf">), sonst unten „Anmelden“
-if (!document.querySelector('meta[name=csrf]')) document.getElementById('profil-gast').hidden = false;
+if (!document.querySelector('meta[name=csrf], meta[name=ohnepc]')) document.getElementById('profil-gast').hidden = false;
 // Profil im Kopf: <meta name="nutzer" content="Name" data-quelle="passwort|github" data-avatar="https://avatars.githubusercontent.com/…">
 if (document.querySelector('meta[name=csrf]')) {
   const profil = document.getElementById('profil'), ab = document.getElementById('abmelden');
@@ -1769,7 +1781,7 @@ if (document.querySelector('meta[name=csrf]')) {
   profil.addEventListener('keydown', ev => { if (ev.key === 'Escape' && profil.open) { ev.stopPropagation(); profil.open = false; profil.querySelector('summary').focus(); } });
   ab.addEventListener('click', async () => {
     ab.disabled = true;
-    try { location.href = (await post('/abmelden', {})).weiter || '/anmelden'; }
+    try { const r = await post('/abmelden', {}); lager.leeren(); location.href = r.weiter || '/anmelden'; }
     catch (e) { ab.disabled = false; alert('Abmelden ging nicht: ' + e.message); }
   });
   // Speichern brauchte eine frische Anmeldung (post): den geretteten Text jetzt nachholen
@@ -1797,13 +1809,57 @@ async function post(pfad, daten, nochmal) {
       return post(pfad, daten, true);
     }
   }
+  if (!r.ok && j.neu_anmelden && !nochmal && pfad !== '/api/gesicht' && await gesichtOeffnen()) return post(pfad, daten, true);
   if (!r.ok && j.neu_anmelden) {
     // zurück kommt die Seite neu geladen: ungespeicherten Einstellungstext so lange im Tab aufheben
     if (pfad === '/api/datei') sessionStorage.setItem('stellwerk-entwurf', JSON.stringify(daten));
     if (pfad === '/api/geheimnis') geheimAnmelden(); else location.href = j.neu_anmelden;
   }
-  if (!r.ok) throw new Error(j.fehler || r.status);
+  if (!r.ok) throw Object.assign(new Error(j.fehler || r.status), { status: r.status });
   return j;
+}
+
+// @gesicht-js: Face ID statt neuer Anmeldung. Die App hält einen Schlüssel, den nur Face ID herausgibt; der Server prüft ihn (/api/gesicht)
+const gesicht = was => window.webkit?.messageHandlers?.gesicht?.postMessage(was).catch(() => null) ?? null;   // 'da' → true/false, 'neu' und 'holen' → Schlüssel oder null, 'weg'
+async function gesichtOeffnen() {
+  const schluessel = await gesicht('da') && await gesicht('holen');
+  if (!schluessel) return false;
+  try { await post('/api/gesicht', { schluessel }); return true; }
+  catch (e) { if (!e.ohneNetz && e.status === 403) await gesicht('weg'); return false; }   // der PC kennt ihn nicht: beim nächsten Anmelden neu
+}
+async function gesichtEinrichten() {   // gleich nach der Anmeldung, fragt nichts
+  if (await gesicht('da') !== false) return;
+  const schluessel = await gesicht('neu');
+  if (schluessel) await post('/api/gesicht', { schluessel, neu: true }).catch(() => gesicht('weg'));
+}
+
+// @ohnepc-js: In der App gehen Planung und Woche auch ohne PC. Die App zeigt dann ihre gemerkte Seite mit <meta name="ohnepc">,
+// die Daten liegen im localStorage: basis ist der letzte Stand des PCs, jetzt die Tafel mit allem, was er noch nicht weiß.
+const OHNE_PC = !!document.querySelector('meta[name=ohnepc]'), MERKT = document.documentElement.classList.contains('app');
+const lager = {
+  lesen: k => { try { return JSON.parse(localStorage.getItem('ohnepc-' + k)); } catch { return null; } },
+  schreiben: (k, w) => { try { localStorage.setItem('ohnepc-' + k, JSON.stringify(w)); return true; } catch { return false; } },
+  leeren: () => { for (const k of Object.keys(localStorage)) if (k.startsWith('ohnepc-')) localStorage.removeItem(k); },
+};
+const gleich = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Drei Stände zusammenführen: was hier seit basis anders ist, gilt; alles Übrige kommt von dort. Geändert schlägt gelöscht.
+function dreiWege(basis, hier, dort, beide = (b, h, d) => gleich(h, b) ? d : h) {
+  const neu = {}, hat = Object.hasOwn;
+  for (const k of new Set([...Object.keys(hier), ...Object.keys(dort)])) {
+    if (hat(hier, k) && hat(dort, k)) neu[k] = beide(basis[k], hier[k], dort[k]);
+    else if (hat(hier, k) ? !hat(basis, k) || !gleich(hier[k], basis[k]) : !hat(basis, k)) neu[k] = hat(hier, k) ? hier[k] : dort[k];
+  }
+  return neu;
+}
+function tafelMischen(basis, hier, dort) {
+  const nachId = t => Object.fromEntries((t.karten || []).map(z => [z.id, z]));
+  return { ...dort, karten: Object.values(dreiWege(nachId(basis), nachId(hier), nachId(dort), (b, h, d) => dreiWege(b || {}, h, d))), baeume: dreiWege(basis.baeume || {}, hier.baeume || {}, dort.baeume || {}) };
+}
+function tafelMerken(basis, hier) {
+  const l = lager.lesen('planung');
+  if (!l) ohneNetz();
+  const jetzt = { ...tafelMischen(basis, hier, l.jetzt || l.basis), stand: 'ohnepc' + Date.now() };
+  if (!lager.schreiben('planung', { basis: l.basis, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
 }
 
 function melden(k, text, art) {
@@ -2077,19 +2133,21 @@ function waehlen(k) {
 
 // Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
 let seitenStand = null;
+const beschaeftigt = () => speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
+    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea')].some(t => t.value.trim());
 function seiteErneuern(neu) {
   seitenStand ??= neu;
-  if (neu === seitenStand || speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
-    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea')].some(t => t.value.trim())) return;
+  if (!OHNE_PC && neu === seitenStand || beschaeftigt()) return;
   const u = new URL(location.href);
   if (!inApp) u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);   // in der App sagt tab, welcher Reiter das ist
   location.replace(u);
 }
-let getrennt = false;
+let getrennt = false, wegSeit = 0;
 async function laden() {
   try {
-    const antwort = await (await fetch('/api/projekte')).json(), liste = antwort.projekte;
-    pc = antwort.pc || {};
+    const antwort = await (await fetch('/api/projekte', MERKT ? { signal: AbortSignal.timeout(8000) } : {})).json(), liste = antwort.projekte;
+    if (OHNE_PC) return seiteErneuern();   // der PC ist wieder da: die echte Seite holen, sie gleicht ab
+    pc = antwort.pc || {}; wegSeit = 0;
     const namen = new Set(liste.map(p => p.name));
     for (const n in karten) if (!namen.has(n)) { karten[n].el.remove(); karten[n].mon.remove(); karten[n].eintrag.remove(); delete karten[n]; }
     for (const d of liste) {
@@ -2114,8 +2172,10 @@ async function laden() {
     if (!liste.length) document.getElementById('liste').innerHTML =
       '<p class="leer">Keine Projekte gefunden. Ein Projekt erscheint, sobald ein Autostart-Eintrag in einen Ordner unter %LOCALAPPDATA% zeigt oder dort ein install.ps1 liegt.</p>';
   } catch (e) {
-    document.getElementById('stand').textContent = 'Keine Verbindung, versuche es weiter …';
+    document.getElementById('stand').textContent = OHNE_PC ? 'PC aus, Planung geht weiter' : 'Keine Verbindung, versuche es weiter …';
     getrennt = true;
+    wegSeit ||= Date.now();
+    if (!OHNE_PC && Date.now() - wegSeit > 8000 && !beschaeftigt()) { wegSeit = 0; window.webkit?.messageHandlers?.ohnepc?.postMessage(1); }   // die App holt die gemerkte Seite
   }
 }
 
@@ -2388,7 +2448,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(await (await fetch('/api/kalender')).json()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await (await fetch('/api/autostart')).json());
-    else if (ansicht === 'planung') { planung = await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; }); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
+    else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
     else if (ansicht === 'updates') updatesZeigen(await (await fetch('/api/updates' + (neu ? '?neu=1' : ''))).json());
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
   const seite = document.getElementById('a-' + ansicht);
@@ -2428,7 +2488,7 @@ function klappGruppe(id, text, klein, neuZeichnen) {   // liefert den Platz für
 const sgA = document.getElementById('a-signale'), sgPc = $(sgA, '.sg-pc'), sgPost = $(sgA, '.sg-post'), sgWoche = $(sgA, '.sg-woche');
 let sgIdee = '', sgPcZeigen = () => {};   // die Idee, die oben liegt
 const sgGesehen = new Set();   // erst kommen alle einmal dran
-let sgKalender = {}, sgTagAuf = -1;   // aufgeklappter Tag im Wochenband
+let sgKalender = MERKT && lager.lesen('/api/kalender') || {}, sgTagAuf = -1;   // aufgeklappter Tag im Wochenband
 let sgTick = 0, sgLaeuft = null, sgUpdates = [];
 let sgWeg = [];   // Ausgeblendetes merkt sich der Server, sonst fehlt es nur auf einem Gerät
 localStorage.removeItem('signale-weg');
@@ -2600,29 +2660,109 @@ function sgTermine() {
     if (letzter < Date.now()) return [];
     const tag = Math.max(0, Math.round((mittag(von) - mittag(Date.now())) / 864e5)), lang = mittag(letzter) > mittag(von);
     const ende = letzter.toLocaleDateString('de-DE', { weekday: 'short' });
-    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von }];
+    return tag > 6 ? [] : [{ tag, text: x.titel, klein: lang ? 'bis ' + ende : x.ganz ? '' : uhr(von), zeit: x.ganz ? 1 : +von, bis: +bis, ganz: x.ganz || bis - von >= 864e5 }];
   });
 }
 function sgTage(p, ablauf) {
   const tage = Array.from({ length: 7 }, (_, i) => ({ i, dinge: [] }));
   for (const z of p.karten.filter(z => z.spalte < p.spalten.length - 1)) {
     const t = z.bis ? tageBis(z) : 9;
-    if (t < 7) tage[Math.max(0, t)].dinge.push({ karte: { id: z.id, titel: z.titel, bis: z.bis, uhr: z.uhr, spalte: z.spalte }, text: ohneEtikett(z.titel), klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : [z.uhr, z.projekt].filter(Boolean).join(', '), zeit: z.uhr && +new Date(z.bis + 'T' + z.uhr), frist: t < 0 });
+    if (t < 7) tage[Math.max(0, t)].dinge.push({ karte: { id: z.id, titel: z.titel, bis: z.bis, uhr: z.uhr, spalte: z.spalte }, text: ohneEtikett(z.titel), klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : [z.uhr, z.projekt].filter(Boolean).join(', '), zeit: t >= 0 && z.uhr && +new Date(z.bis + 'T' + z.uhr), info: z.projekt, frist: t < 0 });
   }
   const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : 9;
-  if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), frist: true });
+  if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), zeit: bis > Date.now() && +bis, info: 'neu aufspielen', frist: true });
   for (const { tag, ...x } of sgTermine()) tage[tag].dinge.push(x);
   for (const { dinge } of tage) dinge.sort((a, b) => !!b.frist - !!a.frist || (a.zeit || Infinity) - (b.zeit || Infinity) || 0);
   return tage;
 }
+// @fahrplan-js: am Handy oben die Woche in einer Zeile, darunter der gewählte Tag als Fahrplan; breiter stehen alle Tage nebeneinander
+const sgSchmal = matchMedia('(max-width: 760px)'), sgPlan = $(sgA, '.sg-plan');
+let sgTagWahl = 0, sgZuletzt = null;
+const sgUhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const sgDauer = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return [h && h + ' Std.', m % 60 && m % 60 + ' Min.'].filter(Boolean).join(' '); };
+const sgArt = x => x.frist ? ' frist' : x.karte ? ' eigen' : '';
+const sgMitZeit = x => x.zeit > 1 && !x.ganz;
+// Ein Gleisabschnitt ist ein Tag von 6 bis 24 Uhr; belegt leuchtet er an der Stelle, an der etwas liegt
+function sgGleis(dinge, i) {
+  const g = knoten('span', 'sg-gleis'), null_ = new Date(), ohne = dinge.find(x => !sgMitZeit(x)); null_.setHours(0, 0, 0, 0); null_.setDate(null_.getDate() + i);
+  const ort = t => Math.max(0, Math.min(100, ((t - null_) / 36e5 - 6) / 18 * 100)), teil = (klasse, a, b) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; g.append(t); };
+  g.setAttribute('aria-hidden', 'true');
+  if (ohne) teil('ganz' + sgArt(ohne), 0, 100);
+  for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3));
+  if (!i) teil('jetzt', ort(Date.now()), ort(Date.now()));
+  return g;
+}
+function sgTagWaehlen(i) {
+  sgTagWahl = Math.max(0, Math.min(6, i));
+  sgWocheZeigen(...sgZuletzt);
+  einblenden(sgPlan);
+}
+function sgHalt(klasse, links, text, klein, hoch) {
+  const li = knoten('li', 'sg-halt' + klasse), zeit = knoten('span', 'sg-uhr');
+  zeit.append(...[].concat(links).filter(Boolean).map((t, i) => knoten(i ? 'small' : 'span', '', t)));
+  li.append(zeit); li.style.minHeight = Math.round(hoch || 0) + 'px';
+  if (text.nodeType) li.append(text); else li.append(knoten('div', 'sg-text', text));
+  if (klein) li.lastChild.append(knoten('small', '', klein));
+  return li;
+}
+// Freie Zeit: eine Idee lässt sich darauf ablegen, uhr ist dann schon eingetragen
+function sgFrei(li, i, ab) {
+  li.classList.add('sg-frei'); li.dataset.tag = i;
+  if (ab) { const d = new Date(Math.ceil(ab / 9e5) * 9e5); if (d.toLocaleDateString('sv') === tagIso(i)) li.dataset.uhr = sgUhr(d); }   // auf die nächste Viertelstunde
+  return li;
+}
+function sgPlanZeigen(tage) {
+  const i = sgTagWahl, jetzt = Date.now(), dinge = tage[i].dinge, zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), aus = [];
+  const inhalt = x => {
+    if (!x.karte) return x.text;
+    const b = knoten('button', 'sg-text eigen', x.text); b.type = 'button';
+    b.addEventListener('click', () => terminOeffnen(x.karte)); sgZiehbar(b, x.karte);
+    return b;
+  };
+  for (const x of dinge) if (!sgMitZeit(x)) aus.push(sgHalt(sgArt(x), x.karte || x.frist ? '' : 'ganztags', inhalt(x), x.klein));
+  let ende = i ? 0 : jetzt, vor = null;
+  for (const x of zeiten) {
+    const frei = x.zeit - ende, laeuft = x.zeit <= jetzt, lang = x.bis > x.zeit ? x.bis - x.zeit : 0;
+    if (!i && !vor && !laeuft) aus.push(sgFrei(sgHalt(' jetzt', sgUhr(jetzt), 'Noch ' + sgDauer(frei) + ' frei', '', Math.min(90, Math.max(44, frei / 6e4 * .4))), i, jetzt));
+    else if (!ende ? new Date(x.zeit).getHours() > 8 : vor && frei >= 18e5) aus.push(sgFrei(sgHalt('', '', ende ? sgDauer(frei) + ' frei' : 'Bis ' + sgUhr(x.zeit) + ' frei', '', ende ? Math.min(90, Math.max(34, frei / 6e4 * .4)) : 0), i, ende));
+    const klein = [x.info, laeuft ? lang && 'noch ' + sgDauer(x.bis - jetzt) : lang && sgDauer(lang), vor && frei < 0 && 'gleichzeitig mit ' + vor.text].filter(Boolean).join(', ');
+    aus.push(sgHalt(sgArt(x) + ' voll' + (laeuft ? ' laeuft' : ''), [sgUhr(x.zeit), lang && sgUhr(x.bis)], inhalt(x), klein, Math.min(150, lang / 6e4 * .6)));
+    if (!vor || (x.bis || x.zeit) > ende) { ende = Math.max(ende, x.bis || x.zeit); vor = x; }
+  }
+  if (!vor) {
+    const t = !i && tage.slice(1).flatMap(t => t.dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit))[0];
+    aus.push(sgFrei(sgHalt(i ? '' : ' jetzt', i ? '' : sgUhr(jetzt), i ? (dinge.length ? 'Keine festen Zeiten' : 'Frei') : 'Heute nichts mehr', t ? 'Als Nächstes ' + new Date(t.zeit).toLocaleDateString('de-DE', { weekday: 'long' }) + ' um ' + sgUhr(t.zeit) + ': ' + t.text : ''), i, i ? 0 : jetzt));
+  } else if (new Date(ende).getHours() < 22 && new Date(ende).toLocaleDateString('sv') === tagIso(i)) aus.push(sgFrei(sgHalt('', '', 'Danach frei'), i, ende));
+  sgPlan.replaceChildren(...aus);
+}
+wischbar(sgPlan, { weg: r => {   // zum Nachbartag, wie umgeblättert
+  wischt = null; sgPlan.style.transform = '';
+  sgTagWaehlen(sgTagWahl - r);
+  if (!wenigBewegung.matches) sgPlan.animate([{ transform: `translateX(${-r * 60}px)` }, { transform: 'none' }], WEICH);
+} });
+sgSchmal.addEventListener('change', () => sgZuletzt && sgWocheZeigen(...sgZuletzt));
 function sgWocheZeigen(p, ablauf) {
-  const tage = sgTage(p, ablauf), stand = new Date().toDateString() + sgTagAuf + JSON.stringify(tage);
-  if (sgZug || sgWoche.stand === stand) return;
+  const tage = sgTage(p, ablauf), stand = [new Date().toDateString(), Math.floor(Date.now() / 6e4), sgTagAuf, sgTagWahl, sgSchmal.matches, JSON.stringify(tage)].join();
+  sgZuletzt = [p, ablauf];
+  if (sgZug || wischt === sgPlan || sgWoche.stand === stand) return;
   sgWoche.stand = stand;
+  const fokus = sgWoche.contains(document.activeElement) && document.activeElement.closest('.sg-tag').dataset.tag;
+  if (sgSchmal.matches) {
+    sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
+      const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), b = knoten('button', 'sg-wahl'); d.setDate(d.getDate() + i);
+      li.dataset.tag = i; b.type = 'button'; b.setAttribute('aria-pressed', String(i === sgTagWahl));
+      b.setAttribute('aria-label', d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + (dinge.length ? anzahl(dinge.length, 'Eintrag', 'Einträge') : 'frei'));
+      b.append(knoten('small', '', i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'), knoten('b', '', String(d.getDate())), sgGleis(dinge, i));
+      b.addEventListener('click', () => sgTagWaehlen(i)); li.append(b);
+      return li;
+    }));
+    if (fokus) sgWoche.children[fokus].firstChild.focus({ preventScroll: true });
+    return sgPlanZeigen(tage);
+  }
   sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     const li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time');
-    li.dataset.tag = i;
+    li.dataset.tag = i; li.append(sgGleis(dinge, i));
     zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit);
     const zahl = dinge.length < 5 || sgTagAuf === i ? dinge.length : 3;
     for (const x of dinge.slice(0, zahl)) {
@@ -2708,7 +2848,7 @@ function sgLos() {
 function sgFolgen() {
   const z = sgZug, b = z.geist.offsetWidth, h = z.geist.offsetHeight;
   z.geist.style.transform = `translate(${Math.max(8, Math.min(innerWidth - b - 8, z.x - b / 2))}px, ${Math.max(8, Math.min(z.y, z.woche ? z.woche.offsetTop + 6 : z.y) - h - 14)}px)`;   // über dem Finger und über den Tageszahlen
-  const ziel = document.elementFromPoint(z.x, z.y)?.closest('.sg-tag');
+  const ziel = document.elementFromPoint(z.x, z.y)?.closest('.sg-tag, .sg-frei');
   if (ziel !== z.ziel) { z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; }
 }
 function sgEnde(ablegen) {
@@ -2717,7 +2857,7 @@ function sgEnde(ablegen) {
   if (!z.geist) return;
   z.geist.remove(); z.woche?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
   klickSchlucken();
-  if (ablegen && z.ziel) terminOeffnen(z.karte, tagIso(+z.ziel.dataset.tag));
+  if (ablegen && z.ziel) { sgTagWahl = +z.ziel.dataset.tag; terminOeffnen(z.karte, tagIso(sgTagWahl), z.ziel.dataset.uhr); }
 }
 addEventListener('pointermove', ev => {
   const z = sgZug; if (!z || ev.pointerId !== z.id) return;
@@ -2737,20 +2877,24 @@ async function terminSenden(daten) {
   const knoepfe = teDialog.querySelectorAll('.pn-fuss button'), k = teKarte, fehler = $(teDialog, '#te-fehler');
   fehler.textContent = ''; for (const b of knoepfe) b.disabled = true;
   try {
-    Object.assign(k, await post('/api/karte', { id: k.id, ...daten }));
+    if (OHNE_PC) {
+      const p = await planungHolen(), z = p.karten.find(z => z.id === k.id), basis = structuredClone(p);
+      if (!z) throw new Error('Die Karte gibt es nicht mehr.');
+      Object.assign(z, daten); tafelMerken(basis, p); Object.assign(k, z);
+    } else Object.assign(k, await post('/api/karte', { id: k.id, ...daten }));
     signaleLaden(true);
     return true;
   } catch (e) { fehler.textContent = 'Nicht gespeichert: ' + e.message; return false; }
   finally { for (const b of knoepfe) b.disabled = false; }
 }
 const teOhne = () => { $(teForm, '[data-te="ohne"]').hidden = !teForm.elements.uhr.value; };
-function terminOeffnen(karte, tag) {
+function terminOeffnen(karte, tag, uhr) {   // uhr: auf freie Zeit im Fahrplan abgelegt
   const f = teForm.elements;
   teKarte = { ...karte };
-  f.titel.value = karte.titel; f.bis.value = tag || karte.bis || tagIso(0); f.uhr.value = karte.uhr || '';
+  f.titel.value = karte.titel; f.bis.value = tag || karte.bis || tagIso(0); f.uhr.value = uhr || karte.uhr || '';
   $(teForm, '[data-te="weg"]').hidden = !tag && !karte.bis; $(teDialog, '#te-fehler').textContent = ''; teOhne();
   teDialog.showModal(); f[tag ? 'uhr' : 'titel'].focus(); if (schmal.matches) document.activeElement.blur();   // am Handy keine Tastatur ungefragt
-  if (tag) terminSenden({ bis: tag, spalte: Math.max(1, karte.spalte || 0) });   // aus den Ideen wird Geplantes
+  if (tag) terminSenden({ bis: tag, spalte: Math.max(1, karte.spalte || 0), ...uhr && { uhr } });   // aus den Ideen wird Geplantes
 }
 teForm.elements.uhr.addEventListener('input', teOhne);
 teForm.addEventListener('submit', async ev => {
@@ -2773,21 +2917,31 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
   return sgLaeuft ??= signaleHolen().catch(() => {}).finally(() => { sgLaeuft = null; });
 }
 async function signaleHolen() {
-  const holen = async pfad => { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); return d; };
+  const holen = async pfad => {
+    if (OHNE_PC) return lager.lesen(pfad) || {};
+    const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }), d = await r.json();
+    if (!r.ok) throw new Error(d.fehler || r.status);
+    if (pfad === '/api/kalender' && d.fehler && !d.termine?.length) d.termine = sgKalender.termine || [];   // Abruf misslungen: die bekannten Termine bleiben
+    if (MERKT && ['/api/signale', '/api/kalender'].includes(pfad)) lager.schreiben(pfad, pfad === '/api/signale' ? { weg: d.weg, ablauf: d.ablauf } : d);
+    return d;
+  };
+  // in der App steht die Woche vom letzten Mal sofort da, bevor der PC geantwortet hat
+  const l = !OHNE_PC && !sgWoche.stand && lager.lesen('planung');
+  if (l) sgWocheZeigen(l.jetzt || l.basis, lager.lesen('/api/signale')?.ablauf);
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
   const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
-  const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), holen('/api/planung').catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
-  sgWeg = s.weg;
+  const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), planungHolen().catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
+  sgWeg = s.weg || [];
   sgWocheZeigen(plan, s.ablauf);
   const pcDinge = [
-    ...s.ausfaelle.map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
-    ...prog.programme.filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
+    ...(s.ausfaelle || []).map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
+    ...(prog.programme || []).filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
   ];
   sgPcZeigen = () => sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...sgNext(plan)], sgDing);
   sgPcZeigen();
   const [g, u, k] = await Promise.all(langsam);
   sgKalender = k; sgWocheZeigen(plan, s.ablauf);
-  const neu = u.projekte.filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
+  const neu = (u.projekte || []).filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
   sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
   sgPcZeigen();
   const ohne = g.anmelden && document.querySelector('meta[name=nutzer]')?.dataset.quelle === 'passwort';
@@ -2795,7 +2949,7 @@ async function signaleHolen() {
   sgSetzen(sgPost, [
     ...(plan.fehler ? [{ id: 'planung', name: 'Planung', text: plan.fehler }] : []),
     ...(k.fehler ? [{ id: 'kalender', name: 'Kalender', text: k.fehler }] : []),
-    ...(g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
+    ...(OHNE_PC ? [{ id: 'fehler', text: 'Der PC ist aus. GitHub und Programme kommen mit ihm zurück.' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
@@ -3123,15 +3277,20 @@ const geheimAnmelden = () => { location.href = '/anmelden?zurueck=' + encodeURIC
   : '/?app=1&leiste=' + LEISTE + '&tab=' + (LEISTE.includes('geheim') ? 'geheim' : 'mehr&seite=geheim')); };
 let gnEintrag = null;
 const geheimStand = t => { $(geheimA, '.stand').textContent = t; };
-async function geheimLaden(meldung) {
+async function geheimLaden(meldung, gefragt) {
   const knopf = $(geheimA, '.neu-suchen'), an = $(geheimA, '.neu-anmelden');
   knopf.disabled = true; an.hidden = true; geheimStand('Suche läuft …');
   try {
     const r = await fetch('/api/geheimnisse'), d = await r.json();
     knopf.hidden = !(an.hidden = !d.neu_anmelden);
-    if (d.neu_anmelden) { tabelleLeeren('geheim'); return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.'); }
+    if (d.neu_anmelden) {
+      tabelleLeeren('geheim');
+      if (an.gesicht = await gesicht('da')) { an.textContent = 'Mit Face ID öffnen'; geheimStand('Öffnet die Seite für 10 Minuten.'); if (!gefragt) geheimMitGesicht(); return; }
+      an.textContent = 'Neu anmelden';
+      return geheimStand('Zur Sicherheit bitte einmal neu anmelden. Danach ist die Seite 10 Minuten offen.');
+    }
     if (!r.ok) throw new Error(d.fehler || r.status);
-    geheimZeigen(d);
+    geheimZeigen(d); gesichtEinrichten();
     const n = d.eintraege.length, offen = d.eintraege.filter(e => e.git).length;
     geheimStand((meldung ? meldung + ' ' : '') + (n ? n + (n === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' davon nicht vor Git geschützt.' : '.') : 'Nichts gefunden.'));
   } catch (e) { geheimStand('Suche ging nicht: ' + e.message); }
@@ -3172,7 +3331,18 @@ function geheimZeigen(d) {
   if (rest) for (const n of d.windows) zeile(rest, [n, '–', knoten('span', 'leise', 'verdeckt'), '–', knoten('span', 'leise', 'nur Anzeige')]);
 }
 $(geheimA, '.neu-suchen').addEventListener('click', () => geheimLaden());
-$(geheimA, '.neu-anmelden').addEventListener('click', geheimAnmelden);
+// Fragt beim Öffnen von selbst, aber nur, wenn die Seite wirklich zu sehen ist, und nach einem Abbruch nicht noch einmal
+async function geheimMitGesicht() {
+  const an = $(geheimA, '.neu-anmelden');
+  if (ansicht !== 'geheim' || document.hidden || an.hidden || an.disabled || !an.gesicht) return;
+  an.disabled = true;
+  const offen = await gesichtOeffnen();
+  an.disabled = false;
+  if (offen) return geheimLaden('', true);
+  an.gesicht = false; an.textContent = 'Neu anmelden'; geheimStand('Face ID hat nicht geklappt. Du kannst dich neu anmelden.');
+}
+$(geheimA, '.neu-anmelden').addEventListener('click', ev => ev.currentTarget.gesicht ? geheimMitGesicht() : geheimAnmelden());
+document.addEventListener('visibilitychange', geheimMitGesicht);
 $(gnDialog, '[data-gn="zu"]').addEventListener('click', () => gnDialog.close());
 gnDialog.addEventListener('close', () => gnForm.reset());   // der neue Wert bleibt nicht im Feld stehen
 gnForm.addEventListener('submit', async ev => {
@@ -3185,8 +3355,9 @@ gnForm.addEventListener('submit', async ev => {
 });
 
 // Planung: eine Karte (Map) mit einem Baum pro Projekt, je vier Spalten. Alles geht bei jeder Änderung an das Stellwerk (planung.json).
-// shortcut: zwei offene Tabs überschreiben sich gegenseitig, der zuletzt gespeicherte gewinnt; erst bei Bedarf abgleichen
-let planung = null, zieht = null;
+// War dazwischen ein anderer Tab, ein Skript oder das iPhone dran, wird zusammengeführt (dreiWege); planBasis ist der Stand, auf dem diese Seite steht
+let planung = null, planBasis = null, zieht = null;
+const planungSetzen = neu => { planung = neu; planBasis = structuredClone(neu); };
 const planA = document.getElementById('a-planung'), flaeche = $(planA, '.map'), welt = $(planA, '.welt');
 // Meldung unten in der Mitte, verschwindet nach ein paar Sekunden von selbst (lange Texte bleiben länger)
 let pMeldungZeit;
@@ -3201,7 +3372,19 @@ let speicherZeit, speichert = null;   // speichert: Promise des laufenden oder w
 // Reiht sich hinter ein laufendes Senden; stand wird erst beim eigenen Senden gelesen, sonst lehnt der Server das zweite mit 409 ab
 function planungSenden() {
   const p = (speichert || Promise.resolve()).catch(() => {}).then(async () => {
-    planung.stand = (await post('/api/planung', { karten: planung.karten, baeume: planung.baeume, stand: planung.stand })).stand;
+    const hier = structuredClone(planung), senden = t => post('/api/planung', { karten: t.karten, baeume: t.baeume, stand: t.stand });
+    if (OHNE_PC || MERKT && lager.lesen('planung')?.jetzt) {
+      tafelMerken(planBasis, hier);
+      if (!OHNE_PC) {
+        await planungHolen();   // schickt es mit
+        if (lager.lesen('planung')?.jetzt) throw Object.assign(new Error('Auf dem iPhone gespeichert, der PC hat es noch nicht.'), { gemerkt: true });
+      }
+    } else try { planung.stand = (await senden(hier)).stand; } catch (e) {
+      if (e.ohneNetz && MERKT) tafelMerken(planBasis, hier);
+      if (e.status !== 409) throw e;
+      await senden(tafelMischen(planBasis, hier, await planungLesen()));   // stand bleibt alt: der nächste Abgleich zeichnet das Ergebnis
+    }
+    planBasis = hier;
   }).finally(() => { if (speichert === p) speichert = null; });
   return speichert = p;
 }
@@ -3216,14 +3399,16 @@ function planungSpaeter(ms) {
     speicherZeit = null;
     try {
       await planungSenden();
-      pMeldung('Gespeichert ' + new Date().toLocaleTimeString('de-DE'));
+      pMeldung(OHNE_PC ? 'Auf dem iPhone gespeichert' : 'Gespeichert ' + new Date().toLocaleTimeString('de-DE'));
       if (planung.karten.some(k => k.spalte === FERTIG && k.wieder)) planungAbgleichen(true).catch(() => {});   // @wieder-js: Server hat die Wiederholung angelegt, sonst löschte der nächste Speicherstand sie
     } catch (e) {
+      if (e.gemerkt) return pMeldung(e.message);
       if (e.ohneNetz) {   // Änderung behalten und nachreichen
+        if (MERKT) return pMeldung('Keine Verbindung. Auf dem iPhone gespeichert.');   // der nächste Abgleich schickt es mit
         pMeldung('Keine Verbindung. Wird gespeichert, sobald sie wieder da ist. Seite bitte offen lassen.');
         return speicherZeit || planungSpaeter(3000);
       }
-      // 409: ein Skript oder ein anderer Tab war schneller. Deren Stand gewinnt, die eigene letzte Änderung ist weg; das sagen wir offen
+      // abgelehnt, oder beim Zusammenführen war schon wieder jemand schneller: die eigene letzte Änderung ist weg; das sagen wir offen
       pMeldung('Nicht gespeichert: ' + e.message + ' Neu geladen, bitte die letzte Änderung wiederholen.');
       planungAbgleichen(true).catch(() => {});
     }
@@ -3231,10 +3416,25 @@ function planungSpaeter(ms) {
 }
 // Stand vom Server holen und neu zeichnen, wenn sich dort etwas geändert hat (Skripte melden über /api/karte).
 // Nicht mitten im Bearbeiten, Ziehen oder Speichern.
-async function planungHolen() {   // unlesbar ist nicht leer, sonst überschriebe das nächste Speichern alles
+async function planungLesen() {   // unlesbar ist nicht leer, sonst überschriebe das nächste Speichern alles
   const r = await fetch('/api/planung').catch(ohneNetz), d = await r.json().catch(ohneNetz);
   if (!r.ok) throw new Error(d.fehler || r.status);
   return d;
+}
+async function planungHolen(nochmal) {   // in der App vorher nachreichen, was ohne PC dazukam
+  const l = MERKT && lager.lesen('planung');
+  if (OHNE_PC) return l ? l.jetzt || l.basis : ohneNetz();
+  const d = await planungLesen();
+  if (!l?.jetzt) { if (MERKT && l?.basis.stand !== d.stand) lager.schreiben('planung', { basis: d }); return d; }
+  const neu = tafelMischen(l.basis, l.jetzt, d);
+  try { await post('/api/planung', { karten: neu.karten, baeume: neu.baeume, stand: d.stand }); } catch (e) {
+    if (e.ohneNetz) throw e;
+    if (e.status === 409 && !nochmal) return planungHolen(true);
+    pMeldung('Abgleich mit dem PC ging nicht: ' + e.message);
+    return neu;   // bleibt gemerkt, hier lässt es sich richten
+  }
+  if (lager.lesen('planung')?.jetzt?.stand === l.jetzt.stand) lager.schreiben('planung', { basis: d });   // inzwischen Dazugekommenes bleibt stehen
+  return planungHolen(true);
 }
 async function planungAbgleichen(immer) {
   const sperre = () => speicherZeit || speichert || zieht || wischt || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
@@ -3243,7 +3443,7 @@ async function planungAbgleichen(immer) {
   const neu = await planungHolen();
   if (!immer && (sperre() || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
   const fokus = document.activeElement?.closest?.('.zettel')?.dataset.id;
-  planung = neu;
+  planungSetzen(neu);
   brettZeichnen(fokus);
 }
 const offen = z => z.spalte < planung.spalten.length - 1;
@@ -3964,6 +4164,7 @@ function archivKnopf() {
   const b = knoten('button', 'archivieren', 'Archivieren'); b.type = 'button';
   b.title = 'Karten, die vor über 14 Tagen fertig wurden, aus allen Bäumen ins Archiv verschieben (planung-archiv.json)';
   b.addEventListener('click', async () => {
+    if (OHNE_PC) return pMeldung('Archivieren geht erst, wenn der PC wieder an ist.');
     b.disabled = true;
     try { const { zahl } = await post('/api/archivieren', { tage: 14 }); await planungAbgleichen(true).catch(() => {}); pMeldung(zahl === 1 ? '1 Karte archiviert' : zahl + ' Karten archiviert'); }
     catch (e) { pMeldung('Archivieren ging nicht: ' + e.message); b.disabled = false; }
@@ -4850,6 +5051,7 @@ function karteLoeschen(z) {
   brettZeichnen(); planungSpeichern(); rueckAnbieten(`„${z.titel}“ gelöscht`);
 }
 async function karteArchivieren(z) {
+  if (OHNE_PC) { brettZeichnen(); return pMeldung('Archivieren geht erst, wenn der PC wieder an ist.'); }
   const neuLaden = () => planungAbgleichen(true).catch(() => {});
   try {
     if (speicherZeit) { clearTimeout(speicherZeit); speicherZeit = null; await planungSenden(); } else await speichert;   // der Server archiviert, was er kennt

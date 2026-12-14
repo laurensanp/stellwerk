@@ -590,9 +590,27 @@ impl Anfrage<'_> {
         }
     }
 
-    /// Anmeldung höchstens `FRISCH` alt; ohne Sitzung (am PC ohne Anmeldung oder mit Schlüssel) zählt das nicht
+    /// Anmeldung oder Face ID höchstens `FRISCH` alt; ohne Sitzung (am PC ohne Anmeldung oder mit Schlüssel) zählt das nicht
     fn frisch(&self) -> bool {
-        self.sitzung.as_ref().is_none_or(|s| anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) <= FRISCH)
+        self.sitzung.as_ref().is_none_or(|s| ["erstellt", "bestaetigt"].iter().any(|f| anm::jetzt() - s[f].as_f64().unwrap_or(0.0) <= FRISCH))
+    }
+
+    /// `POST /api/gesicht`: `{"schluessel"}` bestätigt die Sitzung, mit `"neu": true` wird er hinterlegt, das nur kurz nach der echten Anmeldung
+    fn gesicht(self, d: &Value) {
+        let Some(s) = &self.sitzung else { return self.json(400, json!({"fehler": "Dafür bitte anmelden."})) };
+        let k = d["schluessel"].as_str().unwrap_or("");
+        let r = if d["neu"] != true {
+            self.l.anm.gesicht_pruefen(self.keks(anm::COOKIE).as_deref(), k, &self.echte_ip(), anm::jetzt())
+        } else if anm::jetzt() - s["erstellt"].as_f64().unwrap_or(0.0) <= FRISCH {
+            self.l.anm.gesicht_merken(s["nutzer"].as_str().unwrap_or(""), k)
+                .inspect(|()| self.l.projekte.ereignis("stellwerk", "Face ID für die App eingerichtet", "info"))
+        } else {
+            return self.nicht_frisch();
+        };
+        match r {
+            Ok(()) => self.json(200, json!({"ok": true})),
+            Err(e) => self.json(403, json!({"fehler": e.text()})),
+        }
     }
 
     fn nicht_frisch(self) {
@@ -645,6 +663,9 @@ impl Anfrage<'_> {
             || pfad == "/api/aktion" && d["was"] == "update";
         if heikel && !self.frisch() {
             return self.nicht_frisch();
+        }
+        if pfad == "/api/gesicht" {
+            return self.gesicht(&d);
         }
         if pfad == "/api/github" && !self.posteingang_frei() {
             return self.json(403, json!({"fehler": "Dafür bitte mit GitHub anmelden."}));
@@ -807,7 +828,7 @@ pub mod tests {
         let hol = |koepfe: &str| senden(port, &format!("GET / HTTP/1.1\r\n{koepfe}\r\n\r\n"));
         let gepackt = hol("Host: localhost\r\nAccept-Encoding: gzip, br");
         assert!(gepackt.contains("Content-Encoding: gzip") && gepackt.contains("X-Robots-Tag: noindex"));
-        assert!(gepackt.len() < SEITE.len() / 2);
+        assert!(gepackt.chars().count() < SEITE.len() / 2);   // Zeichen, nicht Bytes: aus jedem ungültigen Byte macht from_utf8_lossy drei
         let roh = hol("Host: localhost");
         assert!(!roh.contains("Content-Encoding") && roh.contains("</html>"));
         // Anmeldeseite: nie gepackt
@@ -988,6 +1009,19 @@ pub mod tests {
         for p in ["programme", "signale", "github", "kalender"] {
             assert!(frage("GET", &format!("/api/{p}"), "", "", "").starts_with("HTTP/1.1 401"), "{p}");
         }
+        // Face ID: hinterlegen nur frisch angemeldet, bestätigen nur mit dem richtigen Schlüssel und einer Sitzung
+        let k = anm::token(32);
+        let (gut, neu) = (json!({"schluessel": k}).to_string(), json!({"schluessel": k, "neu": true}).to_string());
+        assert!(frage("POST", "/api/gesicht", &alt, csrf, &neu).contains("neu_anmelden"));
+        assert!(frage("POST", "/api/gesicht", &alt, csrf, &gut).starts_with("HTTP/1.1 403"), "noch nichts hinterlegt");
+        let (jung, j) = l.anm.sitzung_neu(id, "passwort", false, anm::jetzt());
+        assert!(frage("POST", "/api/gesicht", &jung, j["csrf"].as_str().unwrap(), &neu).starts_with("HTTP/1.1 200"));
+        assert!(!std::fs::read_to_string(l.ordner.join("nutzer.json")).unwrap().contains(&k), "nur der Hash");
+        assert!(frage("POST", "/api/gesicht", &alt, csrf, r#"{"schluessel": "falsch"}"#).starts_with("HTTP/1.1 403"));
+        assert!(frage("POST", "/api/gesicht", "", csrf, &gut).starts_with("HTTP/1.1 401"));
+        assert!(frage("GET", "/api/geheimnisse", &alt, "", "").contains("neu_anmelden"));
+        assert!(frage("POST", "/api/gesicht", &alt, csrf, &gut).starts_with("HTTP/1.1 200"));
+        assert!(!frage("POST", "/api/geheimnis", &alt, csrf, r#"{"id": "x"}"#).contains("neu_anmelden"));
         // Posteingang: Passwort-Sitzung sieht ihn nicht und antwortet nicht
         assert!(frage("GET", "/api/github", &alt, "", "").ends_with(r#"{"anmelden":true}"#));
         assert!(frage("POST", "/api/github", &alt, csrf, r#"{"ids": ["1"]}"#).starts_with("HTTP/1.1 403"));

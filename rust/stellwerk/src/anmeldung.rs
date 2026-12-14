@@ -401,6 +401,41 @@ impl Anmeldung {
         Some((s, neu))
     }
 
+    /// Face ID: Die App legt einen Zufallsschlüssel in den Schlüsselbund des iPhones, heraus gibt ihn nur Face ID. Hier liegt nur sein SHA-256.
+    /// shortcut: ein iPhone je Konto, das zuletzt eingerichtete gilt; eine Liste erst beim zweiten Gerät
+    pub fn gesicht_merken(&self, nutzer_id: &str, schluessel: &str) -> Result<(), Fehler> {
+        if !(40..=100).contains(&schluessel.len()) {
+            return Err(Fehler::Falsch("Schlüssel ungültig.".into()));
+        }
+        let _g = self.sperre.lock().unwrap();
+        let mut liste = self.nutzer_liste();
+        let n = liste.iter_mut().find(|n| n["id"] == nutzer_id).ok_or(Fehler::Verboten("Konto fehlt.".into()))?;
+        n["gesicht"] = json!(sha(schluessel));
+        schreiben(&self.nutzer_datei(), &json!(liste));
+        Ok(())
+    }
+
+    /// Der Schlüssel passt zum Konto der Sitzung: sie gilt wieder als eben angemeldet, läuft aber nicht länger als sonst.
+    pub fn gesicht_pruefen(&self, token_: Option<&str>, schluessel: &str, ip: &str, jetzt: f64) -> Result<(), Fehler> {
+        let bremse = [format!("ip:{}", netz(ip))];
+        self.bremse(&bremse, jetzt)?;
+        let (k, _g) = (sha(token_.unwrap_or("")), self.sperre.lock().unwrap());
+        let mut alle = self.alle_sitzungen();
+        let s = alle.iter_mut().find(|(x, v)| **x == k || v["vorher"] == k).map(|(_, v)| v);
+        let soll = |s: &Value| self.nutzer_liste().iter().find(|n| n["id"] == s["nutzer"]).and_then(|n| n["gesicht"].as_str().map(str::to_owned));
+        match s {
+            Some(s) if soll(s).is_some_and(|h| gleich(h.as_bytes(), sha(schluessel).as_bytes())) => {
+                s["bestaetigt"] = json!(jetzt);
+                schreiben(&self.sitzungen_datei(), &Value::Object(alle));
+                Ok(())
+            }
+            _ => {
+                self.fehlversuch(&bremse, jetzt);
+                Err(Fehler::Falsch("Face ID ist hier nicht eingerichtet. Bitte einmal neu anmelden.".into()))
+            }
+        }
+    }
+
     pub fn abmelden(&self, token_: Option<&str>) {
         let _g = self.sperre.lock().unwrap();
         let mut alle = self.alle_sitzungen();
