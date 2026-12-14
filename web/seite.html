@@ -3138,10 +3138,11 @@ async function signaleHolen() {
   const l = !OHNE_PC && !sgWoche.stand && lager.lesen('planung');
   if (l) sgWocheZeigen(l.jetzt || l.basis, lager.lesen('/api/signale')?.ablauf);
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), holen('/api/kalender').catch(() => sgKalender)];
+  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), planungHolen().catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
   sgWeg = s.weg || [];
   sgWocheZeigen(plan, s.ablauf);
+  Promise.resolve(langsam[2]).then(k => { sgKalender = k; sgWocheZeigen(plan, s.ablauf); });   // wartet nicht auf GitHub
   const pcDinge = [
     ...(s.ausfaelle || []).map(a => ({ ...a, art: 'aus', id: a.p + ' ' + a.zeit })).filter(a => !sgWeg.includes(a.id)),
     ...(prog.programme || []).filter(p => p.fenster.some(f => f.haengt)).map(p => ({ art: 'haengt', id: 'h' + p.id, prog: p.id, name: p.name, beendbar: p.beendbar, titel: p.fenster.find(f => f.haengt).titel })),
@@ -3149,7 +3150,6 @@ async function signaleHolen() {
   sgPcZeigen = () => sgSetzen(sgPc, [...pcDinge, ...sgUpdates, ...sgNext(plan)], sgDing);
   sgPcZeigen();
   const [g, u, k] = await Promise.all(langsam);
-  sgKalender = k; sgWocheZeigen(plan, s.ablauf);
   const neu = (u.projekte || []).filter(x => x.neu).map(x => ({ art: 'update', id: 'u' + x.p, u: x }));
   sgUpdates = neu.length > 4 ? [...neu.slice(0, 3), { art: 'mehr', id: 'mehr', zahl: neu.length - 3 }] : neu;
   sgPcZeigen();
@@ -5387,7 +5387,7 @@ if (start.get('seite') === 'geheim') $(tafel, '[data-ansicht="geheim"]').click()
 ortSteht = true;
 takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; laden(); if (ansicht === 'signale') signaleLaden(); });
 addEventListener('online', laden);
 </script>
 </body>

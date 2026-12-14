@@ -91,8 +91,12 @@ fn paare_merken(l: &Stellwerk, neu: &[Value], zusammen: bool) -> Result<(), Stri
 
 /// für `GET /api/kalender`: `{"an", "kalender": [{id, name, farbe, leute, wer, fehler?}], "termine": [{k, titel, ort, wer, von, bis, ganz, zone}], "paare", "fehler"?}`,
 /// `k` ist die id des Kalenders. Zeiten stehen in der Zone des Termins, umrechnen kann der Browser (er kennt alle Zonen).
-/// Jeder Kalender wird höchstens alle zehn Minuten neu geholt.
+/// Jeder Kalender wird höchstens einmal je Minute neu geholt, und nur, solange jemand hinsieht.
 pub fn bericht(l: &Stellwerk) -> Value {
+    stand_aller(l, 60)
+}
+
+fn stand_aller(l: &Stellwerk, sekunden: u64) -> Value {
     let alle = match lesen(l) {
         Ok(a) if a.is_empty() => return json!({"an": false}),
         Ok(a) => a,
@@ -101,7 +105,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
     let heute = crate::ortszeit(SystemTime::now())[..10].to_owned();
     // gleichzeitig, sonst hält ein toter Kalender alle anderen auf
     let staende: Vec<Value> = std::thread::scope(|s| {
-        let laufend: Vec<_> = alle.iter().map(|k| s.spawn(|| stand(l, k, &heute))).collect();
+        let laufend: Vec<_> = alle.iter().map(|k| s.spawn(|| stand(l, k, &heute, sekunden))).collect();
         laufend.into_iter().map(|h| h.join().unwrap_or_else(|_| json!({"termine": [], "fehler": "Der Kalender ist nicht lesbar."}))).collect()
     });
     let (mut kalender, mut termine, mut fehler) = (vec![], vec![], vec![]);
@@ -126,11 +130,11 @@ pub fn bericht(l: &Stellwerk) -> Value {
 }
 
 /// `{"name", "leute", "termine", "fehler"?}` eines Kalenders, frisch oder von eben
-fn stand(l: &Stellwerk, k: &Kalender, heute: &str) -> Value {
+fn stand(l: &Stellwerk, k: &Kalender, heute: &str, sekunden: u64) -> Value {
     let alt = l.projekte.z().kalender.get(&k.id()).cloned();
     if let Some((zeit, tag, d)) = &alt
         && tag == heute
-        && zeit.elapsed() < Duration::from_secs(600)
+        && zeit.elapsed() < Duration::from_secs(sekunden)
     {
         return d.clone();
     }
@@ -159,7 +163,7 @@ pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
     if let Some(p) = d["paare"].as_array() {
         paare_merken(l, p, d["zusammen"] == true)?;
         drop(sperre);
-        return Ok(bericht(l));
+        return Ok(stand_aller(l, 600));
     }
     let mut alle = lesen(l)?;
     if let Some(link) = link {
@@ -195,7 +199,7 @@ pub fn setzen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
         crate::pruefen::ersetzen(&datei, t.as_bytes()).map_err(|_| "kalender.txt ist nicht schreibbar.")?;
     }
     drop(sperre);
-    Ok(bericht(l))
+    Ok(stand_aller(l, 600)) // Farbe und Auswahl sollen nicht auf den Abruf warten
 }
 
 fn holen(l: &Stellwerk, link: &str) -> Result<String, String> {
