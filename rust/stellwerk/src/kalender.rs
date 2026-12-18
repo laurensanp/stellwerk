@@ -151,6 +151,11 @@ fn stand(l: &Stellwerk, k: &Kalender, heute: &str, sekunden: u64) -> Value {
     d
 }
 
+/// für `GET /api/geheim/kalender`: die Links selbst, damit die App die Kalender auch ohne PC abruft. Nur frisch angemeldet, wie die Geheimnisse
+pub fn links(l: &Stellwerk) -> Result<Value, String> {
+    Ok(json!({"kalender": lesen(l)?.iter().map(|k| json!({"id": k.id(), "link": k.link, "farbe": k.farbe, "wer": k.wer})).collect::<Vec<_>>()}))
+}
+
 /// für `POST /api/kalender`: `{"link": "https://…"}` verbindet einen weiteren, `{"id", "farbe": "#rrggbb"}` färbt ihn,
 /// `{"id", "wer": "=Name"}` zeigt nur diese Person (`+Name` auch Termine für alle, leer alles), `{"id", "weg": true}` trennt ihn.
 /// `{"paare": [[titel, titel]], "zusammen": true}` hält Termine aus zwei Kalendern für denselben, mit `false` nie
@@ -635,6 +640,7 @@ mod tests {
             assert!(setzen(&l, &falsch).is_err(), "{falsch}");
         }
         assert_eq!(std::fs::read_to_string(l.ordner.join(DATEI)).unwrap(), "https://x/gut #ececee\nhttps://x/gut2 #ab12ef\n");
+        assert_eq!(links(&l).unwrap()["kalender"][1], json!({"id": id(&d, 1), "link": "https://x/gut2", "farbe": "#ab12ef", "wer": ""}));
         for falsch in ["Tom", "=", "=Tom ", "=Tom\nhttps://y"] {
             assert!(setzen(&l, &json!({"id": id(&d, 1), "wer": falsch})).is_err(), "{falsch}");
         }

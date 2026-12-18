@@ -95,3 +95,84 @@ test('Gelesenes, Ausgeblendetes und Terminpaare gelten ohne PC sofort und warten
   assert.deepEqual((await postMerken('/api/kalender', { paare: [['b', 'a']], zusammen: false })).paare, [{ titel: ['a', 'b'], zusammen: false }]);
   assert.deepEqual([lager.lesen('/api/github').nachrichten, lager.lesen('/api/signale').weg, lager.lesen('post-offen').length], [[{ id: '2' }], ['x'], 3]);
 });
+
+// dieselben Fälle wie die Tests in rust/stellwerk/src/kalender.rs: ohne PC muss die Seite dieselben Termine finden
+const kz = new Function(s.slice(s.indexOf('// @kalender-js'), s.indexOf('// @ende-kalender-js')) + 'return { kzZeitpunkt, kzDatum, kzWochentag, kzDauer, kzRegel, kzTrifft, kzIso, kzTermine, kzName, kzLeute, kzCn, kzWen, kzZeigt, kzStand };')();
+const utc = m => m;
+const kzTage = (regel, start, von, n) => { const r = kz.kzRegel(regel), a = kz.kzZeitpunkt(start) / 1440, v = kz.kzZeitpunkt(von) / 1440, aus = []; for (let d = v; d < v + n; d++) if (kz.kzTrifft(r, a, d)) aus.push(kz.kzIso(d * 1440).slice(5, 10)); return aus; };
+test('Kalender: rechnen', () => {
+  for (const [d, t] of [['19700101', 0], ['20000229', 11016], ['20261213', 20800]]) {
+    assert.equal(kz.kzZeitpunkt(d), t * 1440, d);
+    assert.equal(kz.kzDatum(t).map((x, i) => String(x).padStart(i ? 2 : 4, '0')).join(''), d);
+  }
+  assert.equal(kz.kzWochentag(20800), 6, '13.12.2026 ist ein Sonntag');
+  assert.deepEqual([kz.kzZeitpunkt('20260230'), kz.kzZeitpunkt('2026'), kz.kzZeitpunkt('ä0261213')], [null, null, null]);
+  assert.deepEqual([kz.kzDauer('P1DT2H30M'), kz.kzDauer('PT45M'), kz.kzDauer('P2W')], [1590, 45, 20160]);
+});
+test('Kalender: Wiederholungen', () => {
+  assert.deepEqual(kzTage('FREQ=WEEKLY;BYDAY=MO,WE', '20261102', '20261213', 7), ['12-14', '12-16']);
+  assert.deepEqual(kzTage('FREQ=WEEKLY;INTERVAL=2', '20261201', '20261201', 30), ['12-01', '12-15', '12-29']);
+  assert.deepEqual(kzTage('FREQ=WEEKLY;UNTIL=20261214T225959Z', '20261207', '20261201', 30), ['12-07', '12-14']);
+  assert.deepEqual(kzTage('FREQ=DAILY;INTERVAL=3', '20261201', '20261201', 9), ['12-01', '12-04', '12-07']);
+  assert.deepEqual(kzTage('FREQ=MONTHLY;BYDAY=2TU', '20260113', '20261201', 31), ['12-08']);
+  assert.deepEqual(kzTage('FREQ=MONTHLY;BYDAY=-1FR', '20260130', '20261201', 31), ['12-25']);
+  assert.deepEqual(kzTage('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', '20260130', '20261201', 31), ['12-31']);
+  assert.deepEqual(kzTage('FREQ=MONTHLY;BYMONTHDAY=-1', '20260131', '20261201', 31), ['12-31']);
+  assert.deepEqual(kzTage('FREQ=MONTHLY', '20260131', '20260201', 59), ['03-31'], 'kein 31. Februar');
+  assert.deepEqual(kzTage('FREQ=YEARLY', '19991214', '20261201', 31), ['12-14']);
+  assert.deepEqual(kzTage('FREQ=QUATSCH;BYDAY=ÄÖ,X;INTERVAL=0', '20261201', '20261202', 31), []);
+});
+test('Kalender: Termine wie am PC', () => {
+  const t = 'BEGIN:VCALENDAR\r\nX-WR-CALNAME:Privat\r\n'
+    + 'BEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20261102T170000\r\nDTEND;TZID=Europe/Berlin:20261102T183000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,TH\r\nEXDATE;TZID=Europe/Berlin:20261217T170000\r\nSUMMARY:Bad\r\n minton\\, Halle 2\r\nBEGIN:VALARM\r\nSUMMARY:Alarm\r\nDURATION:P9D\r\nEND:VALARM\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261216T170000\r\nDTSTART;TZID=Europe/Berlin:20261216T190000\r\nDTEND;TZID=Europe/Berlin:20261216T200000\r\nLOCATION:Halle 2\\, Nord\r\nSUMMARY:Später\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:b\r\nDTSTART;VALUE=DATE:20261210\r\nDTEND;VALUE=DATE:20261216\r\nSUMMARY:Urlaub\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:c\r\nDTSTART:20261215T080000Z\r\nDURATION:PT1H\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:d\r\nDTSTART:20261215T080000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Abgesagt\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:e\r\nDTSTART:20261209T080000Z\r\nRRULE:FREQ=DAILY;COUNT=6\r\nSUMMARY:Sechsmal\r\nEND:VEVENT\r\n'
+    + 'BEGIN:VEVENT\r\nUID:f\r\nDTSTART;VALUE=DATE:20270101\r\nSUMMARY:Neujahr\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+  const d = kz.kzTermine(t, '2026-12-13', utc);
+  assert.deepEqual(d.map(e => `${e.von.slice(5, 16)} ${e.titel} ${e.zone}`), ['12-10T00:00 Urlaub ', '12-12T08:00 Sechsmal UTC', '12-13T08:00 Sechsmal UTC', '12-14T08:00 Sechsmal UTC',
+    '12-14T17:00 Badminton, Halle 2 Europe/Berlin', '12-15T08:00 Ohne Titel UTC', '12-16T19:00 Später Europe/Berlin']);
+  assert.deepEqual(d.map(e => e.ort).filter(Boolean), ['Halle 2, Nord']);
+  assert.deepEqual([d[0].bis, d[0].ganz, d[4].bis], ['2026-12-16T00:00:00', true, '2026-12-14T18:30:00']);
+  assert.equal(kz.kzName(t), 'Privat');
+});
+test('Kalender: nur eine Person', () => {
+  const termin = (titel, wer) => `BEGIN:VEVENT\nUID:${titel}\nDTSTART;VALUE=DATE:20261214\nSUMMARY:${titel}\n${wer}END:VEVENT\n`;
+  const t = [termin('Meins', 'ORGANIZER;CN=Mia:mailto:m@x\nATTENDEE;ROLE=REQ-PARTICIPANT;CN=Tom:mailto:t@x\n'), termin('Ihrs', 'ATTENDEE;CN=Mia:mailto:m@x\n'),
+    termin('Beide', 'ATTENDEE;CN="Mia";X=1:mailto:m@x\nATTENDEE;CN=Tom:mailto:t@x\n'), termin('Alle', '')].join('');
+  assert.deepEqual(kz.kzLeute(t), ['Mia', 'Tom']);
+  assert.deepEqual([kz.kzCn('CN="Nach, Vor; Dr.";X=1'), kz.kzCn('ROLE=X')], ['Nach, Vor; Dr.', null]);
+  for (const [titel, teilnehmer, soll] of [['Tom: Sport', 'Mia\n', ['Tom']], ['MIA/Tom : Kino', '', ['Mia', 'Tom']], ['Alle: Essen', 'Mia\n', []],
+    ['Tomate: kaufen', 'Mia\n', ['Mia']], ['Tom anrufen', 'Mia\n', ['Mia']], ['Eltern: Kino', '', []]]) assert.deepEqual(kz.kzWen(titel, teilnehmer, ['Mia', 'Tom']), soll, titel);
+  const d = kz.kzTermine(t, '2026-12-14', utc), zeigt = wer => d.filter(x => kz.kzZeigt(wer, x)).map(x => x.titel);
+  assert.deepEqual([zeigt(''), zeigt('=Tom'), zeigt('+Tom'), zeigt('=To')], [['Meins', 'Ihrs', 'Beide', 'Alle'], ['Meins', 'Beide'], ['Meins', 'Beide', 'Alle'], []]);
+});
+test('Kalender: Flug endet in anderer Zone', () => {
+  let d = kz.kzTermine('BEGIN:VEVENT\nUID:a\nDTSTART;TZID=Europe/Berlin:20261214T100000\nDTEND;TZID=America/New_York:20261214T123000\nEND:VEVENT\n', '2026-12-14', utc);
+  assert.deepEqual([d[0].zone, d[0].zone_bis, d[0].bis], ['Europe/Berlin', 'America/New_York', '2026-12-14T12:30:00']);
+  d = kz.kzTermine('BEGIN:VEVENT\nUID:a\nDTSTART;TZID=Asia/Tokyo:20261214T170000\nDTEND;TZID=America/Los_Angeles:20261214T100000\nEND:VEVENT\n', '2026-12-14', utc);
+  assert.equal(d[0].bis, '2026-12-14T10:00:00');
+});
+test('Kalender: UTC in Serien', () => {
+  const tage = (start, zusatz) => kz.kzTermine(`BEGIN:VEVENT\nUID:a\nDTSTART${start}\n${zusatz}\nEND:VEVENT\n`, '2026-12-14', m => m + 60).map(e => e.von.slice(8, 13));
+  const [abend, nacht] = [';TZID=Europe/Berlin:20261214T170000', ';TZID=Europe/Berlin:20261214T003000'];
+  assert.deepEqual(tage(abend, 'RRULE:FREQ=DAILY;UNTIL=20261215T155959Z'), ['14T17'], 'Serie eine Sekunde vor dem 15. geteilt');
+  assert.deepEqual(tage(abend, 'RRULE:FREQ=DAILY;UNTIL=20261215T160000Z'), ['14T17', '15T17']);
+  assert.deepEqual(tage(abend, 'RRULE:FREQ=DAILY;UNTIL=20261215'), ['14T17', '15T17']);
+  assert.deepEqual(tage(nacht, 'RRULE:FREQ=DAILY;UNTIL=20261215T233000Z'), ['14T00', '15T00', '16T00']);
+  assert.equal(tage(nacht, 'RRULE:FREQ=DAILY;UNTIL=99991231T235959Z').length, 8);
+  assert.deepEqual(tage(';TZID=Europe/Berlin:19600101T003000', 'RRULE:FREQ=DAILY;UNTIL=19601231T230000Z'), []);
+  assert.deepEqual(tage(nacht, 'RRULE:FREQ=DAILY;COUNT=4\nEXDATE:20261215T233000Z'), ['14T00', '15T00', '17T00']);
+  assert.deepEqual(tage(nacht, 'RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20261215T233000Z\nDTSTART;TZID=Europe/Berlin:20261216T100000'), ['14T00', '15T00', '16T10']);
+  assert.deepEqual(tage(':20261214T233000Z', 'RRULE:FREQ=DAILY;COUNT=3\nEXDATE:20261215T233000Z'), ['14T23', '16T23'], 'alles in UTC bleibt, wie es ist');
+});
+test('Kalender ohne PC: frisch geholt, gestörte behalten ihre Termine, Farbe und Auswahl vom letzten Stand', () => {
+  const ics = 'BEGIN:VCALENDAR\nX-WR-CALNAME:Privat\nBEGIN:VEVENT\nUID:a\nDTSTART;VALUE=DATE:20261214\nSUMMARY:Tom: Neu\nATTENDEE;CN=Tom:mailto:t@x\nEND:VEVENT\nBEGIN:VEVENT\nUID:b\nDTSTART;VALUE=DATE:20261214\nSUMMARY:Mia: Anders\nATTENDEE;CN=Mia:mailto:m@x\nEND:VEVENT\nEND:VCALENDAR\n';
+  const alt = { kalender: [{ id: 'a', name: 'Alt', farbe: '#333333', wer: '=Tom' }, { id: 'b', name: 'Arbeit', farbe: '#444444', wer: '', leute: ['X'] }], termine: [{ k: 'a', titel: 'Weg' }, { k: 'b', titel: 'Bleibt' }], paare: [1] };
+  const d = kz.kzStand([{ id: 'a', farbe: '#ffffff', wer: '', text: ics }, { id: 'b', farbe: '#ffffff', wer: '', fehler: 'Der Kalender antwortet nicht.' }], alt, '2026-12-14', utc);
+  assert.deepEqual(d.termine.map(t => t.k + t.titel), ['aTom: Neu', 'bBleibt']);
+  assert.deepEqual(d.kalender.map(k => [k.name, k.farbe, k.wer, k.leute.join()]), [['Privat', '#333333', '=Tom', 'Mia,Tom'], ['Arbeit', '#444444', '', 'X']]);
+  assert.deepEqual([d.paare, d.fehler], [[1], 'Arbeit: Der Kalender antwortet nicht.']);
+});

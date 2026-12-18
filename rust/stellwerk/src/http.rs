@@ -528,7 +528,7 @@ impl Anfrage<'_> {
             return self.senden(200, s.into_bytes(), "text/html; charset=utf-8");
         }
         // übers Netz verrät schon die Liste, wo welche Zugangsdaten liegen
-        if pfad == "/api/geheimnisse" && !self.lokal() && !self.frisch() {
+        if pfad.starts_with("/api/geheim") && !self.lokal() && !self.frisch() {
             return self.nicht_frisch();
         }
         if pfad == "/api/github" {
@@ -545,6 +545,7 @@ impl Anfrage<'_> {
         let r = match pfad {
             "/api/planung" => crate::planung::laden(&l.ordner),
             "/api/kalender" => Ok(crate::kalender::bericht(l)),
+            "/api/geheim/kalender" => crate::kalender::links(l),
             "/api/tokens" => Ok(crate::tokens::bericht(l)),
             "/api/iphone" => Ok(iphone(&l.projekte.git.join("ios"))),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
@@ -1026,6 +1027,9 @@ pub mod tests {
         let r = frage("GET", "/api/geheimnisse", &alt, "", "");
         assert!(r.starts_with("HTTP/1.1 403") && r.contains("neu_anmelden") && !r.contains("eintraege"), "{r}");
         assert!(frage("GET", "/api/geheimnisse", "", "", "").starts_with("HTTP/1.1 401"));
+        let r = frage("GET", "/api/geheim/kalender", &alt, "", "");
+        assert!(r.starts_with("HTTP/1.1 403") && !r.contains("kalender\""), "Kalenderlinks nur frisch angemeldet: {r}");
+        assert!(frage("GET", "/api/geheim/kalender", "", "", "").starts_with("HTTP/1.1 401"));
         for p in ["programme", "signale", "github", "kalender"] {
             assert!(frage("GET", &format!("/api/{p}"), "", "", "").starts_with("HTTP/1.1 401"), "{p}");
         }

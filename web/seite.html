@@ -2455,6 +2455,179 @@ function lkZeigen(d) {
   }));
   lkMelden(d.fehler && !d.kalender?.length ? d.fehler : '', 'fehler');
 }
+// @kalender-js: ohne PC holt die App die Kalender selbst (die Links gibt ihr der PC frisch angemeldet), gerechnet wird hier wie in kalender.rs termine()
+const kzRest = (a, b) => ((a % b) + b) % b;
+const kzMonatstage = (j, m) => m === 2 ? (j % 4 === 0 && j % 100 !== 0 || j % 400 === 0 ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
+function kzTag(j, m, t) {   // Tage seit 1970 (Gregorianisch, nach Howard Hinnant)
+  j -= m <= 2 ? 1 : 0;
+  const aera = Math.floor(j / 400), yoe = kzRest(j, 400), doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + t - 1;
+  return aera * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+function kzDatum(tag) {
+  const z = tag + 719468, aera = Math.floor(z / 146097), doe = kzRest(z, 146097);
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), m = mp < 10 ? mp + 3 : mp - 9;
+  return [yoe + aera * 400 + (m <= 2 ? 1 : 0), m, doy - Math.floor((153 * mp + 2) / 5) + 1];
+}
+const kzWochentag = tag => kzRest(tag + 3, 7);   // Montag = 0
+const kzZwei = n => String(n).padStart(2, '0');
+function kzIso(min) { const [j, m, t] = kzDatum(Math.floor(min / 1440)), s = kzRest(min, 1440); return `${String(j).padStart(4, '0')}-${kzZwei(m)}-${kzZwei(t)}T${kzZwei(Math.floor(s / 60))}:${kzZwei(s % 60)}:00`; }
+const kzGanz = (v, ohneMinus) => /^[+-]?\d+$/.test(v) && !(ohneMinus && v[0] === '-') ? Number(v) : null;
+function kzZeitpunkt(w) {   // 20261214 oder 20261214T153000Z als Minuten seit 1970
+  const zahl = (a, b) => { const z = w.slice(a, b); return z.length === b - a && /^\d+$/.test(z) ? Number(z) : null; };
+  const [j, m, t] = [zahl(0, 4), zahl(4, 6), zahl(6, 8)];
+  if (j === null || m === null || t === null || m < 1 || m > 12 || t < 1 || t > kzMonatstage(j, m)) return null;
+  let uhr = 0;
+  if (w[8] === 'T') { const h = zahl(9, 11), mi = zahl(11, 13); if (h === null || mi === null) return null; uhr = h * 60 + mi; }
+  return kzTag(j, m, t) * 1440 + uhr;
+}
+// ort rechnet UTC-Minuten in die Uhr des iPhones um; wie am PC ein shortcut für Serien aus anderen Zonen
+function kzZumStart(w, start, ort) {
+  const m = kzZeitpunkt(w);
+  if (m === null || !w.endsWith('Z') || start.endsWith('Z') || !start.includes('T') || !(m >= 0 && m < 250e6)) return m;
+  return ort(m);
+}
+function kzDauer(w) {   // P1DT2H30M in Minuten
+  let n = 0, summe = 0;
+  for (const c of w) {
+    if (c >= '0' && c <= '9') n = Math.min(n * 10 + Number(c), 1e6);
+    else { summe += n * ({ W: 10080, D: 1440, H: 60, M: 1 }[c] || 0); n = 0; }
+  }
+  return summe;
+}
+const kzKurz = t => ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(t);
+function kzRegel(w) {
+  const zahlen = (v, ohneMinus) => v.split(',').map(z => kzGanz(z, ohneMinus)).filter(z => z !== null);
+  const r = { takt: '', alle: 1, anzahl: null, bis: null, tage: [], monatstage: [], monate: [], stellen: [], wochenstart: 0 };
+  for (const t of w.split(';')) {
+    const i = t.indexOf('='); if (i < 0) continue;
+    const k = t.slice(0, i), v = t.slice(i + 1);
+    if (k === 'FREQ') r.takt = v;
+    else if (k === 'INTERVAL') r.alle = Math.max(kzGanz(v) ?? 1, 1);
+    else if (k === 'COUNT') r.anzahl = kzGanz(v, true);
+    else if (k === 'UNTIL') { const m = kzZeitpunkt(v); r.bis = m === null ? null : Math.floor(m / 1440); }
+    else if (k === 'BYDAY') r.tage = v.split(',').map(t => { if (t.length < 2) return null; const n = t.slice(0, -2), w = kzKurz(t.slice(-2)), x = n === '' ? 0 : kzGanz(n); return w < 0 || x === null ? null : [x, w]; }).filter(Boolean);
+    else if (k === 'BYMONTHDAY') r.monatstage = zahlen(v);
+    else if (k === 'BYMONTH') r.monate = zahlen(v, true);
+    else if (k === 'BYSETPOS') r.stellen = zahlen(v);
+    else if (k === 'WKST') r.wochenstart = Math.max(kzKurz(v), 0);
+  }
+  return r;
+}
+function kzTrifft(r, start, d) {   // fällt die Wiederholung ab Tag start auf Tag d? COUNT zählt der Aufrufer
+  if (d <= start || r.bis !== null && d > r.bis) return d === start;
+  const [j0, m0, t0] = kzDatum(start), [j, m, t] = kzDatum(d);
+  const monat = !r.monate.length || r.monate.includes(m);
+  const wochentage = sonst => !r.tage.length ? sonst : r.tage.some(w => w[1] === kzWochentag(d));
+  const imMonat = () => {
+    const n = kzMonatstage(j, m), alle = [];
+    for (let x = 1; x <= n; x++) {
+      const w = kzWochentag(d - t + x), vorn = Math.floor((x - 1) / 7) + 1, hinten = -(Math.floor((n - x) / 7) + 1);
+      if ((!r.monatstage.length || r.monatstage.some(y => y === x || y === x - n - 1))
+        && (!r.tage.length || r.tage.some(([y, wt]) => wt === w && (y === 0 || y === vorn || y === hinten)))
+        && (r.monatstage.length || r.tage.length || x === t0)) alle.push(x);
+    }
+    const i = alle.indexOf(t);
+    return i >= 0 && (!r.stellen.length || r.stellen.some(s => s === i + 1 || s === i - alle.length));
+  };
+  const woche = x => Math.floor((x - kzRest(kzWochentag(x) - r.wochenstart, 7)) / 7);
+  if (r.takt === 'DAILY') return (d - start) % r.alle === 0 && monat && wochentage(true);
+  if (r.takt === 'WEEKLY') return (woche(d) - woche(start)) % r.alle === 0 && monat && wochentage(kzWochentag(d) === kzWochentag(start));
+  if (r.takt === 'MONTHLY') return (j * 12 + m - (j0 * 12 + m0)) % r.alle === 0 && monat && imMonat();
+  if (r.takt === 'YEARLY') return (j - j0) % r.alle === 0 && (r.monate.length ? monat : m === m0) && imMonat();
+  return false;
+}
+const kzZeilen = t => t.replace(/\r\n/g, '\n').replace(/\n /g, '').replace(/\n\t/g, '').split('\n');
+function kzTeilen(z) {   // NAME;ZUSATZ="a:b":WERT am ersten Doppelpunkt außerhalb von Anführungszeichen
+  let zitat = false;
+  for (let i = 0; i < z.length; i++) { if (z[i] === '"') zitat = !zitat; if (z[i] === ':' && !zitat) return [z.slice(0, i), z.slice(i + 1)]; }
+  return null;
+}
+function kzKlartext(t) {
+  let aus = '';
+  const z = [...t];
+  for (let i = 0; i < z.length; i++) aus += z[i] !== '\\' ? z[i] : i + 1 < z.length ? ('nN'.includes(z[++i]) ? ' ' : z[i]) : '\\';
+  return [...aus.trim()].slice(0, 200).join('');
+}
+const kzName = t => { const z = kzZeilen(t).find(z => z.startsWith('X-WR-CALNAME:')); return z ? kzKlartext(z.slice(13)) : ''; };
+function kzCn(zusatz) {   // der Name eines Teilnehmers aus ROLE=…;CN="Nach, Vor"
+  const i = zusatz.indexOf(';CN=');
+  let w = zusatz.startsWith('CN=') ? zusatz.slice(3) : i >= 0 ? zusatz.slice(i + 4) : null;
+  if (w === null) return null;
+  w = w.startsWith('"') ? w.slice(1).split('"')[0] : w.split(';')[0];
+  return kzKlartext(w) || null;
+}
+function kzLeute(t) {   // bei mehr als zwölf ist es kein Familienkalender, sondern ein Adressbuch
+  const namen = new Set();
+  for (const z of kzZeilen(t)) { const k = kzTeilen(z)?.[0]; const n = k?.startsWith('ATTENDEE;') ? kzCn(k.slice(9)) : null; if (n) namen.add(n); }
+  return namen.size > 12 ? [] : [...namen].sort();
+}
+function kzWen(titel, teilnehmer, leute) {   // vorn im Titel Genanntes geht vor den Teilnehmern
+  const i = titel.indexOf(':'), worte = (i < 0 ? '' : titel.slice(0, i)).toLowerCase().split(/[^\p{L}\p{N}]/u);
+  const genannt = leute.filter(n => worte.includes(n.toLowerCase()));
+  return genannt.length || ['alle', 'familie', 'family'].some(a => worte.includes(a)) ? genannt : teilnehmer.split('\n').filter(Boolean);
+}
+const kzZeigt = (wer, t) => !wer || (t.wer || []).includes(wer.slice(1)) || wer[0] === '+' && !(t.wer || []).length;
+function kzTermine(t, heute, ort) {   // von heute an sieben Tage, dazu je ein Tag Rand; laufende mehrtägige zählen mit
+  const h = kzZeitpunkt(heute.replaceAll('-', ''));
+  if (h === null) return [];
+  heute = Math.trunc(h / 1440);
+  const leute = kzLeute(t), alle = [];
+  let tiefe = 0;   // ein VALARM im Termin hat eigene Felder
+  for (const z of kzZeilen(t)) {
+    const kw = kzTeilen(z); if (!kw) continue;
+    const [kopf, wert] = kw;
+    if (kopf === 'BEGIN' && wert === 'VEVENT') { alle.push(new Map()); tiefe = 1; }
+    else if (kopf === 'BEGIN' && tiefe > 0) tiefe++;
+    else if (kopf === 'END' && tiefe > 0) tiefe--;
+    else if (tiefe === 1) {
+      const i = kopf.indexOf(';'), k = i < 0 ? kopf : kopf.slice(0, i), zusatz = i < 0 ? '' : kopf.slice(i + 1), e = alle.at(-1), alt = e.get(k.toUpperCase()) || ['', ''];
+      e.set(k.toUpperCase(), k === 'EXDATE' && alt[1] ? [alt[0], alt[1] + ',' + wert] : k === 'ATTENDEE' ? [alt[0], alt[1] + (kzCn(zusatz) ? kzCn(zusatz) + '\n' : '')] : [zusatz, wert]);
+    }
+  }
+  const feld = (e, k) => e.get(k)?.[1] ?? '';
+  const ersetzt = new Set();   // einzeln verschobene oder abgesagte Tage einer Serie stehen als eigener Termin da
+  for (const e of alle) { const m = kzZumStart(feld(e, 'RECURRENCE-ID'), feld(e, 'DTSTART'), ort); if (m !== null) ersetzt.add(feld(e, 'UID') + '\n' + Math.floor(m / 1440)); }
+  const aus = [];
+  for (const e of alle) {
+    const start = kzZeitpunkt(feld(e, 'DTSTART'));
+    if (start === null || feld(e, 'STATUS') === 'CANCELLED') continue;
+    const ganz = !feld(e, 'DTSTART').includes('T');
+    const zoneVon = k => { const x = e.get(k); if (!x) return ''; if (x[1].endsWith('Z')) return 'UTC'; const p = x[0].split(';').find(p => p.startsWith('TZID=')); return p ? p.slice(5).replace(/^"+|"+$/g, '') : ''; };
+    const zone = zoneVon('DTSTART'), zoneBis = e.has('DTEND') ? zoneVon('DTEND') : zone;
+    const b = kzZeitpunkt(feld(e, 'DTEND'));
+    let lang = b === null ? kzDauer(feld(e, 'DURATION')) : b - start;
+    lang = ganz ? Math.max(lang, 1440) : zone === zoneBis ? Math.max(lang, 0) : lang;
+    const tag0 = Math.floor(start / 1440), uhr = kzRest(start, 1440), r = e.has('RRULE') ? kzRegel(feld(e, 'RRULE')) : null;
+    const u = feld(e, 'RRULE').split(';').find(t => t.startsWith('UNTIL='))?.slice(6), ende = u?.includes('T') ? kzZumStart(u, feld(e, 'DTSTART'), ort) : null;
+    if (r && ende !== null) r.bis = Math.floor((ende - uhr) / 1440);   // der letzte Tag, an dem er nicht erst nach UNTIL beginnt
+    const ausTage = new Set(feld(e, 'EXDATE').split(',').map(w => kzZumStart(w, feld(e, 'DTSTART'), ort)).filter(m => m !== null).map(m => Math.floor(m / 1440)));
+    const von = Math.max(heute - 1 - Math.trunc(lang / 1440), tag0), bis = heute + 7;
+    let gezaehlt = 0;
+    if (r?.anzahl != null) for (let d = tag0; d < von; d++) if (kzTrifft(r, tag0, d)) gezaehlt++;
+    for (let d = von; d <= bis; d++) {
+      if (!(r ? kzTrifft(r, tag0, d) : d === tag0)) continue;
+      if (r?.anzahl != null && ++gezaehlt > r.anzahl) break;
+      if (ausTage.has(d) || r && ersetzt.has(feld(e, 'UID') + '\n' + d)) continue;
+      const titel = kzKlartext(feld(e, 'SUMMARY'));
+      aus.push({ titel: titel || 'Ohne Titel', ort: kzKlartext(feld(e, 'LOCATION')), wer: kzWen(titel, feld(e, 'ATTENDEE'), leute), von: kzIso(d * 1440 + uhr), bis: kzIso(d * 1440 + uhr + lang), ganz, zone, zone_bis: zoneBis });
+    }
+  }
+  return aus.sort((a, b) => a.von < b.von ? -1 : a.von > b.von ? 1 : 0).slice(0, 200);
+}
+// wie stand_aller am PC: geholt ist [{id, farbe, wer, text | fehler}] von der App, alt der gemerkte Stand mit Namen, Farben und Paaren
+function kzStand(geholt, alt, heute, ort) {
+  const kalender = [], termine = [], fehler = [];
+  geholt.forEach((g, i) => {
+    const v = (alt.kalender || []).find(k => k.id === g.id) || {};
+    const k = { id: g.id, name: (g.text && kzName(g.text)) || v.name || `Kalender ${i + 1}`, farbe: v.farbe || g.farbe, leute: g.text ? kzLeute(g.text) : v.leute || [], wer: v.wer ?? g.wer ?? '' };
+    if (g.text) termine.push(...kzTermine(g.text, heute, ort).filter(t => kzZeigt(k.wer, t)).map(t => ({ ...t, k: k.id })));
+    else { k.fehler = g.fehler || 'Der Kalender antwortet nicht.'; fehler.push(geholt.length > 1 ? `${k.name}: ${k.fehler}` : k.fehler); termine.push(...(alt.termine || []).filter(t => t.k === k.id)); }   // die Termine von eben bleiben stehen
+    kalender.push(k);
+  });
+  return { an: true, kalender, termine, paare: alt.paare || [], ...fehler.length ? { fehler: fehler.join(' ') } : {} };
+}
+// @ende-kalender-js
 // Ohne PC: offen ist { id: { farbe, wer, weg } }, was er noch nicht weiß
 function lkAnwenden(d, offen) {
   return { ...d, kalender: (d.kalender || []).filter(k => !offen[k.id]?.weg).map(k => ({ ...k, ...offen[k.id] })), termine: (d.termine || []).filter(t => !offen[t.k]?.weg) };
@@ -2482,6 +2655,13 @@ async function kalenderHolen() {
   if (!r.ok) throw new Error(d.fehler || r.status);
   const offen = MERKT && lager.lesen('kalender-offen');
   return offen ? lkAnwenden(d, offen) : d;
+}
+async function kalenderOhnePc() {   // die App holt die Kalender selbst; eine ältere App kann das nicht, dann bleibt der letzte Stand
+  const alt = lager.lesen('/api/kalender') || {}, geholt = await window.webkit?.messageHandlers?.kalender?.postMessage(null).catch(() => null);
+  if (!geholt?.length) return alt;
+  const d = lkAnwenden(kzStand(geholt, alt, new Date().toLocaleDateString('sv'), m => m - new Date(m * 6e4).getTimezoneOffset()), lager.lesen('kalender-offen') || {});
+  lager.schreiben('/api/kalender', d);
+  return d;
 }
 if (OHNE_PC) {   // nur zeigen, was auch ohne ihn geht
   for (const b of document.querySelectorAll('[data-ansicht]')) b.disabled = ['programme', 'ports', 'geheim'].includes(b.dataset.ansicht);
@@ -3464,7 +3644,7 @@ function signaleLaden(nachAktion) {   // eine laufende Abfrage kennt die Aktion 
 async function signaleHolen() {
   await postNachreichen();
   const holen = async pfad => {
-    if (OHNE_PC) return lager.lesen(pfad) || {};
+    if (OHNE_PC) return pfad === '/api/kalender' ? kalenderOhnePc() : lager.lesen(pfad) || {};
     let d;
     if (pfad === '/api/kalender') d = await kalenderHolen();
     else { const r = await fetch(pfad, { signal: AbortSignal.timeout(30000) }); d = await r.json(); if (!r.ok) throw new Error(d.fehler || r.status); }
