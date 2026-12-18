@@ -69,6 +69,8 @@ Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zu
 
 In der iPhone-App geht fast alles auch, wenn der PC aus ist: Planung samt Archiv, Signale und Kalender-Einstellungen. Änderungen bleiben auf dem iPhone und gehen an den PC, sobald er wieder läuft. Projekte, Verlauf, Updates und Autostart zeigen den letzten Stand. Auf den PC warten nur Programme, Ports, Geheimnisse, Antworten auf GitHub, neue Kalender und alles, was dort etwas startet oder stoppt.
 
+Unter Einstellungen steht, wie lange die iPhone-App noch läuft. Dort lässt sich auch einstellen, ob sie jeden Tag neu aufgespielt wird und ab welcher Uhrzeit (`"iphone": {"taeglich": true, "ab": "06:00"}`). Das übernimmt `~\git\ios\auffrischen.py` als geplante Aufgabe, sobald das iPhone im WLAN ist. Ist es aus, wird erst aufgespielt, wenn nur noch 5 Tage übrig sind.
+
 ## Signale
 
 Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:

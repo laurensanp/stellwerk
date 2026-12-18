@@ -365,6 +365,8 @@
   .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   .ls-form input:focus-visible, .ls-kalender input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   .ls-form input[aria-invalid="true"] { border-color: var(--rot); }
+  .ls-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ls-zeile .schalter { margin: 0; font-size: 15px; color: var(--text); } .ls-ab { width: 12ch; font-variant-numeric: tabular-nums; }
+  .ls-log { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; } .ls-log li { overflow-wrap: anywhere; }
   .ls-port { width: 9ch; font-variant-numeric: tabular-nums; }
   .ls-fehler { margin: 6px 0 0; font-size: 14px; }
   .ls-fehler:empty { display: none; }
@@ -1555,7 +1557,25 @@
       <div><dt>Prozesse</dt><dd class="ls-prozesse"></dd></div>
     </dl>
 
+  <form class="ls-kalender" novalidate>
+    <fieldset class="ls-feld">
+      <legend>Kalender</legend>
+      <p class="hinweis">Termine auf „Signale“, jeder Kalender in seiner Farbe. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
+      <ul class="lk-liste"></ul>
+      <div class="lk-zeile"><input type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="Kalenderlink"><button type="submit">Hinzufügen</button></div>
+      <p class="meldung" role="status"></p>
+    </fieldset>
+  </form>
+
   <form class="ls-form" novalidate>
+    <fieldset class="ls-feld ls-iphone" hidden>
+      <legend>iPhone-App</legend>
+      <p class="hinweis ls-ablauf"></p>
+      <div class="ls-zeile"><button type="button" class="schalter ls-taeglich" role="switch" aria-checked="false"><span class="hebel" aria-hidden="true"></span>Jeden Tag neu aufspielen</button><label>ab <input class="ls-ab" type="time" aria-label="Frühestens um"></label></div>
+      <p class="hinweis">Aus: erst, wenn nur noch 5 Tage übrig sind. Das iPhone muss dafür entsperrt im WLAN sein.</p>
+      <ul class="ls-log leise"></ul>
+    </fieldset>
+
     <fieldset class="ls-feld">
       <legend>Port</legend>
       <p class="hinweis">Unter dieser Nummer ist die Seite erreichbar: <span class="ls-vorschau"></span>. Wird erst nach einem Neustart wirksam.</p>
@@ -1576,15 +1596,6 @@
     </details>
   </form>
 
-  <form class="ls-kalender" novalidate>
-    <fieldset class="ls-feld">
-      <legend>Kalender</legend>
-      <p class="hinweis">Termine auf „Signale“, jeder Kalender in seiner Farbe. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
-      <ul class="lk-liste"></ul>
-      <div class="lk-zeile"><input type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="Kalenderlink"><button type="submit">Hinzufügen</button></div>
-      <p class="meldung" role="status"></p>
-    </fieldset>
-  </form>
 </section>
 
 <section class="ansicht" id="a-updates" hidden aria-labelledby="h-updates">
@@ -2371,18 +2382,35 @@ async function stellwerkDatei(f) {
   lsRohGeaendert = false;
   try { lsStand = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { lsStand = null; }
   formularFuellen();
+  iphoneZeigen();
   lsMelden(lsStand ? '' : 'Die Datei ist kein gültiges JSON. Unten unter „Datei direkt bearbeiten“ korrigieren.', lsStand ? '' : 'fehler');
 }
 
 function formularFuellen() {
   const s = lsStand || {}, el = lsEl();
   $(el, '.ls-port').value = s.port ?? 8090;
+  const i = { ...IPHONE, ...s.iphone };
+  $(el, '.ls-taeglich').setAttribute('aria-checked', String(i.taeglich));
+  $(el, '.ls-ab').value = i.ab; $(el, '.ls-ab').disabled = !i.taeglich;
   pruefen();
 }
 
 // Projektordner kommen über das Fenster „Projekt hinzufügen“; Speichern übernimmt „projekte“ unverändert aus lsStand
+const IPHONE = { taeglich: true, ab: '06:00' };   // so liest es auch auffrischen.py, wenn der Schlüssel fehlt
 function formularWerte() {
-  return { port: Number($(lsEl(), '.ls-port').value) };
+  const el = lsEl(), w = { port: Number($(el, '.ls-port').value) };
+  if (!$(el, '.ls-iphone').hidden) w.iphone = { taeglich: $(el, '.ls-taeglich').getAttribute('aria-checked') === 'true', ab: $(el, '.ls-ab').value || IPHONE.ab };
+  return w;
+}
+async function iphoneZeigen() {
+  const el = lsEl(), d = await fetch('/api/iphone').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  $(el, '.ls-iphone').hidden = !d.da;
+  if (!d.da) return;
+  const bis = new Date(d.ablauf), tage = (bis - Date.now()) / 864e5;
+  $(el, '.ls-ablauf').textContent = isNaN(tage) ? 'Ablauf unbekannt.' : tage < 0 ? 'Abgelaufen. Beim nächsten Mal im WLAN wird sie neu aufgespielt.'
+    : 'Läuft bis ' + bis.toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.';
+  $(el, '.ls-log').replaceChildren(...d.log.slice(-1).map(z => knoten('li', '', z)));
+  geaendert();
 }
 
 function pruefen() {
@@ -2397,7 +2425,7 @@ function pruefen() {
 function geaendert() {
   pruefen();
   const w = formularWerte(), s = lsStand || {};
-  const anders = w.port !== (s.port ?? 8090);
+  const anders = w.port !== (s.port ?? 8090) || (w.iphone && JSON.stringify(w.iphone) !== JSON.stringify({ ...IPHONE, ...s.iphone }));
   lsMelden(anders || lsRohGeaendert ? 'Nicht gespeichert.' : '');
 }
 
@@ -2505,6 +2533,8 @@ lsEl().addEventListener('input', ev => {
 });
 $(lsEl(), 'form').addEventListener('submit', ev => { ev.preventDefault(); stellwerkSpeichern(); });
 lsEl().addEventListener('click', ev => {
+  const t = ev.target.closest('.ls-taeglich');
+  if (t) { const an = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(an)); $(lsEl(), '.ls-ab').disabled = !an; geaendert(); }
   const b = ev.target.closest('button[data-ls]');
   if (!b) return;
   if (b.dataset.ls === 'neustart') neustarten();

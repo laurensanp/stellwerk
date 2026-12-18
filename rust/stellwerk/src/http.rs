@@ -5,7 +5,7 @@ use crate::{aktionen, oauth, planung};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::IpAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tiny_http::{Header, Request, Response};
 
@@ -533,6 +533,7 @@ impl Anfrage<'_> {
             "/api/planung" => crate::planung::laden(&l.ordner),
             "/api/kalender" => Ok(crate::kalender::bericht(l)),
             "/api/tokens" => Ok(crate::tokens::bericht(l)),
+            "/api/iphone" => Ok(iphone(&l.projekte.git.join("ios"))),
             "/api/archiv" => crate::planung::archiv(&l.ordner),
             "/api/projekte" => l.projekte.antwort(&einst).map_err(|_| "Projekte nicht lesbar.".into()).map(|mut d| {
                 if !self.lokal() {
@@ -1083,4 +1084,11 @@ pub mod tests {
         assert_eq!(wert(&p, "c"), None);
         assert_eq!(html_escape("<a href=\"x\">'&"), "&lt;a href=&quot;x&quot;&gt;&#x27;&amp;");
     }
+}
+
+/// für `/api/iphone`: wie lange die iPhone-App noch läuft und was das Auffrischen zuletzt schrieb (`~/git/ios`)
+fn iphone(ordner: &Path) -> Value {
+    let ablauf = std::fs::read_to_string(ordner.join("ablauf.txt")).ok().map(|t| t.trim().to_string());
+    let log = crate::verlauf::log_ende(&ordner.join("auffrischen.log")).unwrap_or_default();
+    json!({"da": ablauf.is_some(), "ablauf": ablauf, "log": crate::verlauf::letzte_zeilen(&log, 3)})
 }
