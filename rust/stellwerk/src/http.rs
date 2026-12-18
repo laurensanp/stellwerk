@@ -18,6 +18,11 @@ static SEITE_STAND: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     format!("{:x}", h.finish())
 });
 const ANMELDESEITE: &str = include_str!("../../../web/anmelden.html");
+/// Manrope und Newsreader (SIL Open Font License), nur lateinische Zeichen; auch für die Anmeldeseite, also ohne Anmeldung
+const SCHRIFTEN: [(&str, &[u8]); 2] = [
+    ("/schrift/manrope.woff2", include_bytes!("../../../web/schrift/manrope.woff2")),
+    ("/schrift/newsreader.woff2", include_bytes!("../../../web/schrift/newsreader.woff2")),
+];
 const LOKALE_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 /// So viele Sekunden nach der Anmeldung geht übers Netz, was Befehle ausführt oder Einstellungen ändert
 const FRISCH: f64 = 600.0;
@@ -487,6 +492,14 @@ impl Anfrage<'_> {
         if !self.erlaubt() {
             return self.json(403, json!({"fehler": "Nur über localhost."}));
         }
+        if let Some((_, b)) = SCHRIFTEN.iter().find(|(p, _)| *p == pfad) {
+            let mut r = Response::from_data(b.to_vec());
+            for (a, w) in [("Content-Type", "font/woff2"), ("Cache-Control", "public, max-age=31536000, immutable"), ("X-Content-Type-Options", "nosniff")] {
+                r.add_header(Header::from_bytes(a, w).unwrap());
+            }
+            let _ = self.rq.respond(r);
+            return;
+        }
         if pfad == "/anmelden" {
             return self.anmeldeseite(wert(q, "zurueck"), "", 200);
         }
@@ -877,6 +890,7 @@ pub mod tests {
 
         // ohne .env kein Knopf und kein Weg
         assert!(holen("/anmelden", "").contains("<!--github") && holen("/auth/github", "").starts_with("HTTP/1.1 404"));
+        assert!(holen("/schrift/manrope.woff2", "").contains("wOF2") && holen("/schrift/x.woff2", "").starts_with("HTTP/1.1 30"));
         let env = "# x\nSTELLWERK_GITHUB_CLIENT_ID=kennung\r\nSTELLWERK_GITHUB_CLIENT_SECRET=\"geh&eim\"\n";
         std::fs::write(l.ordner.join(".env"), env).unwrap();
         assert!(holen("/auth/github", "").starts_with("HTTP/1.1 404"), "übers Netz nur mit öffentlicher Adresse");

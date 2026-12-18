@@ -8,6 +8,10 @@
 <title>Stellwerk · {{titel}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6a1f' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='7' y='2' width='10' height='14' rx='5'/%3E%3Cpath d='M12 16v6M8 22h8M12 7v.01M12 11.5v.01'/%3E%3C/svg%3E">
 <style>
+  @font-face { font-family: Manrope; src: url(/schrift/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: Newsreader; src: url(/schrift/newsreader.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  /* Überschriften in der Serifenschrift; die Regeln weiter unten setzen sonst überall "font" */
+  :is(h1, h2, h3, legend, .ort) { font-family: var(--titel) !important; font-stretch: normal !important; font-weight: 500; }
   /* Gleicher Look wie seite.html (@dunkel): Grund, eine ruhige Fläche, Akzent nur am Hauptknopf, Fokus und Haken */
   :root { color-scheme: dark;
     --akzent: #ff6a1f; --auf-akzent: #1a0d05;
@@ -15,8 +19,8 @@
     --flaeche: color-mix(in oklab, #1a1b1e 96%, var(--akzent));
     --rand: #2c2d31; --rand-stark: #3b3d43;
     --text: #ececee; --text-2: #a6a8ae; --text-3: #8a8d94; --rot-text: #ff7a7e;
-    --schrift: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    --text-schrift: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+    --schrift: Manrope, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --text-schrift: Manrope, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --titel: Newsreader, Georgia, serif; }
   * { box-sizing: border-box; }
   html { background: var(--grund); }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;

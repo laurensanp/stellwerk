@@ -14,6 +14,10 @@
     document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, user-scalable=no';   // eine App zoomt nicht
   }</script>
 <style>
+  @font-face { font-family: Manrope; src: url(/schrift/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: Newsreader; src: url(/schrift/newsreader.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  /* Überschriften in der Serifenschrift; die Regeln weiter unten setzen sonst überall "font" */
+  :is(h1, h2, h3, legend, .ort) { font-family: var(--titel) !important; font-stretch: normal !important; font-weight: 500; }
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
   * { box-sizing: border-box; }
   /* Fester Rahmen: Kopf und Leiste stehen, nur die Pultfläche rechts scrollt; die Leiste hat ihren eigenen Scrollbalken */
@@ -552,8 +556,8 @@
     --text: #ececee; --text-2: #a6a8ae; --text-3: #8a8d94;
     --gruen: #3fb76f; --gelb: #e2b340; --rot: #e5484d; --blau: #7c9cf5;
     --wand: var(--grund); --pult-tief: var(--grund); --schild: var(--flaeche-2);
-    --gravur: var(--text); --tinte: var(--text); --grau: var(--text-2); --schrift: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    --text-schrift: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+    --gravur: var(--text); --tinte: var(--text); --grau: var(--text-2); --schrift: Manrope, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --text-schrift: Manrope, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --titel: Newsreader, Georgia, serif; }
   html, body { background: var(--grund); }
   body { color: var(--text); font: 400 14px/1.5 var(--text-schrift); }
   ::selection { background: var(--akzent); color: var(--auf-akzent); }
