@@ -239,7 +239,7 @@ Für den Knopf „Mit GitHub anmelden“ braucht es eine [OAuth-App](docs/oeffen
 
 ## Entwicklung
 
-Rust (`cargo`), Crate `rust/stellwerk`. `rust/tiny_http` ist eine Kopie von tiny_http 0.12.0 mit Grenzen für Größe, Zeit und Verbindungen (`src/grenzen.rs`). `rust/schnappschuss` liest Prozesse, Ports und Autostart aus Windows. `web/seite.html` und `web/anmelden.html` steckt der Bau in die exe.
+Rust (`cargo`), Crate `rust/stellwerk`. `rust/tiny_http` ist eine Kopie von tiny_http 0.12.0 mit Grenzen für Größe, Zeit und Verbindungen (`src/grenzen.rs`). `rust/schnappschuss` liest Prozesse, Ports und Autostart aus Windows. `web/seite.html` und `web/anmelden.html` steckt der Bau in die exe. Die Versionsangaben der exe (`rust/stellwerk/build.rs`) braucht `rc.exe` aus dem Windows SDK.
 
 ```powershell
 cargo test --workspace --manifest-path rust\Cargo.toml
