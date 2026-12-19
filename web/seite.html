@@ -1422,6 +1422,12 @@
   .ch-kopf .ch-bild { width: 32px; height: 32px; font-size: 14px; }
   .ch-kopf b, .ch-kopf .ch-rolle { display: block; }
   .ch-kopf .ch-rolle { font-size: 12.5px; }
+  .ch-ringe { display: flex; gap: 6px; margin-left: auto; }
+  .ch-ring { position: relative; width: 28px; height: 28px; flex: none; }
+  .ch-ring svg { display: block; width: 100%; height: 100%; }
+  .ch-ring circle { fill: none; stroke-width: 3; } .ch-ring .spur { stroke: var(--rand); }
+  .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 600; opacity: .7; }
+  .ch-ringe + .ch-frist { margin-left: 8px; }
   .ch-frist { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; }
   .ch-zurueck { display: none; border: 0; box-shadow: none; background: none; font-size: 26px; line-height: 1; padding: 0 6px; color: var(--akzent-text); }
   .ch-verlauf { list-style: none; margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
@@ -1434,6 +1440,7 @@
   .ch-at { display: inline; padding: 0 3px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 22%, transparent); color: inherit; font: inherit; font-weight: 600; min-height: 0; }
   button.ch-at:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 38%, transparent); }
   .ch-blase code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
+  .ch-schritt { align-self: flex-start; color: var(--text-3); font-size: 12px; padding: 0 13px; list-style: none; }
   .ch-blase.punkte::after { content: "•••"; letter-spacing: 2px; color: var(--text-3); animation: ch-tippen 1.2s ease-in-out infinite; }
   @keyframes ch-tippen { 50% { opacity: .35; } }
   .ch-verlauf .ch-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
@@ -1751,7 +1758,7 @@
   <div class="ch-rahmen">
     <ol class="ch-liste" aria-label="Chats"></ol>
     <div class="ch-feld">
-      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div><select class="ch-frist" aria-label="Selbstlöschende Nachrichten" title="Selbstlöschende Nachrichten: ältere Nachrichten nur ausblenden, die Bots behalten alles"><option value="0">⏱ Aus</option><option value="86400">⏱ 24 Stunden</option><option value="604800">⏱ 7 Tage</option><option value="7776000">⏱ 90 Tage</option></select></div>
+      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div><span class="ch-ringe"></span><select class="ch-frist" aria-label="Selbstlöschende Nachrichten" title="Selbstlöschende Nachrichten: ältere Nachrichten nur ausblenden, die Bots behalten alles"><option value="0">⏱ Aus</option><option value="86400">⏱ 24 Stunden</option><option value="604800">⏱ 7 Tage</option><option value="7776000">⏱ 90 Tage</option></select></div>
       <ol class="ch-verlauf" aria-live="polite"></ol>
       <div class="ch-erwaehnen"></div>
       <div class="ch-gewaehlt"></div>
@@ -6038,7 +6045,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 
 // Chats mit den Agenten: derselbe WebSocket wie in der iPhone-App, die erste Nachricht ist das Token.
 // Der Dispatcher läuft auf diesem PC (127.0.0.1:8765), von außen über Tailscale auf Port 8443 desselben Namens.
-const CH = { fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6068,17 +6075,19 @@ function chVerbinden() {
 }
 function chTrennen() { const s = CH.sock; CH.sock = null; CH.verbunden = false; CH.tippt.clear(); s?.close(); }
 function chEmpfangen(e) {
-  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], fristen: e.fristen || {}, nachrichten: e.verlauf || [], entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  else if (e.typ === 'nutzung') { CH.nutzung = e; return chRingeZeigen(); }
   else if (e.typ === 'frist' && e.chat) CH.fristen[e.chat] = e.sekunden || 0;
   else if (e.typ === 'hinweis') { chEl('.ch-stand').textContent = e.text || ''; return; }
   else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
   else if (e.typ === 'nachricht' && e.nachricht) {
-    const n = e.nachricht; delete CH.entwuerfe[n.id]; CH.nachrichten.push(n);
+    const n = e.nachricht; delete CH.entwuerfe[n.id]; delete CH.schritte[n.von + ':' + n.chat]; CH.nachrichten.push(n);
     if (n.von !== 'ich' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
   } else if (e.typ === 'delta' && e.id) {
     const alt = CH.entwuerfe[e.id];
     CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
-  } else if (e.typ === 'tippt') CH.tippt[e.an ? 'add' : 'delete'](e.agent + ':' + e.chat);
+  } else if (e.typ === 'schritt' && e.agent) CH.schritte[e.agent + ':' + e.chat] = e.text || '';   // was der Bot gerade tut, nur der letzte Schritt
+  else if (e.typ === 'tippt') { CH.tippt[e.an ? 'add' : 'delete'](e.agent + ':' + e.chat); if (!e.an) delete CH.schritte[e.agent + ':' + e.chat]; }
   else return;
   chZeigen();
 }
@@ -6099,6 +6108,26 @@ const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a,
 // selbstlöschend: nur die Anzeige, der Server und die Bots behalten alles
 const chSichtbar = m => !CH.fristen[m.chat] || m.zeit >= Date.now() / 1000 - CH.fristen[m.chat];
 const FRIST_TEXT = { 86400: '24 Stunden', 604800: '7 Tage', 7776000: '90 Tage' };
+// Ringe oben rechts: Kontext des Bots, 5h- und 7d-Limit des Kontos. Grün, ab 60 % gelb, ab 85 % rot
+function chRingeZeigen() {
+  const n = CH.nutzung, c = CH.offen, el = chEl('.ch-ringe');
+  if (!n || !CH.verbunden) return el.replaceChildren();
+  const jetzt = Date.now() / 1000, teile = [], k = n.kontext?.[c];
+  if (c !== 'gruppe' && k != null) teile.push(['K', k / n.kontext_max, `Kontext ${Math.round(k / 1000)}k von ${Math.round(n.kontext_max / 1000)}k Tokens`]);
+  for (const [f, name] of [['5h', '5-Stunden-Limit'], ['7d', '7-Tage-Limit']]) {
+    const l = n.limits?.[f]; if (!l) continue;
+    const vorbei = l.reset && l.reset < jetzt, a = vorbei ? 0 : l.anteil;
+    teile.push([f, a, `${name}: ${Math.round(a * 100)} %` + (l.reset && !vorbei ? `, frei ab ${zeitpunkt(l.reset * 1000, false)}` : '')]);
+  }
+  el.innerHTML = teile.map(([kurz, a, titel]) => {
+    a = Math.max(0, Math.min(1, a));
+    const farbe = a >= .85 ? '#ff3b30' : a >= .6 ? '#ff9f0a' : '#34c759';
+    return `<span class="ch-ring" role="img" title="${titel}" aria-label="${titel}"><svg viewBox="0 0 28 28" aria-hidden="true">` +
+      `<circle class="spur" cx="14" cy="14" r="11"/><circle cx="14" cy="14" r="11" stroke="${farbe}" stroke-linecap="${a ? 'round' : 'butt'}" ` +
+      `stroke-dasharray="${(a * 69.12).toFixed(1)} 69.12" transform="rotate(-90 14 14)"/></svg><span aria-hidden="true">${kurz}</span></span>`;
+  }).join('');
+}
+setInterval(chRingeZeigen, 60000);   // abgelaufene Fenster zurück auf 0
 function chZeigen() {
   const token = !!localStorage.getItem('chats-token'), form = chEl('.ch-einrichten');
   if (!token) form.hidden = false;
@@ -6120,7 +6149,7 @@ function chZeigen() {
   }));
   // Verlauf des offenen Chats
   const c = CH.offen, v = chEl('.ch-verlauf'), war = v.scrollTop, unten = CH.runter || v.scrollHeight - v.scrollTop - v.clientHeight < 40;
-  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c);
+  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c); chRingeZeigen();
   const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
   const frist = CH.fristen[c] || 0, wahl = chEl('.ch-frist');
   wahl.value = String(frist); wahl.disabled = !CH.verbunden;
@@ -6141,6 +6170,7 @@ function chZeigen() {
       teile.push(k);
     }
   }
+  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) { const z = knoten('li', 'ch-schritt', chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); teile.push(z); } }
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
   v.replaceChildren(...teile);
   v.scrollTop = unten ? v.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
