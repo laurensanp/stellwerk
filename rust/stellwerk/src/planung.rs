@@ -2,7 +2,6 @@
 
 use crate::projekte::{liste, text};
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -85,23 +84,6 @@ fn uhrzeit(s: &str) -> bool {
     s.split_once(':').is_some_and(|(h, m)| z(h, 24) && z(m, 60))
 }
 
-/// Fälligkeit der Wiederholung: +1 Tag, +7 Tage oder +1 Kalendermonat (31.01. → Monatsende Februar)
-fn naechstes_bis(bis: &str, wieder: &str) -> Option<String> {
-    let (mut j, mut m, mut t) = datum(bis)?;
-    let ende = monatstage(j, m);
-    t += match wieder {
-        "monat" => ende,
-        "tag" => 1,
-        _ => 7,
-    };
-    if t > ende {
-        t -= ende;
-        (j, m) = if m == 12 { (j + 1, 1) } else { (j, m + 1) };
-        t = t.min(monatstage(j, m));
-    }
-    (j < 10000).then(|| format!("{j:04}-{m:02}-{t:02}"))
-}
-
 /// Prüft die ganze Tafel, bevor sie die alte ersetzt. Der Aufrufer hält `SPERRE`.
 fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
     let datei = ordner.join("planung.json");
@@ -109,23 +91,19 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
         return Err(VERALTET.into());
     }
     let karten = d["karten"].as_array().filter(|k| k.len() <= 500).ok_or("Ungültige Tafel.")?;
-    // vorheriger Stand von der Platte: nur der Wechsel nach „Fertig“ erzeugt eine Wiederholung, auch bei erneutem Speichern
-    let vorher = lesen(&datei)?;
-    let vorher: HashMap<&str, &Value> = liste(&vorher, "karten").iter().map(|k| (text(k, "id"), &k["spalte"])).collect();
+    lesen(&datei)?; // eine kaputte planung.json nie überschreiben
     let laenge = |s: &str| s.chars().count();
     let ganz = |v: &Value| v.is_null() || v.is_i64() || v.is_u64();
-    let (mut sauber, mut kopien) = (vec![], vec![]);
+    let mut sauber = vec![];
     for k in karten {
         let (id, titel, spalte) = (text(k, "id"), text(k, "titel").trim(), k["spalte"].as_u64().unwrap_or(9));
         let notiz = leer_ist_null(&k["notiz"]);
         let notiz = if notiz.is_null() { Some("") } else { notiz.as_str() }.filter(|n| laenge(n) <= 4000);
-        let mut wieder = k["wieder"].clone();
         let bis = leer_ist_null(&k["bis"]);
         let uhr = if bis.is_null() { Value::Null } else { leer_ist_null(&k["uhr"]) };   // ohne Tag keine Uhrzeit
         let (Some(notiz), true) = (notiz, (1..=40).contains(&laenge(id)) && (1..=200).contains(&laenge(titel)) && spalte <= FERTIG
             && (k["projekt"].is_null() || k["projekt"].as_str().is_some_and(|p| laenge(p) <= 80))
             && ganz(&k["fertig"]) && ganz(&k["dran_seit"])
-            && (wieder.is_null() || ["tag", "woche", "monat"].iter().any(|w| wieder == *w))
             && (bis.is_null() || bis.as_str().and_then(datum).is_some())
             && (uhr.is_null() || uhr.as_str().is_some_and(uhrzeit)))
         else {
@@ -138,24 +116,8 @@ fn schreiben(ordner: &Path, d: &Value) -> Result<u64, String> {
             Value::Null => json!((micros() / 1_000_000) as u64),
             v => v,
         };
-        if spalte == FERTIG && let Some(w) = wieder.as_str() {
-            if vorher.get(id).is_some_and(|s| **s != FERTIG) {
-                let bis = match bis.as_str() {
-                    Some(b) => json!(naechstes_bis(b, w).ok_or("Ungültige Karte.")?),
-                    None => Value::Null,
-                };
-                kopien.push(json!({"id": format!("k{:x}", micros() + kopien.len() as u128), "spalte": 1, "titel": titel, "projekt": projekt,
-                                   "notiz": notiz.replace("- [x]", "- [ ]").replace("- [X]", "- [ ]"), "fertig": null, "dran_seit": null,
-                                   "bis": bis, "uhr": uhr, "wieder": w}));
-            }
-            wieder = Value::Null; // die erledigte Karte wird nicht noch einmal kopiert
-        }
         sauber.push(json!({"id": id, "spalte": spalte, "titel": titel, "projekt": projekt, "notiz": notiz, "fertig": seit("fertig", FERTIG),
-                           "dran_seit": seit("dran_seit", DRAN), "bis": bis, "uhr": uhr, "wieder": wieder}));
-    }
-    sauber.append(&mut kopien);
-    if sauber.len() > 500 {
-        return Err("Die Tafel ist voll (500 Karten). Bitte erst Fertiges archivieren.".into()); // mit 501 ginge danach gar kein Speichern mehr
+                           "dran_seit": seit("dran_seit", DRAN), "bis": bis, "uhr": uhr}));
     }
     let mut lagen = serde_json::Map::new();
     match &d["baeume"] {
@@ -244,7 +206,7 @@ pub fn karte(ordner: &Path, d: &Value) -> Result<Value, String> {
         karten.len() - 1
     };
     let k = karten[i].as_object_mut().ok_or("Ungültige Karte.")?;
-    for feld in ["titel", "notiz", "spalte", "projekt", "bis", "uhr", "wieder"] {
+    for feld in ["titel", "notiz", "spalte", "projekt", "bis", "uhr"] {
         if let Some(v) = d.get(feld)
             && !(alt && feld == "projekt")
         {
@@ -289,12 +251,6 @@ mod tests {
 
     #[test]
     fn faelligkeit() {
-        for (bis, w, neu) in [("2027-01-31", "monat", "2027-02-28"), ("2028-01-31", "monat", "2028-02-29"), ("2026-12-15", "monat", "2027-01-15"),
-                              ("2026-12-31", "tag", "2027-01-01"), ("2026-02-25", "woche", "2026-03-04"), ("2026-12-11", "woche", "2026-12-18"),
-                              ("2026-04-30", "monat", "2026-05-30")] {
-            assert_eq!(naechstes_bis(bis, w).as_deref(), Some(neu));
-        }
-        assert!(naechstes_bis("9999-12-31", "tag").is_none());
         for falsch in ["2026-02-29", "0000-01-01", "2026-13-01", "2026-1-01", "2026-01-00", "ä026-01-1"] {
             assert!(datum(falsch).is_none(), "{falsch}");
         }
@@ -305,22 +261,21 @@ mod tests {
         let o = std::env::temp_dir().join(format!("stellwerk-planung-aendern-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&o);
         std::fs::create_dir_all(&o).unwrap();
-        let k = karte(&o, &json!({"titel": " A ", "projekt": "p", "wieder": "woche", "bis": "2026-12-11", "uhr": "09:30", "notiz": "- [x] eins"})).unwrap();
+        let k = karte(&o, &json!({"titel": " A ", "projekt": "p", "bis": "2026-12-11", "uhr": "09:30", "notiz": "- [x] eins"})).unwrap();
         let id = k["id"].as_str().unwrap();
         assert!(karte(&o, &json!({"titel": " "})).is_err() && karte(&o, &json!({"id": "fehlt"})).is_err());
-        // nach „Fertig“: genau eine Wiederholung, auch beim zweiten Speichern
+        // nach „Fertig“: Projekt bleibt, Notiz wird ergänzt, keine Kopie
         karte(&o, &json!({"id": id, "spalte": 3, "projekt": "anderes", "notiz_dazu": "fertig"})).unwrap();
         karte(&o, &json!({"id": id, "spalte": 3})).unwrap();
         let p = laden(&o).unwrap();
-        let (a, b) = (&p["karten"][0], &p["karten"][1]);
-        assert_eq!(p["karten"].as_array().unwrap().len(), 2);
-        assert_eq!((&a["titel"], &a["projekt"], &a["notiz"], &a["wieder"]), (&json!("A"), &json!("p"), &json!("- [x] eins\nfertig"), &Value::Null));
+        let a = &p["karten"][0];
+        assert_eq!(p["karten"].as_array().unwrap().len(), 1);
+        assert_eq!((&a["titel"], &a["projekt"], &a["notiz"], &a["uhr"]), (&json!("A"), &json!("p"), &json!("- [x] eins\nfertig"), &json!("09:30")));
         assert!(a["fertig"].as_i64().unwrap() > 0);
-        assert_eq!((&b["spalte"], &b["bis"], &b["notiz"], &b["wieder"]), (&json!(1), &json!("2026-12-18"), &json!("- [ ] eins\nfertig"), &json!("woche")));
+        let b = json!({"id": "b", "titel": "B", "spalte": 1});
         // ganze Tafel: veralteter Stand und Ungültiges ändern nichts
         let tafel = |karten: Value, baeume: Value| json!({"stand": laden(&o).unwrap()["stand"], "karten": karten, "baeume": baeume});
         assert_eq!(speichern(&o, &json!({"stand": 1, "karten": []})).unwrap_err(), VERALTET);
-        assert_eq!(b["uhr"], "09:30", "die Wiederholung behält ihre Uhrzeit");
         for falsch in [json!([{"id": "x", "titel": "t", "spalte": 4}]), json!([{"id": "x", "titel": "t", "spalte": 0, "bis": "2026-02-30"}]), json!([7]), json!({})] {
             assert!(speichern(&o, &tafel(falsch, json!({}))).is_err());
         }
@@ -354,26 +309,13 @@ mod tests {
     }
 
     #[test]
-    fn wiederholung_sprengt_die_tafel_nicht() {
-        let o = std::env::temp_dir().join(format!("stellwerk-voll-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&o);
-        std::fs::create_dir_all(&o).unwrap();
-        let karten: Vec<Value> = (0..500).map(|i| json!({"id": format!("a{i}"), "titel": "t", "spalte": 1, "wieder": "tag"})).collect();
-        speichern(&o, &json!({"karten": karten})).unwrap();
-        assert!(karte(&o, &json!({"id": "a0", "spalte": 3})).unwrap_err().contains("voll"));
-        assert_eq!(liste(&laden(&o).unwrap(), "karten").len(), 500);
-        karte(&o, &json!({"id": "a0", "titel": "geht noch"})).unwrap();
-        let _ = std::fs::remove_dir_all(&o);
-    }
-
-    #[test]
     fn inhalt_passt_zum_stand() {
         let o = std::env::temp_dir().join(format!("stellwerk-stand-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&o);
         std::fs::create_dir_all(&o).unwrap();
         std::thread::scope(|s| {
             let skript = s.spawn(|| (0..200).for_each(|i| drop(karte(&o, &json!({"titel": format!("k{i}")})).unwrap())));
-            let mut gesehen = HashMap::new();
+            let mut gesehen = std::collections::HashMap::new();
             while !skript.is_finished() {
                 let p = laden(&o).unwrap();
                 let n = liste(&p, "karten").len();

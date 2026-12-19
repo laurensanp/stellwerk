@@ -176,15 +176,12 @@ Gespeichert in `planung.json` im Installordner.
 - **Fällig bis:** Eine Karte kann ein Datum haben, dazu eine Uhrzeit (beim Bearbeiten). Es steht als „bis Fr 12.12.“ auf dem Zettel, gelb ab dem Vortag, rot wenn überschritten.
 - **Etiketten:** `#wort` im Titel wird ein farbiges Etikett, jedes Wort immer in derselben Farbe. Ein Klick darauf hebt alle Karten mit diesem Etikett hervor, der Rest wird blass.
   „Etiketten“ im Menü ⋯ listet alle Etiketten mit der Zahl offener Karten.
-- **Fokus:** `F` stellt den Baum unter der Maus (oder den der gewählten Karte) scharf, die anderen treten zurück. Bleibt nach dem Neuladen bestehen.
 - **Verdoppeln:** `D` legt eine Kopie der gewählten Karte direkt darunter an, ohne Datum und Fertig-Vermerk.
 - **Rückgängig:** Strg + Z nimmt die letzten Änderungen an der Planung zurück, Strg + Y holt sie wieder. Nach dem Löschen einer Karte bietet die Meldung oben das auch direkt an.
 - **Dran seit:** Karten in „Dran“ zeigen, wie lange sie dort schon liegen („seit 3 T“), ab 7 Tagen gelb.
-- **Wiederholen:** Im Bearbeiten-Formular täglich, wöchentlich oder monatlich wählen (↻ auf der Karte). Kommt die Karte nach Fertig, steht eine neue in „Geplant“: Häkchen zurückgesetzt, Fälligkeit um einen Tag, eine Woche oder einen Monat weiter.
 - **Dran** klappt rechts eine Liste aller Karten in „Dran“ über alle Projekte auf. Ein Klick holt die Karte in die Mitte.
 - **Woche** zeigt, was in den letzten 7 Tagen fertig wurde, pro Projekt, und wie viel neu dazukam.
 - **Archiv:** „Archivieren“ verschiebt Karten, die seit über 14 Tagen fertig sind, nach `planung-archiv.json`. Der Knopf „Archiv“ zeigt sie, „Zurückholen“ stellt eine wieder in ihre Spalte.
-- **Als Text** kopiert alle offenen Karten als Markdown, pro Projekt und Spalte, zum Einfügen anderswo.
 
 | Taste | macht |
 |---|---|
@@ -194,13 +191,11 @@ Gespeichert in `planung.json` im Installordner.
 | `1`–`4` | Karte in Spalte Ideen … Fertig |
 | Alt + Pfeile | Karte zwischen Spalten und in der Reihenfolge verschieben |
 | `D` | Karte verdoppeln |
-| `F` | Fokus an/aus |
 | `T` | Teilaufgaben der Karte abhaken |
 | `O` | alle Bäume neu anordnen |
 | `/` | suchen, `Enter` nächster, Umschalt + `Enter` voriger Treffer |
 | Strg + Z / Strg + Y | rückgängig / wiederholen (auch Strg + Umschalt + Z) |
-| Strg + Umschalt + C | als Text kopieren |
-| `Esc` | schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter, Fokus |
+| `Esc` | schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter |
 | `?` | alle Tasten |
 
 ## Karten per Skript

@@ -149,9 +149,7 @@
   .vorschlaege button:hover:not(:disabled) { color: var(--tinte); background: #ffffff; border-style: solid; }
   .vorschlaege button::before { content: "+ "; }
 
-  /* @minimap-css: Minimap und Suche auf der Karte */
-  .minimap { position: absolute; right: 12px; bottom: 12px; z-index: 5; padding: 4px; border: 1px solid var(--wand); border-radius: 8px; cursor: pointer; touch-action: none; }
-  .minimap canvas { display: block; width: 180px; height: 120px; border-radius: 5px; }
+  /* Suche auf der Karte */
   .baum { transition: opacity .15s; }
   .baum.such-ab { opacity: .35; }
   .zettel.such-aktuell { outline: 3px solid var(--gelb); outline-offset: 2px; }
@@ -208,8 +206,6 @@
   /* @gruppe-css: Strg + Ziehen wählt Bäume aus */
   .auswahl-rahmen { position: absolute; z-index: 5; border: 1px dashed var(--blau); pointer-events: none; }
   .baum.gewaehlt { outline: 2px solid var(--blau); outline-offset: 3px; }
-  /* @wieder-css: ↻ auf wiederkehrenden Karten */
-  .zettel .wieder { margin-left: 4px; font-size: 13px; }
   /* @dranseit-css: „seit 3 T“ auf Dran-Karten, nutzt .faellig und .bald der Fälligkeit */
   .zettel .faellig + .dran-seit { margin-left: 4px; }
   /* @archiv-css: Archivieren-Link neben „+ ältere“ */
@@ -260,7 +256,6 @@
   /* Fortschritt am Baum: dünne Leiste unten im Namensschild, grün fertig, gelb dran, grau der Rest */
   /* Dran-Liste offen (rechts, 10 px + 260 px): Schilder und Minimap rücken links daneben statt sie zu verdecken */
   .map:has(#dran-liste:not([hidden])) .tasten-hilfe { right: 282px; width: min(340px, calc(100% - 294px)); }
-  .map:has(#dran-liste:not([hidden])) .minimap { right: 282px; }
   .fortschritt { position: absolute; left: 18px; right: 18px; bottom: 4px; height: 3px; border-radius: 2px; }
 
   /* @projekt-planung-css: Planungszeile auf den Projektkarten */
@@ -325,8 +320,6 @@
   .teil-liste { position: absolute; left: 8px; right: 8px; top: 100%; z-index: 7; margin-top: 4px; padding: 6px 8px; list-style: none;
     background: #ffffff; border: 1px solid #f3f5f9; border-radius: 6px; box-shadow: 0 4px 14px rgba(15,27,51,0.09); cursor: default; }
   .teil-liste label { display: flex; gap: 7px; align-items: baseline; padding: 3px 0; font-size: 13px; cursor: pointer; }
-  /* @fokus-css: ein Baum im Fokus, die anderen treten zurück */
-  .welt.fokus .baum:not(.fokus-baum) { opacity: .2; pointer-events: none; }
 
   /* Verlauf als Zeitleiste: Uhrzeit, eine Schiene mit Lämpchen, dann ein kurzer Satz. Gleiches hintereinander wird eine Zeile */
   .chronik { --zeit: 96px; list-style: none; margin: 0; padding: 0; max-width: 760px; }
@@ -789,15 +782,13 @@
   .zettel, .zettel-form, .p-liste, .teil-liste, .etikett-pop, .mehr-menue { background-color: var(--flaeche-2); border-color: var(--rand); color: var(--text); }
   .zettel { box-shadow: none; border-radius: 8px; }
   .zettel:hover { border-color: var(--rand-stark); box-shadow: none; }
-  .zettel .notiz, .zettel .wieder { color: var(--text-2); }
+  .zettel .notiz { color: var(--text-2); }
   .spalte:last-child .zettel .titel { color: var(--text-3); text-decoration-color: var(--text-3); }
   .teile .spur { background: var(--rand); }
   .teile .voll { background: var(--gruen); }
   .vorschlaege button { color: var(--text-2); border-color: var(--rand-stark); background: transparent; }
   .vorschlaege button::before { color: var(--text-3); }
   .aeltere, .archivieren { color: var(--text-2); border-color: var(--rand-stark); background: transparent; }
-  .minimap { background: var(--flaeche); border-color: var(--rand); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
-  .minimap canvas { background: var(--grund); box-shadow: none; }
   .tasten-hilfe, .dran { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
   .tasten-hilfe dd, .woche .summe, .woche .leer, .dran-liste .leer, .dran-liste h4, .woche h4, .woche li .wann, .archiv.woche li .wann { color: var(--text-2); }
   .tasten-hilfe kbd, .mehr-menue kbd { background: var(--flaeche-3); color: var(--text); border: 1px solid var(--rand-stark); box-shadow: none; }
@@ -1023,7 +1014,6 @@
     #a-planung .kopf-gruppe.werkzeuge { display: contents; } #a-planung .mehr { order: 2; }
     #a-planung [data-x="ordnen"], #a-planung .mehr.springen { display: none !important; }   /* der Filter springt schmal selbst zum Projekt */
     #a-planung .planung-kopf .zoom-wert { min-width: 60px; height: 44px; border-radius: 10px; }
-    .minimap { display: none; }
     #a-planung .planung-meldung, #a-planung .rueck-angebot { bottom: calc(var(--leiste) + 15px); }   /* über den Reitern */
     #a-planung .planung-meldung:empty, #a-planung .neue-projekte:empty, #a-planung .baum-neu { display: none; }
     #a-planung .dran, #a-planung .tasten-hilfe { position: fixed; inset: auto 0 var(--leiste); z-index: 30; width: auto; max-height: 65vh; padding: 16px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
@@ -1198,7 +1188,7 @@
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
     --glas-kante: inset 0 0 0 .5px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.12); }
-  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .minimap, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin, #paar) {
+  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin, #paar) {
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
     border-color: transparent; box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .profil-menue, #a-planung :is(.mehr-menue, .tasten-hilfe, .dran) { border-radius: 14px; } .profil-menue button, .mehr-menue button { border-radius: 9px; }
@@ -1588,8 +1578,8 @@
 <section class="ansicht" id="a-planung" hidden aria-labelledby="h-planung">
   <header class="ansicht-kopf planung-kopf"><h2 id="h-planung">Planung</h2><div class="kopf-gruppe sicht-wahl" role="group" aria-label="Darstellung"><button type="button" data-sicht="karte" aria-pressed="true">Karte</button><button type="button" data-sicht="liste" aria-pressed="false">Liste</button><button type="button" data-sicht="zeit" aria-pressed="false">Zeitleiste</button></div><select class="projekt-filter" aria-label="Nach Projekt filtern"></select><span class="leise planung-meldung" role="status"></span>
     <div class="kopf-gruppe" role="group" aria-label="Ansicht"><div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="0" class="zoom-wert" title="Klick: abwechselnd 100 % und alle Bäume ins Bild (0, A)">100 %</button></div><button type="button" data-x="ordnen" title="Alle Bäume lückenlos neu anordnen, rückgängig machbar (O)">Anordnen</button></div>
-    <div class="kopf-gruppe werkzeuge" role="group" aria-label="Werkzeuge"><form class="baum-neu"><select aria-label="Zu Projekt springen" hidden></select></form><details class="mehr springen"><summary title="Zu einem Projekt auf der Karte springen" aria-label="Zu Projekt springen">Zu Projekt <span class="pfeil" aria-hidden="true"></span></summary><div class="mehr-menue springen-menue" role="menu"></div></details><details class="mehr"><summary title="Übersichten, Teilen, Hilfe" aria-label="Weitere Werkzeuge">⋯</summary><div class="mehr-menue"><section aria-label="Übersichten"><h3>Übersichten</h3><!-- @dran-knopf --><button type="button" data-x="dran" aria-pressed="false" aria-controls="dran-liste"><span class="m-titel">Dran <b class="dran-zahl"></b></span><span class="m-text">Alle Karten in „Dran“, über alle Projekte</span></button><button type="button" data-x="woche" aria-expanded="false" aria-controls="woche"><span class="m-titel">Woche</span><span class="m-text">Was in den letzten 7 Tagen fertig wurde</span></button><button type="button" data-x="archiv" aria-expanded="false" aria-controls="archiv"><span class="m-titel">Archiv</span><span class="m-text">Archivierte Karten ansehen und zurückholen</span></button><button type="button" data-x="etiketten" aria-expanded="false"><span class="m-titel">Etiketten</span><span class="m-text">Alle Etiketten mit Anzahl offener Karten, Klick filtert</span></button></section><section aria-label="Teilen"><h3>Teilen</h3><button type="button" data-x="als-text"><span class="m-titel">Als Text kopieren</span><kbd>Strg ⇧ C</kbd><span class="m-text">Offene Karten als Markdown in die Zwischenablage</span></button></section><section aria-label="Hilfe"><h3>Hilfe</h3><button type="button" data-x="hilfe" aria-expanded="false" aria-controls="tasten-hilfe"><span class="m-titel">Tastenkürzel</span><kbd>?</kbd><span class="m-text">Alle Tasten und Mausgesten der Planung</span></button></section></div></details></div></header>
-  <div class="map" tabindex="0" aria-label="Planungskarte, Pfeiltasten bewegen die Karte"><div class="welt"></div><!-- @minimap-html --><section class="tasten-hilfe" id="tasten-hilfe" hidden aria-labelledby="hilfe-titel"><header><h3 id="hilfe-titel">Tastenkürzel</h3><button type="button" data-x="hilfe-zu">Schließen</button></header><dl>
+    <div class="kopf-gruppe werkzeuge" role="group" aria-label="Werkzeuge"><form class="baum-neu"><select aria-label="Zu Projekt springen" hidden></select></form><details class="mehr springen"><summary title="Zu einem Projekt auf der Karte springen" aria-label="Zu Projekt springen">Zu Projekt <span class="pfeil" aria-hidden="true"></span></summary><div class="mehr-menue springen-menue" role="menu"></div></details><details class="mehr"><summary title="Übersichten, Teilen, Hilfe" aria-label="Weitere Werkzeuge">⋯</summary><div class="mehr-menue"><section aria-label="Übersichten"><h3>Übersichten</h3><!-- @dran-knopf --><button type="button" data-x="dran" aria-pressed="false" aria-controls="dran-liste"><span class="m-titel">Dran <b class="dran-zahl"></b></span><span class="m-text">Alle Karten in „Dran“, über alle Projekte</span></button><button type="button" data-x="woche" aria-expanded="false" aria-controls="woche"><span class="m-titel">Woche</span><span class="m-text">Was in den letzten 7 Tagen fertig wurde</span></button><button type="button" data-x="archiv" aria-expanded="false" aria-controls="archiv"><span class="m-titel">Archiv</span><span class="m-text">Archivierte Karten ansehen und zurückholen</span></button><button type="button" data-x="etiketten" aria-expanded="false"><span class="m-titel">Etiketten</span><span class="m-text">Alle Etiketten mit Anzahl offener Karten, Klick filtert</span></button></section><section aria-label="Hilfe"><h3>Hilfe</h3><button type="button" data-x="hilfe" aria-expanded="false" aria-controls="tasten-hilfe"><span class="m-titel">Tastenkürzel</span><kbd>?</kbd><span class="m-text">Alle Tasten und Mausgesten der Planung</span></button></section></div></details></div></header>
+  <div class="map" tabindex="0" aria-label="Planungskarte, Pfeiltasten bewegen die Karte"><div class="welt"></div><section class="tasten-hilfe" id="tasten-hilfe" hidden aria-labelledby="hilfe-titel"><header><h3 id="hilfe-titel">Tastenkürzel</h3><button type="button" data-x="hilfe-zu">Schließen</button></header><dl>
 <dt>Ziehen</dt><dd>Freie Fläche bewegt die Karte, am Namen verschiebt man einen Baum, Karten auch in andere Bäume</dd><dt>Rad</dt><dd>Zoomen, mit <kbd>Strg</kbd> hoch und runter, mit <kbd>Umschalt</kbd> seitlich</dd><dt><kbd>Strg</kbd> + Ziehen</dt><dd>Bäume auswählen, an einer Wurzel ziehen verschiebt alle, <kbd>Esc</kbd> hebt auf</dd>
 <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Vergrößern, verkleinern, 100 %</dd>
 <dt><kbd>A</kbd></dt><dd>Alles zeigen</dd>
@@ -1600,15 +1590,15 @@
 <dt><kbd>Enter</kbd></dt><dd>Karte bearbeiten</dd>
 <dt><kbd>Alt</kbd> + Pfeile</dt><dd>Karte verschieben</dd>
 <dt><kbd>/</kbd></dt><dd>Suchen, <kbd>Enter</kbd> nächster, <kbd>Umschalt</kbd> + <kbd>Enter</kbd> voriger Treffer</dd>
-<dt><kbd>Esc</kbd></dt><dd>Schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter, Fokus. Im Feld: Eingabe abbrechen, Suche leeren</dd>
-<dt><kbd>F</kbd></dt><dd>Fokus auf den Baum unter der Maus oder der gewählten Karte, nochmal F beendet</dd>
+<dt><kbd>Esc</kbd></dt><dd>Schließt eins pro Druck: Etikett-Liste, Hilfe/Woche/Archiv, Etikett-Filter. Im Feld: Eingabe abbrechen, Suche leeren</dd>
+
 <dt><kbd>D</kbd></dt><dd>Gewählte Karte verdoppeln</dd>
 <dt><kbd>T</kbd></dt><dd>Teilaufgaben der Karte abhaken: Pfeile wählen, Leertaste hakt, Esc schließt</dd>
 <dt><kbd>Strg</kbd> + <kbd>Z</kbd></dt><dd>Planung: rückgängig</dd>
 <dt><kbd>Strg</kbd> + <kbd>Y</kbd></dt><dd>Planung: wiederholen (auch Strg + Umschalt + Z)</dd>
-<dt><kbd>Strg</kbd> + <kbd>Umschalt</kbd> + <kbd>C</kbd></dt><dd>Offene Karten als Text kopieren</dd>
+
 <dt><kbd>?</kbd></dt><dd>Diese Hilfe</dd>
-</dl></section><section class="tasten-hilfe woche" id="woche" hidden aria-labelledby="woche-titel"><header><h3 id="woche-titel">Diese Woche erledigt</h3><button type="button" data-x="woche-zu">Schließen</button></header><div class="woche-inhalt"></div></section><section class="tasten-hilfe woche archiv" id="archiv" hidden aria-labelledby="archiv-titel"><header><h3 id="archiv-titel">Archiv</h3><button type="button" data-x="archiv-zu">Schließen</button></header><div class="archiv-inhalt"></div></section><div class="minimap" hidden title="Übersicht: klicken oder ziehen, um dorthin zu springen"><canvas width="180" height="120"></canvas></div><!-- @dran-html --><aside class="dran" id="dran-liste" hidden aria-labelledby="dran-titel"><h3 id="dran-titel">Dran</h3><div class="dran-liste"></div></aside><p class="map-leer">Noch keine Bäume. Oben ein Projekt wählen und „Baum anlegen“.</p></div>
+</dl></section><section class="tasten-hilfe woche" id="woche" hidden aria-labelledby="woche-titel"><header><h3 id="woche-titel">Diese Woche erledigt</h3><button type="button" data-x="woche-zu">Schließen</button></header><div class="woche-inhalt"></div></section><section class="tasten-hilfe woche archiv" id="archiv" hidden aria-labelledby="archiv-titel"><header><h3 id="archiv-titel">Archiv</h3><button type="button" data-x="archiv-zu">Schließen</button></header><div class="archiv-inhalt"></div></section><!-- @dran-html --><aside class="dran" id="dran-liste" hidden aria-labelledby="dran-titel"><h3 id="dran-titel">Dran</h3><div class="dran-liste"></div></aside><p class="map-leer">Noch keine Bäume. Oben ein Projekt wählen und „Baum anlegen“.</p></div>
   <div class="plan-sicht" id="plan-liste" hidden aria-label="Planung als Liste"></div>
   <div class="plan-sicht" id="plan-zeit" hidden aria-label="Planung als Zeitleiste"></div>
 </section>
@@ -4376,7 +4366,6 @@ function planungSpaeter(ms) {
     try {
       await planungSenden();
       pMeldung(OHNE_PC ? 'Auf dem iPhone gespeichert' : 'Gespeichert ' + new Date().toLocaleTimeString('de-DE'));
-      if (planung.karten.some(k => k.spalte === FERTIG && k.wieder)) planungAbgleichen(true).catch(() => {});   // @wieder-js: Server hat die Wiederholung angelegt, sonst löschte der nächste Speicherstand sie
     } catch (e) {
       if (e.gemerkt) return pMeldung(e.message);
       if (e.ohneNetz) {   // Änderung behalten und nachreichen
@@ -4530,9 +4519,8 @@ function blickSetzen(x, y, z = blick.z) {
   flaeche.style.backgroundSize = `${28 * blick.z}px ${28 * blick.z}px`;
   $(planA, '.zoom-wert').textContent = Math.round(blick.z * 100) + ' %';
   localStorage.setItem('planung-blick', JSON.stringify(blick));
-  planA.dispatchEvent(new Event('blick'));   // Minimap folgt
 }
-// Mit Tab erreichte Karten ins Bild schieben. overflow: clip, sonst scrollt der Browser die Fläche dafür selbst und Blick und Minimap stimmen nicht mehr
+// Mit Tab erreichte Karten ins Bild schieben. overflow: clip, sonst scrollt der Browser die Fläche dafür selbst und der Blick stimmt nicht mehr
 flaeche.addEventListener('focusin', ev => {
   if (!welt.contains(ev.target) || !ev.target.matches(':focus-visible')) return;
   const f = flaeche.getBoundingClientRect(), r = ev.target.getBoundingClientRect(), m = 24;
@@ -4639,7 +4627,7 @@ function brettBauen(fokusId) {
   baumAuswahl();
   planungZahl();
   lampenSetzen();
-  planA.dispatchEvent(new Event('karte-neu'));   // Minimap, Dran-Liste und Suche zeichnen nach
+  planA.dispatchEvent(new Event('karte-neu'));   // Dran-Liste und Suche zeichnen nach
   if (fokusId) welt.querySelector(`[data-id="${fokusId}"]`)?.focus({ preventScroll: true });
 }
 
@@ -4776,7 +4764,6 @@ function zettelKnoten(z) {
   const bis = bisKnoten(z);
   if (bis) li.append(bis);
   const seit = dranSeitKnoten(z); if (seit) li.append(seit);   // @dranseit-js
-  if (z.wieder) { const w = knoten('span', 'wieder', '↻'); w.title = 'Wiederholt sich ' + WIEDER[z.wieder] + ': erledigt kommt eine neue Karte nach „Geplant“'; li.append(w); }   // @wieder-js
   // Teilaufgaben: Zeilen „- [ ]“ und „- [x]“ in der Notiz werden ein Fortschrittsbalken, der Rest bleibt Notiz
   const zeilen = (z.notiz || '').split('\n'), teile = zeilen.filter(t => TEIL.test(t));
   const rest = zeilen.filter(t => !TEIL.test(t)).join('\n').trim();
@@ -4849,9 +4836,8 @@ function zettelForm(z, s, k) {
     });
     knoepfe.append(weg);
   }
-  const wieder = knoten('select'); wieder.setAttribute('aria-label', 'Wiederholen'); wieder.append(new Option('Wiederholen: nie', ''), ...Object.entries(WIEDER).map(([w, t]) => new Option(t, w, false, z?.wieder === w)));   // @wieder-js
   const bisZeile = knoten('label', 'bis-zeile'); bisZeile.append(knoten('span', '', 'Fällig bis'), bis, uhr);   // ein leeres Datumsfeld zeigt iOS ohne jeden Text
-  f.append(titel, projekt, notiz, bisZeile, wieder, knoepfe);
+  f.append(titel, projekt, notiz, bisZeile, knoepfe);
   const spalte = sicht === 'liste' || z && schmal.matches ? knoten('select') : null;   // schmal fehlen Tasten und Ziehen, die Liste zeigt leere Spalten nicht
   if (!z && sicht === 'liste') projekt.hidden = true;   // steht schon darüber
   if (spalte) {
@@ -4861,7 +4847,7 @@ function zettelForm(z, s, k) {
   f.addEventListener('submit', ev => {
     ev.preventDefault();
     if (!titel.value.trim()) return titel.focus();
-    const daten = { titel: titel.value.trim(), projekt: projekt.value || null, notiz: notiz.value.trim(), bis: bis.value || null, uhr: bis.value && uhr.value || null, wieder: wieder.value || null };
+    const daten = { titel: titel.value.trim(), projekt: projekt.value || null, notiz: notiz.value.trim(), bis: bis.value || null, uhr: bis.value && uhr.value || null };
     // der alte Baum bleibt stehen, auch wenn seine letzte Karte das Projekt wechselt
     const alt = z ? z.projekt || '' : k || '';
     if (planung.baeume[alt] === undefined) planung.baeume[alt] = null;
@@ -4995,47 +4981,7 @@ new ResizeObserver(() => {
   if (planung && schmal.matches) baumEinpassen();
 }).observe(flaeche);
 
-// @minimap-js: Minimap und Suche auf der Karte
-// Minimap: alle Bäume maßstäblich, der sichtbare Ausschnitt als gelber Rahmen; Klick oder Ziehen holt die Stelle in die Mitte
-const mini = $(planA, '.minimap'), miniC = $(mini, 'canvas');
-let miniMass = null, miniZieht = false;   // Maßstab bleibt beim Ziehen stehen, sonst wandert die Minimap unter dem Zeiger
-function miniZeichnen() {
-  const els = [...welt.querySelectorAll('.baum')];
-  mini.hidden = els.length < 2 || ansicht !== 'planung';
-  if (mini.hidden) return;
-  const baeume = els.map(el => ({ ...planung.baeume[el.dataset.k], b: el.offsetWidth, h: el.offsetHeight, ab: el.classList.contains('such-ab'), fokus: el.dataset.k === planFokus }));
-  const aus = { x: -blick.x / blick.z, y: -blick.y / blick.z, b: flaeche.clientWidth / blick.z, h: flaeche.clientHeight / blick.z };
-  const W = miniC.width, H = miniC.height, rand = 6;
-  if (!miniZieht || !miniMass) {
-    const alle = [...baeume, aus];
-    const x0 = Math.min(...alle.map(q => q.x)), y0 = Math.min(...alle.map(q => q.y));
-    const b = Math.max(...alle.map(q => q.x + q.b)) - x0, h = Math.max(...alle.map(q => q.y + q.h)) - y0;
-    const s = Math.min((W - 2 * rand) / b, (H - 2 * rand) / h);
-    miniMass = { x0, y0, s, ox: (W - b * s) / 2, oy: (H - h * s) / 2 };
-  }
-  const m = miniMass, g = miniC.getContext('2d'), farbe = n => getComputedStyle(planA).getPropertyValue(n).trim();
-  const px = q => [m.ox + (q.x - m.x0) * m.s, m.oy + (q.y - m.y0) * m.s, q.b * m.s, q.h * m.s];
-  g.clearRect(0, 0, W, H);
-  for (const q of baeume) {   // wie auf der Karte: helle Fläche mit Rand
-    const [x, y, b, hh] = px(q);
-    g.globalAlpha = q.ab || (planFokus != null && !q.fokus) ? .35 : 1;
-    g.beginPath(); g.roundRect(x, y, b, hh, 2); g.fillStyle = '#2a2b30'; g.fill();
-    g.lineWidth = q.fokus ? 1.5 : 1; g.strokeStyle = q.fokus ? farbe('--akzent') : '#3b3d43'; g.stroke();
-  }
-  g.globalAlpha = 1; g.fillStyle = 'rgba(255,106,31,.1)'; g.fillRect(...px(aus));
-  g.strokeStyle = farbe('--akzent'); g.lineWidth = 1.5; g.strokeRect(...px(aus));
-}
-function miniZiel(ev) {
-  const r = miniC.getBoundingClientRect(), m = miniMass;
-  const wx = ((ev.clientX - r.left) * miniC.width / r.width - m.ox) / m.s + m.x0;
-  const wy = ((ev.clientY - r.top) * miniC.height / r.height - m.oy) / m.s + m.y0;
-  blickSetzen(flaeche.clientWidth / 2 - wx * blick.z, flaeche.clientHeight / 2 - wy * blick.z);
-}
-mini.addEventListener('pointerdown', ev => { ev.stopPropagation(); miniZieht = true; mini.setPointerCapture(ev.pointerId); miniZiel(ev); });
-mini.addEventListener('pointermove', ev => { if (miniZieht) miniZiel(ev); });
-for (const t of ['pointerup', 'pointercancel']) mini.addEventListener(t, () => { miniZieht = false; miniZeichnen(); });
-mini.addEventListener('wheel', ev => ev.stopPropagation());
-
+// Suche auf der Karte
 // Tastenhilfe: ? oder der Knopf im Kopf öffnen sie, Esc oder Schließen machen sie zu
 const hilfe = document.getElementById('tasten-hilfe'), hilfeKnopf = $(planA, '[data-x="hilfe"]');
 function hilfeZeigen(an) {
@@ -5050,9 +4996,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === '?') { ev.preventDefault(); hilfeZeigen(hilfe.hidden); }
   else if (ev.key === 'Escape' && !hilfe.hidden) { ev.preventDefault(); ev.stopImmediatePropagation(); hilfeZeigen(false); }
 }, true);
-planA.addEventListener('blick', miniZeichnen);
-planA.addEventListener('karte-neu', () => { if (suche.value.trim()) suchen(); planSuche(); miniZeichnen(); });   // suchen() zuerst: frisch gezeichnete Karten tragen noch kein such-weg
-addEventListener('resize', miniZeichnen);
+planA.addEventListener('karte-neu', () => { if (suche.value.trim()) suchen(); planSuche(); });   // suchen() zuerst: frisch gezeichnete Karten tragen noch kein such-weg
 
 // Suche auf der Karte: Bäume ohne Treffer abblenden; Enter springt zum ersten Treffer, jedes weitere Enter zum nächsten
 let suchTreffer = -1;
@@ -5062,7 +5006,7 @@ function planSuche() {
     b.classList.toggle('such-ab', !!w && !b.dataset.k.toLowerCase().includes(w) && !b.querySelector('.zettel:not(.such-weg)'));
   if (!w) for (const z of welt.querySelectorAll('.such-aktuell')) z.classList.remove('such-aktuell');
 }
-suche.addEventListener('input', () => { suchTreffer = -1; planSuche(); miniZeichnen(); });
+suche.addEventListener('input', () => { suchTreffer = -1; planSuche(); });
 suche.addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ansicht !== 'planung' || !suche.value.trim()) return;
   ev.preventDefault();
@@ -5143,8 +5087,6 @@ function auswahlRahmen(ev) {
 }
 planA.addEventListener('karte-neu', () => auswahlSetzen([...gruppe].filter(n => planung.baeume[n])));   // nach dem Neuzeichnen wieder markieren
 flaeche.addEventListener('keydown', ev => { if (ev.key === 'Escape' && gruppe.size) { ev.preventDefault(); auswahlSetzen([]); } });
-// @wieder-js: wiederkehrende Karten; der Server legt beim Wechsel nach „Fertig“ die nächste in „Geplant“ an
-const WIEDER = { tag: 'täglich', woche: 'wöchentlich', monat: 'monatlich' };
 // @dranseit-js: wie lange eine Karte schon in „Dran“ liegt; ab 7 Tagen gelb wie „bald fällig“
 function dranSeitKnoten(z) {
   if (z.spalte !== DRAN || !z.dran_seit) return null;
@@ -5289,39 +5231,6 @@ document.addEventListener('click', ev => {   // schmal sind sie ein Blatt von un
 });
 dranZeigen(!schmal.matches && localStorage.getItem('stellwerk-dran') === '1');
 
-// @export-js: Planung als Markdown kopieren, zum Einfügen anderswo
-function planungMarkdown() {
-  const teile = [];
-  let zahl = 0;
-  for (const k of baumSchluessel()) {
-    const meine = planung.karten.filter(z => (z.projekt || '') === k && z.spalte < 3);
-    if (!meine.length) continue;
-    teile.push('## ' + projektName(k));
-    planung.spalten.slice(0, 3).forEach((name, s) => {
-      const hier = meine.filter(z => z.spalte === s);
-      if (!hier.length) return;
-      teile.push('', '### ' + name);
-      for (const z of hier) {
-        teile.push('- ' + z.titel + (z.bis ? ` (bis ${bisEtikett(z).kurz})` : ''));
-        for (const zeile of (z.notiz || '').split('\n')) if (zeile.trim()) teile.push('  ' + zeile.trimEnd());   // Teilaufgaben bleiben, eingerückt
-      }
-      zahl += hier.length;
-    });
-    teile.push('');
-  }
-  return { text: teile.join('\n').trim() + '\n', zahl };
-}
-async function planungKopieren() {
-  if (!planung) return;
-  const { text, zahl } = planungMarkdown();
-  try { await navigator.clipboard.writeText(text); }
-  catch (e) {   // ohne Clipboard-API (oder ohne Fokus): altes execCommand über ein unsichtbares Textfeld
-    const t = knoten('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0;left:-9999px';
-    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
-  }
-  pMeldung('In die Zwischenablage kopiert: ' + zahl + (zahl === 1 ? ' Karte' : ' Karten'));
-}
-$(planA, 'button[data-x="als-text"]').addEventListener('click', planungKopieren);
 // @ordnen-js: Bäume als Mauerwerk in Spalten: hohe zuerst, jeder in die gerade kürzeste Spalte. Die Spaltenzahl wird so gewählt,
 // dass das Ganze bei „Alles zeigen“ am größten ins Fenster passt. Abstände auf dem 28-px-Punktraster
 function anordnen() {
@@ -5347,11 +5256,6 @@ $(planA, 'button[data-x="ordnen"]').addEventListener('click', ev => {
   anordnen();
   planungSpeichern(); allesZeigen();
   rueckAnbieten('Bäume neu angeordnet');
-});
-document.addEventListener('keydown', ev => {
-  if (ansicht !== 'planung' || !ev.ctrlKey || !ev.shiftKey || ev.key.toLowerCase() !== 'c') return;
-  if (ev.target.closest('input, textarea, select, [contenteditable]')) return;
-  ev.preventDefault(); planungKopieren();
 });
 
 // @rueck-js: Rückgängig in der Planung
@@ -5473,7 +5377,7 @@ function etikettAnzeigeZeichnen() {
   etikettAnzeige.replaceChildren(...teile);
   if (!etikettPop.hidden) etikettPopFuellen(imPop);   // frische Zahlen, Fokus bleibt auf demselben Etikett
 }
-// Esc und Klick daneben schließen die Übersicht; über window, damit Fokus und Filter beim selben Esc bleiben
+// Esc und Klick daneben schließen die Übersicht; über window, damit der Filter beim selben Esc bleibt
 window.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape' || etikettPop.hidden) return;
   ev.stopPropagation(); etikettPopZeigen(false);
@@ -5559,31 +5463,7 @@ document.addEventListener('keydown', ev => {
 });
 planA.addEventListener('karte-neu', () => { if (teilOffen && !teilOffen.el.isConnected) teilOffen = null; });
 
-// @fokus-js: F stellt einen Baum scharf (unter der Maus oder der der gewählten Karte), D verdoppelt die gewählte Karte
-var planFokus = localStorage.getItem('planung-fokus');   // var: miniZeichnen liest ihn, auch vor dieser Zeile
-let fokusMaus = null;
-flaeche.addEventListener('pointermove', ev => { fokusMaus = ev.target.closest?.('.baum')?.dataset.k ?? null; });   // freie Fläche: kein Baum
-const fokusAnzeige = knoten('span', 'etikett-anzeige'); fokusAnzeige.hidden = true;
-etikettAnzeige.after(fokusAnzeige);
-function fokusSetzen(k) {
-  planFokus = k;
-  if (k == null) localStorage.removeItem('planung-fokus'); else localStorage.setItem('planung-fokus', k);
-  fokusAnwenden();
-  if (k != null) zuBaum(k);
-}
-function fokusAnwenden() {
-  if (planFokus != null && planung && !baumSchluessel().includes(planFokus)) { planFokus = null; localStorage.removeItem('planung-fokus'); }
-  welt.classList.toggle('fokus', planFokus != null);
-  for (const el of welt.querySelectorAll('.baum')) el.classList.toggle('fokus-baum', el.dataset.k === planFokus);
-  fokusAnzeige.hidden = planFokus == null;
-  if (planFokus != null) {
-    const x = knoten('button', '', projektName(planFokus) + ' ×'); x.type = 'button'; x.title = 'Fokus beenden (F oder Esc)';
-    x.addEventListener('click', () => fokusSetzen(null));
-    fokusAnzeige.replaceChildren(knoten('span', 'leise', 'Fokus:'), x);
-  }
-  miniZeichnen();
-}
-planA.addEventListener('karte-neu', fokusAnwenden);
+// @verdoppeln-js: D verdoppelt die gewählte Karte
 function verdoppeln(id) {
   const z = planung.karten.find(x => x.id === id);
   if (!z) return;
@@ -5594,18 +5474,9 @@ function verdoppeln(id) {
 document.addEventListener('keydown', ev => {
   if (ansicht !== 'planung' || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   if (ev.target.closest('input, textarea, select, [contenteditable], .zettel-form, #archiv, #woche, #tasten-hilfe')) return;
-  if (ev.key === 'Escape') {
-    if (!etikettFilter && planFokus != null) fokusSetzen(null);   // erst der Etikett-Filter, dann der Fokus
-    return;
-  }
   const t = ev.key.toLowerCase(), karte = document.activeElement?.closest?.('.zettel, .plan-sicht [data-id]');
-  if (t === 'f') {
-    ev.preventDefault();
-    if (planFokus != null) return fokusSetzen(null);
-    const k = karte ? karte.closest('.baum')?.dataset.k : fokusMaus;
-    if (k != null) fokusSetzen(k); else pMeldung('Für den Fokus die Maus auf einen Baum oder eine Karte wählen.');
-  } else if (t === 'd' && karte) { ev.preventDefault(); verdoppeln(karte.dataset.id); }
-}, true);   // Capture: läuft vor dem Esc des Etikett-Filters, sonst wären beide in einem Druck weg
+  if (t === 'd' && karte) { ev.preventDefault(); verdoppeln(karte.dataset.id); }
+});
 
 // Jede Sekunde, nie zwei Abfragen gleichzeitig; im Hintergrund-Tab Pause, dann ruht auch der Server
 async function takt() {
