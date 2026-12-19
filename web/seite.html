@@ -3616,9 +3616,15 @@ function sgFolgen() {
   const unter = document.elementFromPoint(z.x, z.y), ziel = unter?.closest('.sg-offen') ? $(z.offen, '.sg-tag') : unter?.closest('.sg-tag, .sg-frei');
   if (ziel !== z.ziel) {
     z.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); z.ziel = ziel; clearTimeout(z.warte);
-    if (ziel?.matches('.sg-tag:not(:has(> .sg-achse))')) z.warte = setTimeout(sgTagOeffnen, 350, +ziel.dataset.tag);   // nur wer stehen bleibt, nicht wer darüber hinwegzieht
+    // am Handy mit sichtbarer Woche: der Tag darunter wird zum Fahrplan, abgelegt wird in seine freien Zeiten; sonst geht ein Tag daneben auf
+    if (ziel?.matches('.sg-tag:not(:has(> .sg-achse))')) z.warte = setTimeout(sgSchmal.matches && !z.woche ? sgTagWechseln : sgTagOeffnen, 350, +ziel.dataset.tag);   // nur wer stehen bleibt, nicht wer darüber hinwegzieht
   }
   sgZielzeit(z);
+}
+function sgTagWechseln(i) {
+  const z = sgZug; if (!z?.geist || i === sgTagWahl) return;
+  sgTagWahl = i; sgZug = null; sgWocheZeigen(...sgZuletzt); sgZug = z;   // während des Ziehens zeichnet die Woche sonst nicht neu
+  z.ziel = null; sgFolgen();
 }
 // Über einem Tag stehen geblieben: er geht auf, und die Höhe darin ist die Uhrzeit. Er liegt neben der Tagesleiste, dort, wo mehr Platz ist
 function sgTagOeffnen(i) {
