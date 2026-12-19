@@ -87,6 +87,10 @@ Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
 Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` oder `notifications`). Sehen kann ihn nur, wer im Stellwerk mit demselben GitHub-Konto angemeldet ist.
 
+## Chats
+
+Die vier Agenten aus dem Repo `agenten`, einzeln oder als Gruppe, wie im Reiter „Chats“ der iPhone-App. Unter „Verbindung“ einmal das Zugangs-Token eintragen, das `install.ps1` der Agenten am Ende zeigt. Es bleibt nur in diesem Browser. Am PC verbindet sich die Seite mit `127.0.0.1:8765`, über die Tailscale-Adresse mit Port 8443 desselben Namens. Enter schickt, Umschalt + Enter macht eine neue Zeile.
+
 ## Programme
 
 Die Seite „Programme“ zeigt, was auf dem PC gerade offen ist, etwa Browser und Spotify, mit Symbol, Fenstertitel, CPU und RAM.

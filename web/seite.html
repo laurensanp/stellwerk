@@ -1360,6 +1360,54 @@
   .p-projekt .p-liste { position: relative; } .p-zeile.wischt { transition: none; position: relative; z-index: 1; background: var(--flaeche-3); }
   .p-wisch { position: absolute; inset-inline: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; overflow: hidden; font-size: 15px; font-weight: 500; color: var(--text-3); background: var(--flaeche); }
   .p-wisch.loeschen { justify-content: flex-end; } .p-wisch.reif { color: #fff; } .p-wisch.loeschen.reif { background: #b3372f; } .p-wisch.archiv.reif { background: #3d4f9e; }
+
+  /* Chats mit den Agenten, wie der Reiter der iPhone-App */
+  .ch-stand { margin-right: auto; }
+  .ch-einrichten { display: grid; gap: 10px; max-width: 420px; margin: 4px 0 18px; }
+  .ch-einrichten label { display: grid; gap: 6px; color: var(--text-2); font-size: 13px; }
+  .ch-einrichten input { font: 14px/1.3 var(--schrift); padding: 9px 11px; }
+  .ch-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ch-rahmen { display: grid; grid-template-columns: 280px 1fr; height: calc(100dvh - 150px); min-height: 420px; border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; background: var(--flaeche); }
+  .ch-liste { list-style: none; margin: 0; padding: 6px; overflow-y: auto; border-right: 1px solid var(--rand); }
+  .ch-liste button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; text-align: left; color: var(--text); cursor: pointer; }
+  .ch-liste button:hover { background: var(--flaeche-2); }
+  .ch-liste button[aria-current="true"] { background: var(--flaeche-3); }
+  .ch-liste .info { min-width: 0; flex: 1; }
+  .ch-liste .oben { display: flex; gap: 8px; align-items: baseline; }
+  .ch-liste .oben b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ch-liste .zeit, .ch-liste .vorschau { color: var(--text-3); font-size: 12.5px; }
+  .ch-liste .vorschau { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ch-liste .neu .oben b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: var(--akzent); vertical-align: middle; }
+  .ch-bild { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 17px; }
+  .ch-feld { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .ch-kopf { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--rand); }
+  .ch-kopf .ch-bild { width: 32px; height: 32px; font-size: 14px; }
+  .ch-kopf b, .ch-kopf span { display: block; }
+  .ch-kopf span { font-size: 12.5px; }
+  .ch-zurueck { display: none; border: 0; box-shadow: none; background: none; font-size: 26px; line-height: 1; padding: 0 6px; color: var(--akzent-text); }
+  .ch-verlauf { list-style: none; margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+  .ch-verlauf .tag { align-self: center; margin: 12px 0 6px; color: var(--text-3); font-size: 12px; }
+  .ch-verlauf .tag b { font-weight: 600; }
+  .ch-verlauf .wer { margin: 8px 0 1px 12px; color: var(--text-3); font-size: 12px; }
+  .ch-blase { max-width: min(560px, 78%); padding: 8px 13px; border-radius: 18px; background: #2b2a29; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; align-self: flex-start; }
+  .ch-blase.ich { align-self: flex-end; background: linear-gradient(#db5712, #c74708); color: #fff; }
+  .ch-blase a { color: inherit; }
+  .ch-blase code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
+  .ch-blase.punkte::after { content: "•••"; letter-spacing: 2px; color: var(--text-3); animation: ch-tippen 1.2s ease-in-out infinite; }
+  @keyframes ch-tippen { 50% { opacity: .35; } }
+  .ch-erwaehnen { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px; }
+  .ch-erwaehnen:not(:empty) { padding-bottom: 8px; }
+  .ch-erwaehnen button { height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13px; }
+  .ch-eingabe { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--rand); }
+  .ch-eingabe textarea { flex: 1; resize: none; min-height: 36px; max-height: 160px; padding: 8px 14px; border-radius: 18px; font: 14px/1.4 var(--text-schrift); }
+  .ch-eingabe button { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--akzent); color: var(--auf-akzent); font-weight: 700; font-size: 17px; }
+  .ch-eingabe button:disabled { opacity: .35; }
+  @media (max-width: 860px) {
+    .ch-rahmen { grid-template-columns: 1fr; height: calc(100dvh - 190px); }
+    .ch-liste { border-right: 0; }
+    .ch-rahmen:not(.drin) .ch-feld, .ch-rahmen.drin .ch-liste { display: none; }
+    .ch-zurueck { display: block; }
+  }
 </style>
 </head>
 <body>
@@ -1403,6 +1451,7 @@
   <symbol id="i-geheim" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M15 8l3 3"/></symbol>
   <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-projekte" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-chats" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3.2A2 2 0 0 1 4 12z"/><path d="M17 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-1 1.7V20l-3-2h-4"/></symbol>
   <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-ordner" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 </svg>
@@ -1413,6 +1462,12 @@
       <button data-ansicht="signale" data-sf="bell"><svg class="ico"><use href="#i-signale"/></svg><span class="name">Signale</span><b class="wert" id="n-signale"></b></button>
       <button data-ansicht="planung" data-sf="checklist"><svg class="ico"><use href="#i-planung"/></svg><span class="name">Planung</span><b class="wert" id="n-planung"></b></button>
       <button data-ansicht="verlauf" data-sf="clock" data-kurz="Verlauf"><svg class="ico"><use href="#i-verlauf"/></svg><span class="name">Verlauf und Logs</span></button>
+    </div>
+  </section>
+  <section>
+    <h2 id="t-agenten">Agenten</h2>
+    <div class="tasten-leiste ansichten" role="group" aria-labelledby="t-agenten">
+      <button data-ansicht="chats" data-sf="bubble.left.and.bubble.right"><svg class="ico"><use href="#i-chats"/></svg><span class="name">Chats</span><b class="wert" id="n-chats"></b></button>
     </div>
   </section>
   <section>
@@ -1601,6 +1656,23 @@
 
 </section>
 
+<section class="ansicht" id="a-chats" hidden aria-labelledby="h-chats">
+  <header class="ansicht-kopf"><h2 id="h-chats">Chats</h2><span class="leise ch-stand" role="status"></span><div class="seiten-tasten"><button type="button" class="ch-verbindung">Verbindung</button></div></header>
+  <form class="ch-einrichten" hidden>
+    <label>Zugangs-Token <input type="password" class="ch-token" autocomplete="off" spellcheck="false" required></label>
+    <p class="hinweis">Zeigt install.ps1 der Agenten am Ende an. Es bleibt nur in diesem Browser.</p>
+    <div class="ch-knoepfe"><button type="submit" class="pn-los">Verbinden</button><button type="button" class="ch-trennen">Trennen und Token löschen</button></div>
+  </form>
+  <div class="ch-rahmen">
+    <ol class="ch-liste" aria-label="Chats"></ol>
+    <div class="ch-feld">
+      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div></div>
+      <ol class="ch-verlauf" aria-live="polite"></ol>
+      <div class="ch-erwaehnen"></div>
+      <form class="ch-eingabe"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" aria-label="Senden">↑</button></form>
+    </div>
+  </div>
+</section>
 <section class="ansicht" id="a-updates" hidden aria-labelledby="h-updates">
   <header class="ansicht-kopf"><h2 id="h-updates">Updates</h2><div class="seiten-tasten"><button data-x="pruefen">Jetzt prüfen</button></div></header>
   <details class="info"><summary title="Erklärung"><span class="stand" role="status">Lädt …</span><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></summary><p class="hinweis">Vergleicht den installierten Stand mit GitHub: die Versionsnummer, wo das Projekt eine hat, sonst das Datum der installierten Dateien mit dem letzten Commit.</p></details>
@@ -2861,6 +2933,7 @@ async function ansichtLaden(neu) {
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
     else if (ansicht === 'autostart') autostartZeigen(await abrufen('/api/autostart'));
     else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
+    else if (ansicht === 'chats') chVerbinden();
     else if (ansicht === 'updates') updatesZeigen(await abrufen('/api/updates' + (neu ? '?neu=1' : '')));
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
   const seite = document.getElementById('a-' + ansicht);
@@ -5900,6 +5973,131 @@ function nurEines(neu) {
 }
 for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el)) nurEines(el); }).observe(el, { attributeFilter: ['open', 'hidden'] });
 
+// Chats mit den Agenten: derselbe WebSocket wie in der iPhone-App, die erste Nachricht ist das Token.
+// Der Dispatcher läuft auf diesem PC (127.0.0.1:8765), von außen über Tailscale auf Port 8443 desselben Namens.
+const CH = { sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const chEl = s => document.querySelector('#a-chats ' + s);
+const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
+const chAgent = id => CH.agenten.find(a => a.id === id);
+const chTitel = c => c === 'gruppe' ? 'Gruppe' : chAgent(c)?.name || c;
+const chRolle = c => c === 'gruppe' ? 'Alle vier, @Name zum Ansprechen' : chAgent(c)?.rolle || '';
+function chBild(c, el = knoten('span', 'ch-bild')) {
+  const a = chAgent(c);
+  el.textContent = a ? a.name[0] : '';
+  el.style.background = a ? `linear-gradient(color-mix(in srgb, ${a.farbe} 80%, #fff), ${a.farbe})`
+    : CH.agenten.length ? `conic-gradient(${CH.agenten.map(x => x.farbe).join(', ')}, ${CH.agenten[0].farbe})` : 'var(--flaeche-3)';
+  return el;
+}
+function chVerbinden() {
+  const token = localStorage.getItem('chats-token');
+  if (CH.sock || CH.abgelehnt || !token) return chZeigen();
+  const s = CH.sock = new WebSocket(chAdresse());
+  s.onopen = () => s.send(JSON.stringify({ typ: 'auth', token }));   // nicht in der Adresse: so steht es in keinem Log
+  s.onmessage = ev => { try { chEmpfangen(JSON.parse(ev.data)); } catch { /* fremdes Format */ } };
+  s.onclose = () => {
+    if (CH.sock !== s) return;   // absichtlich getrennt
+    CH.sock = null; CH.verbunden = false; CH.tippt.clear();
+    if (!CH.abgelehnt) { CH.fehler ||= 'Agenten nicht erreichbar, neuer Versuch läuft.'; setTimeout(chVerbinden, CH.warte); CH.warte = Math.min(CH.warte * 2, 30000); }
+    chZeigen();
+  };
+  chZeigen();
+}
+function chTrennen() { const s = CH.sock; CH.sock = null; CH.verbunden = false; CH.tippt.clear(); s?.close(); }
+function chEmpfangen(e) {
+  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], nachrichten: e.verlauf || [], entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
+  else if (e.typ === 'nachricht' && e.nachricht) {
+    const n = e.nachricht; delete CH.entwuerfe[n.id]; CH.nachrichten.push(n);
+    if (n.von !== 'ich' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
+  } else if (e.typ === 'delta' && e.id) {
+    const alt = CH.entwuerfe[e.id];
+    CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
+  } else if (e.typ === 'tippt') CH.tippt[e.an ? 'add' : 'delete'](e.agent + ':' + e.chat);
+  else return;
+  chZeigen();
+}
+// Fett, kursiv, Code und Links aus dem Markdown der Agenten; alles andere bleibt Text
+function chInhalt(text) {
+  const esc = text.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
+  return esc.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+    .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+}
+const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a, b) => a.toDateString() === b.toDateString();
+  return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+function chZeigen() {
+  const token = !!localStorage.getItem('chats-token'), form = chEl('.ch-einrichten');
+  if (!token) form.hidden = false;
+  chEl('.ch-trennen').hidden = !token;
+  chEl('.ch-rahmen').hidden = !token;
+  chEl('.ch-stand').textContent = !token ? '' : CH.verbunden ? '' : CH.fehler || 'Verbindet …';
+  const n = CH.ungelesen.size; document.getElementById('n-chats').textContent = n || '';
+  if (!token) return;
+  chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
+  // Liste: die Gruppe, dann die vier
+  const letzte = c => CH.nachrichten.findLast(m => m.chat === c);
+  chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.map(a => a.id)].map(c => {
+    const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'info'), oben = knoten('span', 'oben');
+    b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen);
+    oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? zeitpunkt(m.zeit * 1000, false) : ''));
+    const tippt = [...CH.tippt].some(k => k.endsWith(':' + c));
+    info.append(oben, knoten('span', 'vorschau', tippt ? 'schreibt …' : m?.text || chRolle(c)));
+    b.append(chBild(c), info); li.append(b); return li;
+  }));
+  // Verlauf des offenen Chats
+  const c = CH.offen, v = chEl('.ch-verlauf'), unten = v.scrollHeight - v.scrollTop - v.clientHeight < 40;
+  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c);
+  const liste = [...CH.nachrichten.filter(m => m.chat === c), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
+  const teile = []; let vorher = null;
+  for (const m of liste) {
+    const d = new Date(m.zeit * 1000);
+    if (!vorher || m.zeit - vorher.zeit > 3600 || d.toDateString() !== new Date(vorher.zeit * 1000).toDateString()) {
+      const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + zeitpunkt(d, false)); teile.push(t); vorher = null;
+    }
+    if (c === 'gruppe' && m.von !== 'ich' && vorher?.von !== m.von) teile.push(knoten('li', 'wer', chTitel(m.von)));
+    const b = knoten('li', 'ch-blase' + (m.von === 'ich' ? ' ich' : '')); b.innerHTML = chInhalt(m.text); teile.push(b); vorher = m;
+  }
+  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
+  v.replaceChildren(...teile);
+  if (unten) v.scrollTop = v.scrollHeight;
+  chEl('.ch-erwaehnen').replaceChildren(...(c === 'gruppe' ? CH.agenten.map(a => { const b = knoten('button', '', '@' + a.name); b.type = 'button'; b.dataset.name = a.name; return b; }) : []));
+  const ta = chEl('.ch-eingabe textarea');
+  ta.disabled = !CH.verbunden; ta.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
+  chEl('.ch-eingabe button').disabled = !CH.verbunden || !ta.value.trim();
+}
+function chOeffnen(c) {
+  CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); chZeigen();
+  const v = chEl('.ch-verlauf'); v.scrollTop = v.scrollHeight;
+  if (!schmal.matches) chEl('.ch-eingabe textarea').focus();
+}
+chEl('.ch-liste').addEventListener('click', ev => { const b = ev.target.closest('[data-chat]'); if (b) chOeffnen(b.dataset.chat); });
+chEl('.ch-zurueck').addEventListener('click', () => { CH.drin = false; chZeigen(); });
+chEl('.ch-erwaehnen').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-name]'), ta = chEl('.ch-eingabe textarea'); if (!b) return;
+  ta.value = ('@' + b.dataset.name + ' ' + ta.value.replace(/^\s+/, '')); ta.focus(); chZeigen();
+});
+const chTa = chEl('.ch-eingabe textarea');
+chTa.addEventListener('input', () => { chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chEl('.ch-eingabe button').disabled = !CH.verbunden || !chTa.value.trim(); });
+chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); chEl('.ch-eingabe').requestSubmit(); } });
+chEl('.ch-eingabe').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const text = chTa.value.trim(); if (!text || !CH.verbunden) return;
+  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text }));
+  chTa.value = ''; chTa.style.height = 'auto'; chZeigen();
+});
+chEl('.ch-verbindung').addEventListener('click', () => { const f = chEl('.ch-einrichten'); f.hidden = !f.hidden; if (!f.hidden) chEl('.ch-token').focus(); });
+chEl('.ch-einrichten').addEventListener('submit', ev => {
+  ev.preventDefault();
+  localStorage.setItem('chats-token', chEl('.ch-token').value.trim()); chEl('.ch-token').value = '';
+  ev.target.hidden = true; chTrennen(); Object.assign(CH, { abgelehnt: false, fehler: '', warte: 1000 }); chVerbinden();
+});
+chEl('.ch-trennen').addEventListener('click', () => {
+  localStorage.removeItem('chats-token'); chTrennen();
+  Object.assign(CH, { agenten: [], nachrichten: [], entwuerfe: {}, ungelesen: new Set(), abgelehnt: false, fehler: '', drin: false }); chZeigen();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ansicht === 'chats' && CH.ungelesen.delete(CH.offen)) chZeigen(); });
+if (inApp) $(tafel, '[data-ansicht="chats"]').hidden = true;   // die App hat ihre eigenen, nativen Chats
+else if (localStorage.getItem('chats-token')) chVerbinden();   // die Zahl am Menü auch, ohne dass der Reiter offen ist   // die Zahl am Menü auch, ohne dass der Reiter offen ist
+
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
 const start = new URLSearchParams(location.search), startTab = start.get('tab');
 if (['projekte', 'mehr'].includes(startTab)) { if (schmal.matches) teilZeigen(startTab); }
@@ -5910,6 +6108,7 @@ takt();
 addEventListener('resize', () => { for (const k of Object.values(karten)) if (k.offen) platzieren(k); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; laden(); if (ansicht === 'signale') signaleLaden(); });
 addEventListener('online', laden);
+
 </script>
 </body>
 </html>

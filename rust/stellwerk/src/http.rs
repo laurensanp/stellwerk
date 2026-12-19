@@ -292,7 +292,7 @@ impl Anfrage<'_> {
         k.push(("X-Robots-Tag".into(), "noindex, nofollow".into()));
         k.push(("Content-Security-Policy".into(), format!(
             "default-src 'self'; script-src 'self' 'nonce-{}'; style-src 'self' 'unsafe-inline'; \
-             img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self'; frame-ancestors 'none'; \
+             img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' ws://127.0.0.1:8765 wss://*.ts.net:8443; frame-ancestors 'none'; \
              base-uri 'none'; form-action 'self'; object-src 'none'", self.nonce)));
         if self.https() {
             k.push(("Strict-Transport-Security".into(), "max-age=31536000".into()));
