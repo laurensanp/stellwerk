@@ -1117,7 +1117,9 @@
   .zl-gruppe:not(:has(.p-zeile:not(.such-weg))) { display: none; }
   .zl .p-zeile { min-height: 52px; } .zl .p-zeile.zieht { opacity: 1; }
   .zl-name { min-width: 0; } .zl-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .zl-spur { position: relative; align-self: stretch; background: linear-gradient(90deg, var(--rand) 1px, transparent 1px) 0 0 / calc(100% / var(--wochen)) 100%; }
+  /* je Woche ein Strich am Montag, Sa und So leicht blau wie in Signale; die Woche beginnt links mit Montag */
+  .zl-spur { position: relative; align-self: stretch; background: linear-gradient(90deg, var(--rand) 1px, transparent 1px calc(500% / 7), color-mix(in oklab, #9db3f7 9%, transparent) calc(500% / 7)) 0 0 / calc(100% / var(--wochen)) 100%; }
+  .zl .p-zeile { border-radius: 8px; } .zl .p-zeile:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
   .zl-spur::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--heute); width: 2px; margin-left: -1px; background: var(--text-2); pointer-events: none; }
   .zl-balken { --farbe: var(--blau); position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in oklab, var(--farbe) 35%, var(--grund)); cursor: ew-resize; touch-action: pan-y; }
   .zl-balken > span { display: block; height: 100%; background: var(--farbe); }
