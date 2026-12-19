@@ -2559,6 +2559,7 @@ async function stellwerkDatei(f) {
     if (h.hidden) seiten.at(-1)[1].hidden = true;
   }
   const roh = $(el, '.ls-roh'), rohTitel = knoten('h3', 'ls-gruppe', 'Datei'); roh.before(rohTitel); seite('Datei', [rohTitel, roh]); roh.open = true;
+  $(el, '.ls-form').append(leiste);   // Speichern ans Ende, sonst steht es über der Datei-Seite
   const zeigen = s => {
     for (const [x, b] of seiten) { x.classList.toggle('aktiv', x === s); b.setAttribute('aria-current', String(x === s)); }
     leiste.hidden = !s.closest('.ls-form'); localStorage.setItem('ls-seite', $(s, 'h3').textContent);
