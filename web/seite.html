@@ -1367,7 +1367,9 @@
   .ch-einrichten label { display: grid; gap: 6px; color: var(--text-2); font-size: 13px; }
   .ch-einrichten input { font: 14px/1.3 var(--schrift); padding: 9px 11px; }
   .ch-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ch-rahmen { display: grid; grid-template-columns: 280px 1fr; height: calc(100dvh - 150px); min-height: 420px; border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; background: var(--flaeche); }
+  /* füllt die Spalte genau, damit nur Liste und Verlauf scrollen, nie die Seite */
+  #a-chats:not([hidden]) { height: 100%; display: flex; flex-direction: column; padding-bottom: 24px; }
+  .ch-rahmen { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr; border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; background: var(--flaeche); }
   .ch-liste { list-style: none; margin: 0; padding: 6px; overflow-y: auto; border-right: 1px solid var(--rand); }
   .ch-liste button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; text-align: left; color: var(--text); cursor: pointer; }
   .ch-liste button:hover { background: var(--flaeche-2); }
@@ -1403,6 +1405,7 @@
   .ch-eingabe button { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--akzent); color: var(--auf-akzent); font-weight: 700; font-size: 17px; }
   .ch-eingabe button:disabled { opacity: .35; }
   @media (max-width: 860px) {
+    #a-chats:not([hidden]) { height: auto; display: block; }
     .ch-rahmen { grid-template-columns: 1fr; height: calc(100dvh - 190px); }
     .ch-liste { border-right: 0; }
     .ch-rahmen:not(.drin) .ch-feld, .ch-rahmen.drin .ch-liste { display: none; }
