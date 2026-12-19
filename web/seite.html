@@ -1428,7 +1428,15 @@
   .ch-ring circle { fill: none; stroke-width: 3; } .ch-ring .spur { stroke: var(--rand); }
   .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 600; opacity: .7; }
   .ch-ringe + .ch-frist { margin-left: 8px; }
-  .ch-frist { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; }
+  .ch-frist { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; flex: none; }
+  /* Titel und Rolle je eine Zeile mit Auslassung, damit Ringe und Frist rechts Platz behalten */
+  .ch-kopf > div { min-width: 0; flex: 1 1 auto; }
+  .ch-kopf b, .ch-kopf .ch-rolle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-ringe { flex: none; }
+  @media (max-width: 600px) {   /* am Handy nur das Symbol: der Text „⏱ Aus“ wird abgeschnitten, die Auswahl bleibt gleich */
+    .ch-frist { width: 34px; padding: 0 0 0 8px; padding-right: 0 !important; background-image: none; overflow: hidden; text-overflow: clip; word-spacing: 3em; }   /* gegen das allgemeine select mit Pfeil */
+    .ch-kopf { gap: 8px; padding: 10px 12px; }
+  }
   .ch-zurueck { display: none; border: 0; box-shadow: none; background: none; font-size: 26px; line-height: 1; padding: 0 6px; color: var(--akzent-text); }
   .ch-verlauf { list-style: none; margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
   .ch-verlauf .tag { align-self: center; margin: 12px 0 6px; color: var(--text-3); font-size: 12px; }
