@@ -2407,7 +2407,8 @@ function monitoringZeichnen(k, an) {
     + (d.daten || []).map(x => monZeile('Datenordner', maskieren(x))).join('')
     + d.einstellungen.map(x => monZeile('Einstellungen', maskieren(x))).join('')
     + monZeile('Log', maskieren(d.log || 'keins gefunden'))
-    + monZeile('Repo', maskieren(d.git ? d.git + (d.repo ? ' (' + d.repo + ')' : '') : 'keins gefunden'));
+    + monZeile('Repo', maskieren(d.git ? d.git + (d.repo ? ' (' + d.repo + ')' : '') : 'keins gefunden'))
+    + (/^[\w.-]+\/[\w.-]+$/.test(d.repo || '') ? monZeile('Diagramm', `<a href="https://gitdiagram.com/${d.repo}" target="_blank" rel="noopener">Aufbau als Diagramm (gitdiagram.com)</a>`) : '');   // gitdiagram zeichnet öffentliche GitHub-Repos
 
   const html = kennzahlen + '<div class="mon-raster">' + monFlaeche('Prozesse', prozesse) + monFlaeche('Netz', netz)
     + monFlaeche('Verlauf', verlauf) + monFlaeche('Planung', planung) + monFlaeche('Start und Updates', start) + monFlaeche('Dateien', dateien) + '</div>';
