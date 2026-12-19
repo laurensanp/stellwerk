@@ -275,4 +275,4 @@ Ab Werk aus. Wie es über Tailscale Funnel, Caddy oder cloudflared geht, samt OA
 
 [MIT](LICENSE)
 
-Schrift: [Manrope](https://github.com/sharanda/manrope), unter der SIL Open Font License 1.1, liegt in `web/schrift`.
+Schrift: [Newsreader](https://github.com/productiontype/Newsreader), unter der SIL Open Font License 1.1, liegt in `web/schrift`.

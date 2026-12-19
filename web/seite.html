@@ -14,7 +14,7 @@
     document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, user-scalable=no';   // eine App zoomt nicht
   }</script>
 <style>
-  @font-face { font-family: Manrope; src: url(/schrift/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: Newsreader; src: url(/schrift/newsreader.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
   /* Knöpfe und Felder erben die Schrift, sonst nimmt der Browser die Systemschrift */
   button, input, select, textarea { font-family: inherit; }
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
@@ -555,8 +555,8 @@
     --text: #ececee; --text-2: #a6a8ae; --text-3: #8a8d94;
     --gruen: #3fb76f; --gelb: #e2b340; --rot: #e5484d; --blau: #7c9cf5;
     --wand: var(--grund); --pult-tief: var(--grund); --schild: var(--flaeche-2);
-    --gravur: var(--text); --tinte: var(--text); --grau: var(--text-2); --schrift: Manrope, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    --text-schrift: Manrope, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+    --gravur: var(--text); --tinte: var(--text); --grau: var(--text-2); --schrift: Newsreader, Georgia, serif;
+    --text-schrift: Newsreader, Georgia, serif; }
   html, body { background: var(--grund); }
   body { color: var(--text); font: 400 14px/1.5 var(--text-schrift); }
   ::selection { background: var(--akzent); color: var(--auf-akzent); }
