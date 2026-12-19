@@ -57,7 +57,8 @@ Danach einmal neu anmelden. Eigene Skripte brauchen die neuen Header `X-Stellwer
 | 📜 **Log** | letzte Zeilen der neuesten `*.log` im Installordner |
 | ⚙️ **Einstellungen** | `einstellungen*`, `settings*`, `config*` als json/toml/ini/cfg/yaml im Browser bearbeiten, JSON wird vor dem Speichern geprüft |
 | 📁 **Ordner** | Installordner und Repo unter `~\git\<Name>` öffnen |
-| ⬆️ **Update** | über den eigenen Installer des Projekts, öffnet ihn in einer Konsole |
+| ⬆️ **Update** | über den eigenen Installer des Projekts, öffnet ihn in einer Konsole; bei privaten Repos oder offline der `install.ps1` aus `~\git\<Name>` |
+| 🗺️ **Diagramm** | Link zum Aufbau des Repos als Diagramm auf gitdiagram.com |
 | 📱 **Handy** | eigene Ansicht mit fünf Reitern unten; Karten antippen, bearbeiten und verschieben, Planungskarte mit zwei Fingern zoomen; `/?app=1&tab=planung` zeigt die Seite ohne Reiter, für eine App-Hülle |
 
 Die Seite aktualisiert sich jede Sekunde. CPU, RAM und beendete Prozesse kommen sekündlich direkt aus der
@@ -70,6 +71,8 @@ Am PC hat jede Ansicht ihre Adresse (`/?tab=ports`), die Zurück-Taste führt zu
 In der iPhone-App geht fast alles auch, wenn der PC aus ist: Planung samt Archiv, Signale und Kalender-Einstellungen. Änderungen bleiben auf dem iPhone und gehen an den PC, sobald er wieder läuft. Die Termine holt die App dann selbst aus deinen Kalendern. Projekte, Verlauf, Updates und Autostart zeigen den letzten Stand. Auf den PC warten nur Programme, Ports, Geheimnisse, Antworten auf GitHub, neue Kalender und alles, was dort etwas startet oder stoppt.
 
 Unter Einstellungen steht, wie lange die iPhone-App noch läuft. Dort lässt sich auch einstellen, ob sie jeden Tag neu aufgespielt wird und ab welcher Uhrzeit (`"iphone": {"taeglich": true, "ab": "06:00"}`). Das übernimmt `~\git\ios\auffrischen.py` als geplante Aufgabe, sobald das iPhone im WLAN ist. Ist es aus, wird erst aufgespielt, wenn nur noch 5 Tage übrig sind.
+
+**Einstellungen des Stellwerks** sind nach Bereichen geordnet: Termine, Allgemein, Zugang, Projekte, iPhone. Am PC stehen sie links als Liste, am Handy öffnet jeder Bereich eine eigene Seite. Unter Zugang lassen sich der Zugriff übers Netz (`oeffentlich`) und die Anmeldung am PC (`lokal_anmelden`) schalten, unter Projekte die zusätzlichen Ordner (`projekte`) und Adressen (`hosts`) eintragen, eine Zeile je Eintrag. „Datei direkt bearbeiten“ zeigt die ganze `einstellungen.json`.
 
 ## Signale
 
@@ -90,6 +93,8 @@ Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` 
 ## Chats
 
 Die vier Agenten aus dem Repo `agenten`, einzeln oder als Gruppe, wie im Reiter „Chats“ der iPhone-App. Unter „Verbindung“ einmal das Zugangs-Token eintragen, das `install.ps1` der Agenten am Ende zeigt. Es bleibt nur in diesem Browser. Am PC verbindet sich die Seite mit `127.0.0.1:8765`, über die Tailscale-Adresse mit Port 8443 desselben Namens. Enter schickt, Umschalt + Enter macht eine neue Zeile. Mit „+“ gehen bis zu 4 Dateien oder Bilder mit, zusammen höchstens 10 MB. Bilder stehen in der Blase, andere Dateien lassen sich herunterladen.
+
+`@Bruno`, `@Mila`, `@Ida`, `@Kai`, `@Laurens` und `@alle` sind in den Nachrichten hervorgehoben; ein Klick auf einen Bot öffnet seinen Chat. Über „⏱“ im Chat-Kopf werden Nachrichten selbstlöschend wie bei WhatsApp (24 Stunden, 7 Tage, 90 Tage): Ältere verschwinden nur aus der Ansicht, die Bots behalten alles. Die Frist gilt im Browser und in der iPhone-App.
 
 ## Programme
 
