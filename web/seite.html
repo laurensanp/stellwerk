@@ -357,8 +357,15 @@
   .ansicht code { font: 13px Consolas, "Cascadia Mono", monospace; }
 
   .ls-form { max-width: 980px; }
-  .ls-feld { margin: 0 0 26px; padding: 0; border: 0; min-width: 0; }
-  .ls-feld legend { padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; }
+  /* Einstellungen: oben Sprungleiste je Gruppe, jede Einstellung eine Karte, Speichern bleibt unten sichtbar */
+  .ls-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; margin: 18px 0 0; padding: 10px 0; overflow-x: auto; background: var(--grund); scrollbar-width: none; }
+  .ls-nav button { flex: none; height: 32px; min-height: 0; padding: 0 14px; border-radius: 16px; font-size: 13.5px; }
+  .ls-nav button[hidden] { display: none; }
+  .ls-gruppe { scroll-margin-top: 64px; }
+  .ls-feld, .ls-roh { max-width: 720px; box-sizing: border-box; margin: 0 0 12px; padding: 16px 20px 18px; border: 0; border-radius: 16px; min-width: 0; background: var(--flaeche); }
+  .ls-feld legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; } .ls-feld > legend + * { clear: both; }
+  .ls-roh > summary { cursor: pointer; font-weight: 600; } .ls-roh[open] > summary { margin-bottom: 10px; }
+  .ls-leiste { position: sticky; bottom: 0; z-index: 3; max-width: 720px; margin: 4px 0 12px; padding: 12px 0; background: var(--grund); }
   .ls-feld .hinweis { margin-bottom: 10px; }
   .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
   .lk-liste { max-width: 620px; margin: 0 0 12px; padding: 0; list-style: none; } .lk-liste:empty { display: none; }
@@ -372,8 +379,8 @@
   .ls-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ls-zeile .schalter { margin: 0; font-size: 15px; color: var(--text); } .ls-ab { width: 12ch; font-variant-numeric: tabular-nums; }
   .ls-log { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; } .ls-log li { overflow-wrap: anywhere; }
   .ls-port { width: 9ch; font-variant-numeric: tabular-nums; }
-  .ls-gruppe { margin: 28px 0 4px; font: 600 12px/1.4 var(--text-schrift); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); } .ls-gruppe[hidden] { display: none; }
-  .ls-block { display: block; margin-top: 10px; color: var(--text-2); font-size: 14px; } .ls-feld textarea.ls-liste { display: block; width: 100%; max-width: 620px; box-sizing: border-box; margin-top: 6px; font: 13px/1.5 Consolas, monospace; resize: vertical; }
+  .ls-gruppe { margin: 30px 0 10px; font: 600 12px/1.4 var(--text-schrift); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); } .ls-gruppe[hidden] { display: none; }
+  .ls-block { display: block; margin-top: 10px; color: var(--text-2); font-size: 14px; } .ls-feld textarea.ls-liste { display: block; width: 100%; max-width: 620px; box-sizing: border-box; min-height: 0; height: auto; field-sizing: content; min-block-size: calc(2lh + 18px); margin-top: 6px; padding: 8px 10px; font: 13px/1.5 Consolas, monospace; resize: vertical; }
   .ls-fehler { margin: 6px 0 0; font-size: 14px; }
   .ls-fehler:empty { display: none; }
   .ls-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 16px 0; border-top: 1px solid #dde3ec; }
@@ -2519,6 +2526,17 @@ async function stellwerkDatei(f) {
   lsMelden(lsStand ? '' : 'Die Datei ist kein gültiges JSON. Unten unter „Datei direkt bearbeiten“ korrigieren.', lsStand ? '' : 'fehler');
 }
 
+// Sprungleiste aus den Gruppenüberschriften; die iPhone-Gruppe blendet iphoneZeigen() mit ein und aus (Klasse ls-iphone)
+{
+  const el = lsEl(), nav = knoten('nav', 'ls-nav'); nav.setAttribute('aria-label', 'Gruppen');
+  for (const h of el.querySelectorAll('h3.ls-gruppe')) {
+    const b = knoten('button', h.classList.contains('ls-iphone') ? 'ls-iphone' : '', h.textContent); b.type = 'button'; b.hidden = h.hidden;
+    b.addEventListener('click', () => h.scrollIntoView({ behavior: wenigBewegung.matches ? 'auto' : 'smooth', block: 'start' })); nav.append(b);
+  }
+  const roh = $(el, '.ls-roh'), b = knoten('button', '', 'Datei'); b.type = 'button';
+  b.addEventListener('click', () => { roh.open = true; roh.scrollIntoView({ behavior: wenigBewegung.matches ? 'auto' : 'smooth', block: 'start' }); }); nav.append(b);
+  $(el, '.ts-daten').after(nav);
+}
 function formularFuellen() {
   const s = lsStand || {}, el = lsEl();
   $(el, '.ls-port').value = s.port ?? 8090;
