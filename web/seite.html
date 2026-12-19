@@ -374,6 +374,7 @@
     .ls-nav button + button { border-top: 1px solid var(--rand); }
     .ls-nav button::after { content: "›"; margin-left: auto; color: var(--text-3); font-size: 20px; }
     .ls-nav button[aria-current="true"] { background: none; font-weight: inherit; }
+    .ls-leiste { box-shadow: 0 0 0 100vmax var(--grund); clip-path: inset(0 -100vmax -100vmax -100vmax); }   /* deckt bis unter die schwebende Leiste ab, sonst schaut die Karte darunter hervor */
     .ls-zurueck { display: inline-flex; margin: 0 0 10px -6px; height: 36px; min-height: 0; padding: 0 8px; border: 0; background: none; box-shadow: none; color: var(--akzent, var(--text)); font-size: 15px; }
   }
   .ls-feld, .ls-roh { max-width: 720px; box-sizing: border-box; margin: 0 0 12px; padding: 16px 20px 18px; border: 0; border-radius: 16px; min-width: 0; background: var(--flaeche); }
