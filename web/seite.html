@@ -363,8 +363,9 @@
   .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
   .lk-liste { max-width: 620px; margin: 0 0 12px; padding: 0; list-style: none; } .lk-liste:empty { display: none; }
   .lk-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rand); } .lk-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lk-liste small { display: block; color: var(--gelb); } .lk-liste select { display: block; max-width: 100%; min-height: 36px; margin: 4px 0 8px; } .lk-liste li:has(select) { padding-top: 8px; }
-  .lk-liste input[type=color] { flex: none; width: 44px; height: 44px; min-height: 0; padding: 12px; border: 0; background: none; cursor: pointer; }
-  .lk-liste input::-webkit-color-swatch-wrapper { padding: 0; } .lk-liste input::-webkit-color-swatch { border: 0; border-radius: 5px; }
+  .lk-liste li { flex-wrap: wrap; } .lk-liste .lk-farbe { flex: none; width: 20px; height: 20px; min-height: 0; margin: 12px; padding: 0; border: 0; border-radius: 5px; cursor: pointer; box-shadow: none; }
+  .lk-palette { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; padding: 0 0 12px 44px; }
+  .lk-palette button { width: 32px; height: 32px; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 50%; box-shadow: none; cursor: pointer; } .lk-palette button[aria-pressed="true"] { border-color: var(--text); }
   .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   .ls-form input:focus-visible, .ls-kalender input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   .ls-form input[aria-invalid="true"] { border-color: var(--rot); }
@@ -1242,6 +1243,7 @@
   .sg-achse i.jetzt { z-index: 1; left: -4px; width: 12px; height: 12px; border-radius: 50%; transform: translateY(-50%); background: var(--akzent); box-shadow: 0 0 0 4px var(--grund); }
   .sg-achse i.sg-marke { z-index: 3; width: 100%; height: 2px; transform: translateY(-50%); background: #9db3f7; pointer-events: none; }
   .sg .sg-achse > :is(.eigen, .sg-fest):not(i) { position: absolute; left: calc(var(--spuren) + 6px); width: auto; right: 0; margin: -3px 0 0; padding: 0 0 2px; font-size: 14px; line-height: 1.3; }
+  .sg .sg-achse > [data-n]:not(i) { --breite: calc((100% - var(--spuren) - 6px) / var(--n)); left: calc(var(--spuren) + 6px + var(--breite) * var(--s)); right: auto; width: calc(var(--breite) - 4px); }
   .sg-tag :is(.eigen, .sg-fest) > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .sg-achse small { line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1100px) { .sg-woche { column-gap: 4px; } .sg .sg-achse > :is(.eigen, .sg-fest):not(i), .sg .sg-ganz > * { font-size: 12.5px; } .sg-achse small { font-size: 12px; } }
   .sg-geist b { margin-right: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -2531,13 +2533,20 @@ function geaendert() {
 }
 
 const lkEl = () => $(lsEl(), '.ls-kalender');
+const LK_FARBEN = ['#ececee', '#7fd1a3', '#e48fb5', '#b99cf0', '#6fcbd6', '#d0b08c', '#9db3f7', '#f0b45e', '#e8756a', '#a3d977'];
 const lkMelden = (text, art) => { const m = $(lkEl(), '.meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); };
 function lkZeigen(d) {
   lkEl().dataset.an = d.an ? '1' : '';
   $(lkEl(), '.lk-liste').replaceChildren(...(d.kalender || []).map(k => {
-    const li = knoten('li'), farbe = knoten('input'), weg = knoten('button', '', 'Trennen'), name = knoten('span', '', k.name);
-    farbe.type = 'color'; farbe.value = k.farbe; farbe.title = 'Farbe ändern'; farbe.setAttribute('aria-label', 'Farbe von ' + k.name);
-    farbe.addEventListener('change', () => lkSenden({ id: k.id, farbe: farbe.value }, farbe));
+    const li = knoten('li'), farbe = knoten('button', 'lk-farbe'), weg = knoten('button', '', 'Trennen'), name = knoten('span', '', k.name);
+    // feste Palette statt <input type=color>: dessen Wähler stürzte in der iPhone-App ab und meldete die Wahl oft nicht
+    farbe.type = 'button'; farbe.style.background = k.farbe; farbe.title = 'Farbe ändern'; farbe.setAttribute('aria-label', 'Farbe von ' + k.name); farbe.setAttribute('aria-expanded', 'false');
+    const palette = knoten('div', 'lk-palette'); palette.hidden = true;
+    for (const f of LK_FARBEN) {
+      const b = knoten('button'); b.type = 'button'; b.style.background = f; b.setAttribute('aria-label', f); b.setAttribute('aria-pressed', String(f === k.farbe.toLowerCase()));
+      b.addEventListener('click', () => lkSenden({ id: k.id, farbe: f }, farbe)); palette.append(b);
+    }
+    farbe.addEventListener('click', () => { palette.hidden = !palette.hidden; farbe.setAttribute('aria-expanded', String(!palette.hidden)); });
     weg.type = 'button'; weg.setAttribute('aria-label', k.name + ' trennen'); weg.addEventListener('click', () => lkSenden({ id: k.id, weg: true }, weg));
     if (k.leute?.length || k.wer) {
       const wer = knoten('select'), wahl = (wert, text) => { const o = knoten('option', '', text); o.value = wert; wer.append(o); };
@@ -2547,7 +2556,7 @@ function lkZeigen(d) {
       name.append(wer);
     }
     if (k.fehler) name.append(knoten('small', '', k.fehler));
-    li.append(farbe, name, weg);
+    li.append(farbe, name, weg, palette);
     return li;
   }));
   lkMelden(d.fehler && !d.kalender?.length ? d.fehler : '', 'fehler');
@@ -3487,6 +3496,13 @@ function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden,
     ganz.append(...dinge.filter(x => !sgMitZeit(x)).map(x => { const el = eintrag(x, [x.klein]); if (x.teile) el.style.setProperty('--gleis', sgFarbe(x)); return el; }));
     achse.style.height = y(bis) + 'px';
     const zeiten = dinge.filter(sgMitZeit).sort((a, b) => a.zeit - b.zeit), spur = [];
+    // was sich überschneidet, steht nebeneinander, jeder Text neben seiner Spur statt darunter
+    let gruppe = [], gruppeBis = 0;
+    const gruppeSetzen = () => {
+      const n = Math.max(...gruppe.map(([, s]) => s)) + 1;
+      if (n > 1) for (const [el, s] of gruppe) { el.dataset.s = s; el.dataset.n = n; el.style.setProperty('--s', s); el.style.setProperty('--n', n); }
+      gruppe = [];
+    };
     if (!i) {
       const vorbei = setze(knoten('i', 'vorbei'), 0, y(nun)), n = zeiten[0], frei = n ? n.zeit - jetzt : 0;
       achse.append(vorbei, setze(knoten('i', 'jetzt'), y(nun)));
@@ -3497,8 +3513,10 @@ function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden,
       let s = spur.findIndex(bis => bis <= a); if (s < 0) s = spur.length; spur[s] = e;   // Gleichzeitiges liegt nebeneinander
       const t = setze(knoten('i', sgArt(x).trim()), y(a), Math.max(5, y(e) - y(a))); t.style.left = s * 6 + 'px'; if (x.teile) t.style.background = sgFarbe(x);
       const el = setze(eintrag(x, [sgUhr(x.zeit) + (x.bis > x.zeit ? '–' + sgUhr(x.bis) : ''), laeuft && x.bis > jetzt && 'noch ' + sgDauer(x.bis - jetzt), x.info]), y(a)); el.dataset.y = y(a);
-      achse.append(t, el);
+      if (!gruppe.length || a >= gruppeBis) { gruppeSetzen(); gruppeBis = e; } else gruppeBis = Math.max(gruppeBis, e);
+      gruppe.push([el, s]); achse.append(t, el);
     }
+    gruppeSetzen();
     achse.style.setProperty('--spuren', Math.max(1, spur.length) * 6 + 'px');
     li.append(zeit, sgGleis(dinge.filter(x => !sgMitZeit(x)), 1), ganz, achse);   // oben liegt, was den ganzen Tag gilt
     return li;
@@ -3508,9 +3526,13 @@ function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden,
 // Jeder Eintrag steht auf Höhe seiner Uhrzeit; liegt dort noch der vorige, rutscht er darunter
 function sgHoehenSetzen(wo) {
   for (const achse of wo.querySelectorAll('.sg-tag > .sg-achse')) {
-    let frei = 0;
-    for (const el of achse.querySelectorAll('[data-y]')) { const top = Math.max(+el.dataset.y, frei); el.style.top = top + 'px'; frei = top + el.offsetHeight + 4; }
-    achse.style.minHeight = frei + 'px';
+    let voll = 0, frei = [];   // voll: unter dem letzten breiten Eintrag, frei: je Spalte nebeneinander
+    for (const el of achse.querySelectorAll('[data-y]')) {
+      const s = el.dataset.n ? +el.dataset.s : -1, top = Math.max(+el.dataset.y, voll, ...(s < 0 ? frei : [frei[s] || 0])), unten = top + el.offsetHeight + 4;
+      el.style.top = top + 'px';
+      if (s < 0) { voll = unten; frei = []; } else frei[s] = unten;
+    }
+    achse.style.minHeight = Math.max(voll, ...frei) + 'px';
   }
 }
 new ResizeObserver(() => sgHoehenSetzen(sgWoche)).observe(sgWoche);
