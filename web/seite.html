@@ -368,7 +368,7 @@
   .ls-pfad { overflow-wrap: anywhere; } .inhalt:has(#a-stellwerk:not([hidden])) { overflow-x: hidden; overscroll-behavior-x: none; }   /* langer Dateipfad schob die Seite seitlich */
   /* Handy wie Discord am Handy: erst die Liste der Gruppen, ein Tippen öffnet die Seite, „‹ Alle Einstellungen“ führt zurück */
   @media (max-width: 760px) {
-    .ls-rahmen { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .ls-rahmen { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: -10px; } .ls-inhalt > form { margin-top: 0; } .ls-inhalt > form:not(:has(.ls-seite.aktiv)) { display: none; }
     .ls-rahmen.offen .ls-nav, .ls-rahmen:not(.offen) .ls-inhalt { display: none; }
     .ls-nav { position: static; gap: 0; padding: 0; border-radius: 14px; overflow: hidden; background: var(--flaeche); }
     .ls-nav button { display: flex; align-items: center; width: 100%; height: 50px; padding: 0 16px; border-radius: 0; font-size: 16px; font-weight: 400; color: var(--text); }
