@@ -365,6 +365,7 @@
   .ls-nav button[hidden], .ls-seite:not(.aktiv) { display: none; }
   .ls-seite > h3.ls-gruppe { margin: 0 0 14px; font: 600 22px/1.2 var(--schrift); letter-spacing: 0; text-transform: none; color: var(--text); }
   .ls-zurueck { display: none; }
+  .ls-pfad { overflow-wrap: anywhere; } .inhalt:has(#a-stellwerk:not([hidden])) { overflow-x: hidden; overscroll-behavior-x: none; }   /* langer Dateipfad schob die Seite seitlich */
   /* Handy wie Discord am Handy: erst die Liste der Gruppen, ein Tippen öffnet die Seite, „‹ Alle Einstellungen“ führt zurück */
   @media (max-width: 760px) {
     .ls-rahmen { grid-template-columns: minmax(0, 1fr); gap: 0; }
