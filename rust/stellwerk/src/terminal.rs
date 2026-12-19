@@ -113,10 +113,15 @@ pub fn starten(l: &Arc<Stellwerk>, name: &str) -> Result<Value, String> {
         // der Installer beendet das Stellwerk, das Terminal stürbe mit
         return crate::aktionen::aktion(l, name, "update").map(|()| Value::Null);
     }
-    let befehl = format!("irm https://raw.githubusercontent.com/{repo}/main/install.ps1 | iex");
-    // der Installer, der gleich läuft, ist der von GitHub; offline ist der installierte die beste Schätzung
-    let installer = crate::github::installer(repo)
-        .unwrap_or_else(|| l.projekte.lies(&std::path::Path::new(text(p, "ordner")).join("install.ps1")).to_string());
+    // privates Repo (raw.githubusercontent gibt 404) oder offline: der Installer im eigenen Repo-Ordner, sonst der von GitHub
+    let lokal = std::path::Path::new(text(p, "git")).join("install.ps1");
+    let (befehl, installer) = match crate::github::installer(repo) {
+        Some(i) => (format!("irm https://raw.githubusercontent.com/{repo}/main/install.ps1 | iex"), i),
+        None if !text(p, "git").is_empty() && lokal.is_file() => (format!("& {}", ps_text(&lokal.to_string_lossy())), l.projekte.lies(&lokal).to_string()),
+        // offline ist der installierte die beste Schätzung
+        None => (format!("irm https://raw.githubusercontent.com/{repo}/main/install.ps1 | iex"),
+                 l.projekte.lies(&std::path::Path::new(text(p, "ordner")).join("install.ps1")).to_string()),
+    };
     let wahl = if installer.contains("[U]pdate") { "u" } else { "1" };
     let skript = if installer.contains("-Verb RunAs") { erhoeht(&befehl, wahl) } else { befehl.clone() };
     ausfuehren(l, name, &befehl, &skript, wahl).map(Value::String).map_err(|_| "Der Installer ließ sich nicht starten.".into())
