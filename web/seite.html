@@ -1250,6 +1250,8 @@
   .sg-plan { display: none; }
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
+  /* Sa und So heben sich ab: leicht getönt, Name und Zahl in Blau; heute bleibt orange */
+  .sg-tag.we { background: color-mix(in oklab, #9db3f7 7%, transparent); border-radius: 10px; } .sg-tag.we time, .sg-tag.we b, .sg-tag.we .sg-wahl small { color: #9db3f7; }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
   :is(.sg-woche, .sg-offen) .sg-tag time { grid-row: 1; padding-bottom: 12px; } .sg-ganz { grid-row: 2; }
   .sg-tag button, .sg-tag .sg-fest { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--text); font: 400 14.5px/1.35 var(--text-schrift); text-align: left; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
@@ -3431,7 +3433,7 @@ function sgWocheZeigen(p, ablauf) {
   const fokus = sgWoche.contains(document.activeElement) && document.activeElement.closest('.sg-tag').dataset.tag;
   if (sgSchmal.matches) {
     sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
-      const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), b = knoten('button', 'sg-wahl'); d.setDate(d.getDate() + i);
+      const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute') + ((new Date().getDay() + i) % 7 % 6 ? '' : ' we')), b = knoten('button', 'sg-wahl'); d.setDate(d.getDate() + i);
       li.dataset.tag = i; b.type = 'button'; b.setAttribute('aria-pressed', String(i === sgTagWahl));
       b.setAttribute('aria-label', d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + (dinge.length ? anzahl(dinge.length, 'Eintrag', 'Einträge') : 'frei'));
       b.append(knoten('small', '', i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'), knoten('b', '', String(d.getDate())), sgGleis(dinge, i));
@@ -3457,7 +3459,7 @@ function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden,
   if (heute) leiste.append(setze(knoten('span', 'jetzt', sgUhr(jetzt)), y(nun))); uhren.append(leiste);
   wo.style.setProperty('--zwei', 2 * h + 'px');
   wo.replaceChildren(uhren, ...tage.map(({ i, dinge }) => {
-    const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute')), zeit = knoten('time'), ganz = knoten('div', 'sg-ganz'), achse = knoten('div', 'sg-achse'); d.setDate(d.getDate() + i);
+    const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute') + ((new Date().getDay() + i) % 7 % 6 ? '' : ' we')), zeit = knoten('time'), ganz = knoten('div', 'sg-ganz'), achse = knoten('div', 'sg-achse'); d.setDate(d.getDate() + i);
     li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute');
     const eintrag = (x, klein) => {
       const paar = x.teile && (x.teile.length > 1 || sgPartner(x, dinge).length), b = knoten(x.karte || paar ? 'button' : 'div', (x.karte ? 'eigen' : 'sg-fest') + (x.frist ? ' frist' : '')); b.append(knoten('span', '', x.text));
@@ -3564,7 +3566,7 @@ function sgLos() {
   if (sgSchmal.matches ? r.top < oben || r.bottom > unten : Math.min(r.bottom, unten) - Math.max(r.top, oben) < 260) {
     z.woche = knoten('ol', 'sg-schwebt');
     for (let i = 0; i < 7; i++) {
-      const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute')), zeit = knoten('time'); d.setDate(d.getDate() + i);
+      const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute') + ((new Date().getDay() + i) % 7 % 6 ? '' : ' we')), zeit = knoten('time'); d.setDate(d.getDate() + i);
       li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit); z.woche.append(li);
     }
     document.body.append(z.woche); einblenden(z.woche);
