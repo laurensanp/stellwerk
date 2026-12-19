@@ -13,7 +13,7 @@ use std::time::{Duration, Instant, SystemTime};
 const DATEI: &str = "kalender.txt";
 /// von Hand verbundene oder getrennte Titel: `[{"titel": [a, b], "zusammen": true}]`
 const PAARE: &str = "kalender-paare.json";
-const TAGE: i64 = 7;
+const TAGE: i64 = 28; // Signale blättert am PC bis zu 3 Wochen weiter
 const HOECHSTENS: usize = 10;
 /// der Reihe nach für neue Kalender; Blau, Gelb und Orange fehlen, so sehen eigene Karten, Überfälliges und „jetzt“ aus
 const FARBEN: [&str; 6] = ["#ececee", "#7fd1a3", "#e48fb5", "#b99cf0", "#6fcbd6", "#d0b08c"];
@@ -553,7 +553,9 @@ mod tests {
         let d = termine(t, "2026-12-13", crate::utc);
         let kurz: Vec<String> = d.iter().map(|e| format!("{} {} {}", &text(e, "von")[5..16], text(e, "titel"), text(e, "zone"))).collect();
         assert_eq!(kurz, ["12-10T00:00 Urlaub ", "12-12T08:00 Sechsmal UTC", "12-13T08:00 Sechsmal UTC", "12-14T08:00 Sechsmal UTC",
-            "12-14T17:00 Badminton, Halle 2 Europe/Berlin", "12-15T08:00 Ohne Titel UTC", "12-16T19:00 Später Europe/Berlin"]);
+            "12-14T17:00 Badminton, Halle 2 Europe/Berlin", "12-15T08:00 Ohne Titel UTC", "12-16T19:00 Später Europe/Berlin",
+            "12-21T17:00 Badminton, Halle 2 Europe/Berlin", "12-23T17:00 Badminton, Halle 2 Europe/Berlin", "12-24T17:00 Badminton, Halle 2 Europe/Berlin", "12-28T17:00 Badminton, Halle 2 Europe/Berlin", "12-30T17:00 Badminton, Halle 2 Europe/Berlin", "12-31T17:00 Badminton, Halle 2 Europe/Berlin", "01-01T00:00 Neujahr ",
+            "01-04T17:00 Badminton, Halle 2 Europe/Berlin", "01-06T17:00 Badminton, Halle 2 Europe/Berlin", "01-07T17:00 Badminton, Halle 2 Europe/Berlin"]);
         assert_eq!(d.iter().map(|e| text(e, "ort")).filter(|o| !o.is_empty()).collect::<Vec<_>>(), ["Halle 2, Nord"]);
         assert_eq!((text(&d[0], "bis"), &d[0]["ganz"], text(&d[4], "bis")), ("2026-12-16T00:00:00", &json!(true), "2026-12-14T18:30:00"));
         assert_eq!(name(t), "Privat");
@@ -606,7 +608,7 @@ mod tests {
         assert_eq!(tage(abend, "RRULE:FREQ=DAILY;UNTIL=20261215T160000Z"), ["14T17", "15T17"]);
         assert_eq!(tage(abend, "RRULE:FREQ=DAILY;UNTIL=20261215"), ["14T17", "15T17"]);
         assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;UNTIL=20261215T233000Z"), ["14T00", "15T00", "16T00"]);
-        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;UNTIL=99991231T235959Z").len(), 8);
+        assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;UNTIL=99991231T235959Z").len(), 29);   // gestern bis heute + 28
         assert!(tage(";TZID=Europe/Berlin:19600101T003000", "RRULE:FREQ=DAILY;UNTIL=19601231T230000Z").is_empty());
         assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;COUNT=4\nEXDATE:20261215T233000Z"), ["14T00", "15T00", "17T00"]);
         assert_eq!(tage(nacht, "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20261215T233000Z\nDTSTART;TZID=Europe/Berlin:20261216T100000"),

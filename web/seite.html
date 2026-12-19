@@ -1250,6 +1250,8 @@
   .sg-plan { display: none; }
   .sg-tag time { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 13.5px; line-height: 1.2; }
   .sg-tag b { font: 600 24px/34px var(--schrift); font-variant-numeric: tabular-nums; color: var(--text-2); } .sg-tag.voll b { color: var(--text); }
+  .sg-blaettern { display: flex; gap: 4px; margin-left: auto; } .sg-blaettern button { min-width: 34px; height: 30px; padding: 0 10px; }
+  @media (max-width: 760px) { .sg-blaettern { display: none; } }
   /* Sa und So heben sich ab: leicht getönt, Name und Zahl in Blau; heute bleibt orange */
   .sg-tag.we { background: color-mix(in oklab, #9db3f7 7%, transparent); border-radius: 10px; } .sg-tag.we time, .sg-tag.we b, .sg-tag.we .sg-wahl small { color: #9db3f7; }
   .sg-tag.heute time, .sg-tag.heute b { color: var(--akzent-text); }
@@ -1539,7 +1541,7 @@
 <main id="liste"></main>
 
 <section class="ansicht" id="a-signale" hidden aria-labelledby="h-signale">
-  <header class="ansicht-kopf"><h2 id="h-signale">Signale</h2></header>
+  <header class="ansicht-kopf"><h2 id="h-signale">Signale</h2><div class="sg-blaettern" role="group" aria-label="Woche"><button type="button" data-sg="-7" aria-label="Vorige 7 Tage" disabled>‹</button><button type="button" data-sg="0" disabled>Heute</button><button type="button" data-sg="7" aria-label="Nächste 7 Tage">›</button></div></header>
   <div class="sg">
     <ol class="sg-woche" aria-label="Die nächsten sieben Tage"></ol>
     <ol class="sg-plan" aria-label="Der gewählte Tag"></ol>
@@ -3209,13 +3211,14 @@ function sgZusammen(liste, paare = []) {
   return [...new Set(gruppe.values())];
 }
 // @ende-doppelt-js
-function sgTermine() {
+function sgTermine(V = 0) {
   const uhr = d => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0), heute = mittag(Date.now());
+  const ab = new Date(heute); ab.setDate(ab.getDate() + V);
   const farben = Object.fromEntries((sgKalender.kalender || []).map(k => [k.id, k.farbe]));
   const alle = (sgKalender.termine || []).map(x => {
     const von = +sgZeit(x.von, x.ganz ? '' : x.zone), bis = +sgZeit(x.bis, x.ganz ? '' : x.zone_bis ?? x.zone);
-    return { k: x.k, titel: x.titel, wer: x.wer || [], ort: x.ort?.split(',')[0], tag: Math.max(0, Math.round((mittag(von) - heute) / 864e5)), zeit: von, bis, ganz: x.ganz || bis - von >= 864e5, ohneUhr: x.ganz };
-  }).filter(x => x.tag < 7 && mittag(Math.max(x.zeit, x.bis - 1)) >= heute);   // was heute schon vorbei ist, zählt noch: sein Gegenstück kann länger gehen
+    return { k: x.k, titel: x.titel, wer: x.wer || [], ort: x.ort?.split(',')[0], tag: Math.max(V, Math.round((mittag(von) - heute) / 864e5)), zeit: von, bis, ganz: x.ganz || bis - von >= 864e5, ohneUhr: x.ganz };
+  }).filter(x => x.tag < V + 7 && mittag(Math.max(x.zeit, x.bis - 1)) >= +ab);   // was heute schon vorbei ist, zählt noch: sein Gegenstück kann länger gehen
   return sgZusammen(alle, sgKalender.paare).flatMap(teile => {
     teile.sort((a, b) => sgOhneWer(a.titel).length - sgOhneWer(b.titel).length);
     const [x] = teile, zeit = Math.min(...teile.map(t => t.zeit)), bis = Math.max(...teile.map(t => t.bis)), letzter = Math.max(zeit, bis - 1), lang = mittag(letzter) > mittag(zeit);
@@ -3253,20 +3256,20 @@ function sgAntippbar(el, x, dinge) {
   });
 }
 function sgTage(p, ablauf) {
-  const tage = Array.from({ length: 7 }, (_, i) => ({ i, dinge: [] }));
+  const V = sgSchmal.matches ? 0 : sgVersatz, tage = Array.from({ length: 7 }, (_, k) => ({ i: k + V, dinge: [] })), platz = t => V ? t - V : Math.max(0, t);
   for (const z of p.karten.filter(z => z.spalte < p.spalten.length - 1)) {
-    const t = z.bis ? tageBis(z) : 9;
-    if (t < 7) tage[Math.max(0, t)].dinge.push({ karte: { id: z.id, titel: z.titel, bis: z.bis, uhr: z.uhr, spalte: z.spalte }, text: ohneEtikett(z.titel), klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : [z.uhr, z.projekt].filter(Boolean).join(', '), zeit: t >= 0 && z.uhr && +new Date(z.bis + 'T' + z.uhr), info: z.projekt, frist: t < 0 });
+    const t = z.bis ? tageBis(z) : Infinity;   // ohne Datum in keiner Woche
+    if (platz(t) >= 0 && platz(t) < 7) tage[platz(t)].dinge.push({ karte: { id: z.id, titel: z.titel, bis: z.bis, uhr: z.uhr, spalte: z.spalte }, text: ohneEtikett(z.titel), klein: t < 0 ? (t === -1 ? 'seit gestern fällig' : `seit ${-t} Tagen fällig`) : [z.uhr, z.projekt].filter(Boolean).join(', '), zeit: t >= 0 && z.uhr && +new Date(z.bis + 'T' + z.uhr), info: z.projekt, frist: t < 0 });
   }
-  const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : 9;
-  if (t < 7) tage[Math.max(0, t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), zeit: bis > Date.now() && +bis, info: 'neu aufspielen', frist: true });
-  for (const { tag, ...x } of sgTermine()) tage[tag].dinge.push(x);
+  const bis = ablauf && new Date(ablauf), t = bis ? Math.round((new Date(bis).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5) : Infinity;
+  if (platz(t) >= 0 && platz(t) < 7) tage[platz(t)].dinge.unshift({ text: bis < Date.now() ? 'iPhone-App ist abgelaufen' : 'iPhone-App läuft ab', klein: bis < Date.now() ? 'neu aufspielen' : 'um ' + zeitpunkt(bis, false), zeit: bis > Date.now() && +bis, info: 'neu aufspielen', frist: true });
+  for (const { tag, ...x } of sgTermine(V)) tage[tag - V].dinge.push(x);
   for (const { dinge } of tage) dinge.sort((a, b) => !!b.frist - !!a.frist || (a.zeit || Infinity) - (b.zeit || Infinity) || 0);
   return tage;
 }
 // @fahrplan-js: am Handy oben die Woche in einer Zeile, darunter der gewählte Tag als Fahrplan; breiter stehen alle Tage nebeneinander
 const sgSchmal = matchMedia('(max-width: 760px)'), sgPlan = $(sgA, '.sg-plan');
-let sgTagWahl = 0, sgZuletzt = null;
+let sgTagWahl = 0, sgZuletzt = null, sgVersatz = 0;   // sgVersatz: am PC um je 7 Tage geblättert, die i der Tage zählen dann ab heute weiter
 const sgUhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const sgDauer = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return [h && h + ' Std.', m % 60 && m % 60 + ' Min.'].filter(Boolean).join(' '); };
 const sgArt = x => x.frist ? ' frist' : x.karte ? ' eigen' : '';
@@ -3425,6 +3428,18 @@ wischbar(sgPlan, {
   weg: r => { wischt = null; sgPlan.style.transform = ''; sgNebenWeg(); sgTagWaehlen(sgTagWahl - r); },
 });
 sgSchmal.addEventListener('change', () => sgZuletzt && sgWocheZeigen(...sgZuletzt));
+// am PC 7 Tage weiter oder zurück, auch mit den Pfeiltasten; der Kalender liefert 4 Wochen
+function sgBlaettern(n) {
+  const v = n ? Math.max(0, Math.min(21, sgVersatz + n)) : 0;
+  if (v === sgVersatz || !sgZuletzt) return;
+  sgVersatz = v; sgWocheZeigen(...sgZuletzt);
+  for (const b of sgA.querySelectorAll('.sg-blaettern button')) b.disabled = +b.dataset.sg ? !(sgVersatz + +b.dataset.sg >= 0 && sgVersatz + +b.dataset.sg <= 21) : !sgVersatz;
+}
+sgA.querySelector('.sg-blaettern').addEventListener('click', ev => { const b = ev.target.closest('[data-sg]'); if (b) sgBlaettern(+b.dataset.sg); });
+document.addEventListener('keydown', ev => {
+  if (sgA.hidden || sgSchmal.matches || ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.closest?.('input, textarea, select, [contenteditable], dialog') || !/^Arrow(Left|Right)$/.test(ev.key)) return;
+  ev.preventDefault(); sgBlaettern(ev.key === 'ArrowRight' ? 7 : -7);
+});
 function sgWocheZeigen(p, ablauf) {
   const tage = sgTage(p, ablauf), stand = [new Date().toDateString(), Math.floor(Date.now() / 6e4), innerHeight, sgTagWahl, sgSchmal.matches, JSON.stringify(tage)].join();
   sgZuletzt = [p, ablauf];
@@ -3565,7 +3580,7 @@ function sgLos() {
   // ist die Woche nicht ganz zu sehen, schwebt sie herein
   if (sgSchmal.matches ? r.top < oben || r.bottom > unten : Math.min(r.bottom, unten) - Math.max(r.top, oben) < 260) {
     z.woche = knoten('ol', 'sg-schwebt');
-    for (let i = 0; i < 7; i++) {
+    for (let i = sgTage(...sgZuletzt)[0].i, n = i + 7; i < n; i++) {
       const d = new Date(), li = knoten('li', 'sg-tag voll' + (i ? '' : ' heute') + ((new Date().getDay() + i) % 7 % 6 ? '' : ' we')), zeit = knoten('time'); d.setDate(d.getDate() + i);
       li.dataset.tag = i; zeit.append(knoten('b', '', String(d.getDate())), i ? d.toLocaleDateString('de-DE', { weekday: 'short' }) : 'heute'); li.append(zeit); z.woche.append(li);
     }
@@ -3588,7 +3603,7 @@ function sgTagOeffnen(i) {
   const z = sgZug; if (!z?.geist) return;
   const r = (z.woche || sgWoche).getBoundingClientRect(), sicht = document.querySelector('.inhalt').getBoundingClientRect(), kopf = schmal.matches ? document.querySelector('.kopf').offsetHeight : sicht.top;
   const ende = innerHeight - (parseFloat(getComputedStyle(document.querySelector('.inhalt')).paddingBottom) || 0), drunter = ende - r.bottom > r.top - kopf;
-  const oben = drunter ? r.bottom + 8 : kopf + 8, hoch = (drunter ? ende : r.top) - 8 - oben, tag = sgTage(...sgZuletzt)[i];
+  const oben = drunter ? r.bottom + 8 : kopf + 8, hoch = (drunter ? ende : r.top) - 8 - oben, tag = sgTage(...sgZuletzt).find(t => t.i === i);
   z.mass ??= sgMass;
   if (!z.offen) {
     z.offen = knoten('ol', 'sg-offen'); sgPlan.parentElement.append(z.offen);
