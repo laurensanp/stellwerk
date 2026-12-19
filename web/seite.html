@@ -1398,6 +1398,8 @@
   .ch-blase code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
   .ch-blase.punkte::after { content: "•••"; letter-spacing: 2px; color: var(--text-3); animation: ch-tippen 1.2s ease-in-out infinite; }
   @keyframes ch-tippen { 50% { opacity: .35; } }
+  .ch-verlauf .ch-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .ch-verlauf .ch-knoepfe button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 13px; }
   .ch-erwaehnen { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px; }
   .ch-erwaehnen:not(:empty) { padding-bottom: 8px; }
   .ch-erwaehnen button { height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13px; }
@@ -6083,6 +6085,12 @@ function chZeigen() {
     const b = knoten('li', 'ch-blase' + (m.von === 'ich' ? ' ich' : '')); b.innerHTML = chInhalt(m.text || '');
     for (const a of m.anhaenge || []) b.append(chAnhang(a));
     teile.push(b); vorher = m;
+    // Rückfrage eines Bots: Knöpfe nur unter der letzten Nachricht, die Antwort geht an den, der gefragt hat
+    if (m.knoepfe?.length && m === liste.at(-1)) {
+      const k = knoten('li', 'ch-knoepfe');
+      for (const w of m.knoepfe) { const x = knoten('button', '', w); x.type = 'button'; x.dataset.antwort = m.id; x.disabled = !CH.verbunden; k.append(x); }
+      teile.push(k);
+    }
   }
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
   v.replaceChildren(...teile);
@@ -6098,6 +6106,11 @@ function chOeffnen(c) {
   if (!schmal.matches) chEl('.ch-eingabe textarea').focus();
 }
 chEl('.ch-liste').addEventListener('click', ev => { const b = ev.target.closest('[data-chat]'); if (b) chOeffnen(b.dataset.chat); });
+chEl('.ch-verlauf').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-antwort]'); if (!b || !CH.verbunden) return;
+  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text: b.textContent, antwort_auf: b.dataset.antwort }));
+  CH.runter = true; chZeigen(); CH.runter = false;
+});
 chEl('.ch-zurueck').addEventListener('click', () => { CH.drin = false; chZeigen(); });
 chEl('.ch-erwaehnen').addEventListener('click', ev => {
   const b = ev.target.closest('[data-name]'), ta = chEl('.ch-eingabe textarea'); if (!b) return;
