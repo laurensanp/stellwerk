@@ -369,7 +369,9 @@
     .ls-nav button::after { content: "›"; margin-left: auto; color: var(--text-3); font-size: 20px; }
     .ls-nav button[aria-current="true"] { background: none; font-weight: inherit; }
     .ls-leiste { box-shadow: 0 0 0 100vmax var(--grund); clip-path: inset(0 -100vmax -100vmax -100vmax); }   /* deckt bis unter die schwebende Leiste ab, sonst schaut die Karte darunter hervor */
-    .ls-zurueck { display: inline-flex; margin: 0 0 10px -6px; height: 36px; min-height: 0; padding: 0 8px; border: 0; background: none; box-shadow: none; color: var(--akzent, var(--text)); font-size: 15px; }
+    #a-stellwerk .ls-zurueck, #a-stellwerk .ls-zurueck:hover:not(:disabled), #a-stellwerk .ls-zurueck:active:not(:disabled) { display: inline-flex; gap: 4px; margin: 0 0 14px; height: 38px; min-height: 0; padding: 0 16px 0 12px; border: 0; border-radius: 19px;
+      background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante); color: var(--text); font-size: 15px; }
+    #a-stellwerk .ls-zurueck:active:not(:disabled) { transform: scale(.97); }
   }
   .ls-feld, .ls-roh { max-width: 720px; box-sizing: border-box; margin: 0 0 12px; padding: 16px 20px 18px; border: 0; border-radius: 16px; min-width: 0; background: var(--flaeche); }
   .ls-feld legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; } .ls-feld > legend + * { clear: both; }
@@ -462,6 +464,7 @@
 
   .tasten { display: flex; flex-wrap: wrap; margin-top: auto; }
   .gruppe { display: flex; flex-wrap: wrap; border-radius: 5px; }
+  :where(button) { align-items: center; }   /* flex-Knöpfe mit min-height: Text mittig statt oben, Hintergrund und Text decken sich */
   button { cursor: pointer;
     padding: 8px 11px;
     position: relative;
