@@ -89,7 +89,7 @@ Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` 
 
 ## Chats
 
-Die vier Agenten aus dem Repo `agenten`, einzeln oder als Gruppe, wie im Reiter „Chats“ der iPhone-App. Unter „Verbindung“ einmal das Zugangs-Token eintragen, das `install.ps1` der Agenten am Ende zeigt. Es bleibt nur in diesem Browser. Am PC verbindet sich die Seite mit `127.0.0.1:8765`, über die Tailscale-Adresse mit Port 8443 desselben Namens. Enter schickt, Umschalt + Enter macht eine neue Zeile.
+Die vier Agenten aus dem Repo `agenten`, einzeln oder als Gruppe, wie im Reiter „Chats“ der iPhone-App. Unter „Verbindung“ einmal das Zugangs-Token eintragen, das `install.ps1` der Agenten am Ende zeigt. Es bleibt nur in diesem Browser. Am PC verbindet sich die Seite mit `127.0.0.1:8765`, über die Tailscale-Adresse mit Port 8443 desselben Namens. Enter schickt, Umschalt + Enter macht eine neue Zeile. Mit „+“ gehen bis zu 4 Dateien oder Bilder mit, zusammen höchstens 10 MB. Bilder stehen in der Blase, andere Dateien lassen sich herunterladen.
 
 ## Programme
 
