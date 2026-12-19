@@ -32,7 +32,7 @@
 
   /* Seitenleiste wie eine Doku-Navigation: Gruppen mit kleiner Überschrift und Trennlinie, Zeilen mit Strich-Symbol */
   .rahmen { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .tafel { min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+  .tafel { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-x: none; display: flex; flex-direction: column;
     padding: 8px 10px 0; scrollbar-color: #5b6780 transparent; }   /* unten kein Rand: sonst scheint unter der klebenden Kontozeile die Liste durch */
   .tafel > section, .tafel > nav { padding: 14px 0 12px; border-top: 1px solid #dde3ec; }
   .tafel > :first-child { border-top: 0; }
@@ -957,7 +957,7 @@
     body:has(input:focus, textarea:focus) .reiter { display: none; }   /* Tastatur offen: Platz für das Feld */
 
     .rahmen { position: relative; }
-    .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; transform: none; opacity: 1; visibility: hidden; transition: none; }
+    .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; overscroll-behavior-x: none; overflow-x: hidden; transform: none; opacity: 1; visibility: hidden; transition: none; }
     html.tafel-offen .tafel { visibility: visible; }
     .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste, .tafel[data-teil="mehr"] > section:not(:has(button:not(.in-leiste, [hidden]))) { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
     .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; }
