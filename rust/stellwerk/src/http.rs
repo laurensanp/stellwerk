@@ -836,6 +836,23 @@ pub mod tests {
             aus.extend_from_slice(&b[..n]);
             s.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
         }
+        entstuecken(&aus)
+    }
+
+    /// Große Antworten kommen in Stücken; die Grenze darf nicht mitten in einem gesuchten Text liegen
+    fn entstuecken(r: &[u8]) -> String {
+        let finde = |h: &[u8], n: &[u8]| h.windows(n.len()).position(|w| w == n);
+        let Some(i) = finde(r, b"\r\n\r\n").filter(|&i| finde(&r[..i], b"Transfer-Encoding: chunked").is_some()) else {
+            return String::from_utf8_lossy(r).into_owned();
+        };
+        let (mut aus, mut rest) = (r[..i + 4].to_vec(), &r[i + 4..]);
+        while let Some(z) = finde(rest, b"\r\n") {
+            let n = std::str::from_utf8(&rest[..z]).ok().and_then(|g| usize::from_str_radix(g.trim(), 16).ok()).unwrap_or(0);
+            let weiter = &rest[z + 2..];
+            if n == 0 || weiter.len() < n { aus.extend_from_slice(weiter); break; }
+            aus.extend_from_slice(&weiter[..n]);
+            rest = weiter[n..].strip_prefix(b"\r\n").unwrap_or(&weiter[n..]);
+        }
         String::from_utf8_lossy(&aus).into_owned()
     }
 
@@ -884,7 +901,7 @@ pub mod tests {
                 Cookie: {kekse}\r\nConnection: close\r\n\r\n").unwrap();
             let mut b = Vec::new();
             s.read_to_end(&mut b).unwrap();
-            String::from_utf8_lossy(&b).into_owned()
+            entstuecken(&b)
         };
         let teil = |t: &str, von: &str, bis: &str| t.split_once(von).unwrap_or_else(|| panic!("{von} fehlt")).1.split(bis).next().unwrap().to_owned();
 
