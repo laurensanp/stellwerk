@@ -357,11 +357,18 @@
   .ansicht code { font: 13px Consolas, "Cascadia Mono", monospace; }
 
   .ls-form { max-width: 980px; }
-  /* Einstellungen: oben Sprungleiste je Gruppe, jede Einstellung eine Karte, Speichern bleibt unten sichtbar */
-  .ls-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; margin: 18px 0 0; padding: 10px 0; overflow-x: auto; background: var(--grund); scrollbar-width: none; }
-  .ls-nav button { flex: none; height: 32px; min-height: 0; padding: 0 14px; border-radius: 16px; font-size: 13.5px; }
-  .ls-nav button[hidden] { display: none; }
-  .ls-gruppe { scroll-margin-top: 64px; }
+  /* Einstellungen wie in Discord: links die Gruppen, rechts eine Seite mit Karten; schmal stehen die Gruppen oben in einer Zeile */
+  .ls-rahmen { display: grid; grid-template-columns: 190px minmax(0, 720px); gap: 32px; align-items: start; margin-top: 18px; }
+  .ls-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
+  .ls-nav button { justify-content: flex-start; height: 36px; min-height: 0; padding: 0 12px; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--text-2); font-size: 15px; text-align: left; }
+  .ls-nav button:hover { background: color-mix(in oklab, var(--text) 6%, transparent); color: var(--text); } .ls-nav button[aria-current="true"] { background: var(--flaeche); color: var(--text); font-weight: 600; }
+  .ls-nav button[hidden], .ls-seite:not(.aktiv) { display: none; }
+  .ls-seite > h3.ls-gruppe { margin: 0 0 14px; font: 600 22px/1.2 var(--schrift); letter-spacing: 0; text-transform: none; color: var(--text); }
+  @media (max-width: 760px) {
+    .ls-rahmen { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .ls-nav { z-index: 3; flex-direction: row; overflow-x: auto; scrollbar-width: none; background: var(--grund); padding: 8px 0; }
+    .ls-nav button { flex: none; height: 32px; border-radius: 16px; background: var(--flaeche); font-size: 13.5px; }
+  }
   .ls-feld, .ls-roh { max-width: 720px; box-sizing: border-box; margin: 0 0 12px; padding: 16px 20px 18px; border: 0; border-radius: 16px; min-width: 0; background: var(--flaeche); }
   .ls-feld legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font: 600 19px/1.2 var(--schrift); font-stretch: condensed; } .ls-feld > legend + * { clear: both; }
   .ls-roh > summary { cursor: pointer; font-weight: 600; } .ls-roh[open] > summary { margin-bottom: 10px; }
@@ -1666,15 +1673,6 @@
   </form>
 
   <form class="ls-form" novalidate>
-    <h3 class="ls-gruppe ls-iphone" hidden>iPhone</h3>
-    <fieldset class="ls-feld ls-iphone" hidden>
-      <legend>iPhone-App</legend>
-      <p class="hinweis ls-ablauf"></p>
-      <div class="ls-zeile"><button type="button" class="schalter ls-taeglich" role="switch" aria-checked="false"><span class="hebel" aria-hidden="true"></span>Jeden Tag neu aufspielen</button><label>ab <input class="ls-ab" type="time" aria-label="Frühestens um"></label></div>
-      <p class="hinweis">Aus: erst, wenn nur noch 5 Tage übrig sind. Das iPhone muss dafür entsperrt im WLAN sein.</p>
-      <ul class="ls-log leise"></ul>
-    </fieldset>
-
     <h3 class="ls-gruppe">Allgemein</h3>
     <fieldset class="ls-feld">
       <legend>Port</legend>
@@ -1703,6 +1701,15 @@
       <legend>Weitere Projektordner</legend>
       <p class="hinweis">Projekte außerhalb von <code>%LOCALAPPDATA%</code>, ein Ordner je Zeile. <code>%USERPROFILE%</code> und andere Umgebungsvariablen gehen.</p>
       <textarea class="ls-liste" data-schluessel="projekte" rows="3" spellcheck="false" autocomplete="off" aria-label="Weitere Projektordner" placeholder="D:\server"></textarea>
+    </fieldset>
+
+    <h3 class="ls-gruppe ls-iphone" hidden>iPhone</h3>
+    <fieldset class="ls-feld ls-iphone" hidden>
+      <legend>iPhone-App</legend>
+      <p class="hinweis ls-ablauf"></p>
+      <div class="ls-zeile"><button type="button" class="schalter ls-taeglich" role="switch" aria-checked="false"><span class="hebel" aria-hidden="true"></span>Jeden Tag neu aufspielen</button><label>ab <input class="ls-ab" type="time" aria-label="Frühestens um"></label></div>
+      <p class="hinweis">Aus: erst, wenn nur noch 5 Tage übrig sind. Das iPhone muss dafür entsperrt im WLAN sein.</p>
+      <ul class="ls-log leise"></ul>
     </fieldset>
 
     <div class="ls-leiste">
@@ -2526,16 +2533,29 @@ async function stellwerkDatei(f) {
   lsMelden(lsStand ? '' : 'Die Datei ist kein gültiges JSON. Unten unter „Datei direkt bearbeiten“ korrigieren.', lsStand ? '' : 'fehler');
 }
 
-// Sprungleiste aus den Gruppenüberschriften; die iPhone-Gruppe blendet iphoneZeigen() mit ein und aus (Klasse ls-iphone)
+// wie die Einstellungen in Discord: links die Gruppen, rechts nur die gewählte. Die Seiten entstehen aus den Gruppenüberschriften;
+// die iPhone-Gruppe blendet iphoneZeigen() mit ein und aus (Klasse ls-iphone), Speichern gibt es nur, wo etwas zu speichern ist
 {
-  const el = lsEl(), nav = knoten('nav', 'ls-nav'); nav.setAttribute('aria-label', 'Gruppen');
-  for (const h of el.querySelectorAll('h3.ls-gruppe')) {
-    const b = knoten('button', h.classList.contains('ls-iphone') ? 'ls-iphone' : '', h.textContent); b.type = 'button'; b.hidden = h.hidden;
-    b.addEventListener('click', () => h.scrollIntoView({ behavior: wenigBewegung.matches ? 'auto' : 'smooth', block: 'start' })); nav.append(b);
+  const el = lsEl(), rahmen = knoten('div', 'ls-rahmen'), nav = knoten('nav', 'ls-nav'), inhalt = knoten('div', 'ls-inhalt'), leiste = $(el, '.ls-leiste'), seiten = [];
+  nav.setAttribute('aria-label', 'Gruppen');
+  const seite = (titel, teile, iphone) => {
+    const s = knoten('div', 'ls-seite'), b = knoten('button', iphone ? 'ls-iphone' : '', titel); b.type = 'button';
+    teile[0].before(s); s.append(...teile); seiten.push([s, b]); nav.append(b);
+    b.addEventListener('click', () => zeigen(s));
+  };
+  for (const h of [...el.querySelectorAll('h3.ls-gruppe')]) {
+    const teile = [h];
+    for (let n = h.nextElementSibling; n && !n.matches('h3.ls-gruppe, .ls-leiste, .ls-roh'); n = n.nextElementSibling) teile.push(n);
+    seite(h.textContent, teile, h.classList.contains('ls-iphone'));
+    if (h.hidden) seiten.at(-1)[1].hidden = true;
   }
-  const roh = $(el, '.ls-roh'), b = knoten('button', '', 'Datei'); b.type = 'button';
-  b.addEventListener('click', () => { roh.open = true; roh.scrollIntoView({ behavior: wenigBewegung.matches ? 'auto' : 'smooth', block: 'start' }); }); nav.append(b);
-  $(el, '.ts-daten').after(nav);
+  const roh = $(el, '.ls-roh'), rohTitel = knoten('h3', 'ls-gruppe', 'Datei'); roh.before(rohTitel); seite('Datei', [rohTitel, roh]); roh.open = true;
+  const zeigen = s => {
+    for (const [x, b] of seiten) { x.classList.toggle('aktiv', x === s); b.setAttribute('aria-current', String(x === s)); }
+    leiste.hidden = !s.closest('.ls-form'); localStorage.setItem('ls-seite', $(s, 'h3').textContent);
+  };
+  $(el, '.ts-daten').after(rahmen); rahmen.append(nav, inhalt); inhalt.append($(el, '.ls-kalender'), $(el, '.ls-form'));
+  zeigen((seiten.find(([s, b]) => !b.hidden && $(s, 'h3').textContent === localStorage.getItem('ls-seite')) || seiten[0])[0]);
 }
 function formularFuellen() {
   const s = lsStand || {}, el = lsEl();
