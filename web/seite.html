@@ -6059,7 +6059,7 @@ function chZeigen() {
     b.append(chBild(c), info); li.append(b); return li;
   }));
   // Verlauf des offenen Chats
-  const c = CH.offen, v = chEl('.ch-verlauf'), unten = v.scrollHeight - v.scrollTop - v.clientHeight < 40;
+  const c = CH.offen, v = chEl('.ch-verlauf'), war = v.scrollTop, unten = CH.runter || v.scrollHeight - v.scrollTop - v.clientHeight < 40;
   chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c);
   const liste = [...CH.nachrichten.filter(m => m.chat === c), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
   const teile = []; let vorher = null;
@@ -6075,7 +6075,7 @@ function chZeigen() {
   }
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
   v.replaceChildren(...teile);
-  if (unten) v.scrollTop = v.scrollHeight;
+  v.scrollTop = unten ? v.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
   chEl('.ch-erwaehnen').replaceChildren(...(c === 'gruppe' ? CH.agenten.map(a => { const b = knoten('button', '', '@' + a.name); b.type = 'button'; b.dataset.name = a.name; return b; }) : []));
   const ta = chEl('.ch-eingabe textarea');
   ta.disabled = !CH.verbunden; ta.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
@@ -6135,7 +6135,8 @@ chEl('.ch-eingabe').addEventListener('submit', async ev => {
   const text = chTa.value.trim(), dateien = CH.gewaehlt; if ((!text && !dateien.length) || !CH.verbunden) return;
   const anhaenge = await Promise.all(dateien.map(async f => ({ name: f.name, typ: f.type || 'application/octet-stream', daten: await chBase64(f) })));
   CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text, ...(anhaenge.length && { anhaenge }) }));
-  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; chGewaehltZeigen(); chZeigen();
+  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; chGewaehltZeigen();
+  CH.runter = true; chZeigen(); CH.runter = false;   // nach dem Senden immer ans Ende
 });
 chEl('.ch-verbindung').addEventListener('click', () => { const f = chEl('.ch-einrichten'); f.hidden = !f.hidden; if (!f.hidden) chEl('.ch-token').focus(); });
 chEl('.ch-einrichten').addEventListener('submit', ev => {
