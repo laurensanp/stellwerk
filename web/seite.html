@@ -2534,7 +2534,7 @@ async function stellwerkDatei(f) {
   lsDatei = f;
   const text = await (await fetch('/api/datei?p=' + encodeURIComponent(SELBST()) + '&f=' + encodeURIComponent(f))).text();
   $(lsEl(), '.ls-pfad').textContent = f;
-  $(lsEl(), 'textarea').value = text;
+  $(lsEl(), '.ls-roh textarea').value = text;
   lsRohGeaendert = false;
   try { lsStand = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { lsStand = null; }
   formularFuellen();
@@ -2890,7 +2890,7 @@ async function neustarten() {
 
 async function stellwerkSpeichern() {
   let inhalt, portNeu = false;
-  if (lsRohGeaendert) inhalt = $(lsEl(), 'textarea').value;
+  if (lsRohGeaendert) inhalt = $(lsEl(), '.ls-roh textarea').value;
   else {
     if (!pruefen()) return $(lsEl(), '.ls-port').focus();
     const w = formularWerte();
