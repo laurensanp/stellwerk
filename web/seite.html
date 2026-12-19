@@ -1430,6 +1430,8 @@
   .ch-blase { max-width: min(560px, 78%); padding: 8px 13px; border-radius: 18px; background: #2b2a29; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; align-self: flex-start; }
   .ch-blase.ich { align-self: flex-end; background: linear-gradient(#db5712, #c74708); color: #fff; }
   .ch-blase a { color: inherit; }
+  .ch-at { display: inline; padding: 0 3px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 22%, transparent); color: inherit; font: inherit; font-weight: 600; min-height: 0; }
+  button.ch-at:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 38%, transparent); }
   .ch-blase code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
   .ch-blase.punkte::after { content: "•••"; letter-spacing: 2px; color: var(--text-3); animation: ch-tippen 1.2s ease-in-out infinite; }
   @keyframes ch-tippen { 50% { opacity: .35; } }
@@ -6082,7 +6084,13 @@ function chEmpfangen(e) {
 function chInhalt(text) {
   const esc = text.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
   return esc.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
-    .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+    .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+    // @Name: ein Bot öffnet seinen Chat, @Laurens und @alle sind nur hervorgehoben
+    .replace(/(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)/g, (g, vor, n) => {
+      const a = CH.agenten.find(x => x.name.toLowerCase() === n.toLowerCase());
+      return a ? `${vor}<button type="button" class="ch-at" data-zu="${a.id}">@${n}</button>`
+        : /^(laurens|alle)$/i.test(n) ? `${vor}<span class="ch-at">@${n}</span>` : g;
+    });
 }
 const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a, b) => a.toDateString() === b.toDateString();
   return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
@@ -6141,6 +6149,7 @@ function chOeffnen(c) {
 }
 chEl('.ch-liste').addEventListener('click', ev => { const b = ev.target.closest('[data-chat]'); if (b) chOeffnen(b.dataset.chat); });
 chEl('.ch-verlauf').addEventListener('click', ev => {
+  const zu = ev.target.closest('[data-zu]'); if (zu) return chOeffnen(zu.dataset.zu);
   const b = ev.target.closest('[data-antwort]'); if (!b || !CH.verbunden) return;
   CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text: b.textContent, antwort_auf: b.dataset.antwort }));
   CH.runter = true; chZeigen(); CH.runter = false;
