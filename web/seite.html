@@ -1246,6 +1246,15 @@
     .prog button.halt:not(:disabled) { background: color-mix(in srgb, var(--rot) 16%, transparent); } .prog button:not(.prog-name):active:not(:disabled) { filter: brightness(1.25); }
     .prog-fenster li:first-child { border: 0; }
   }
+  /* Update-Fenster am Handy: schwebt als Glas über der Leiste statt dahinter, Kopf in zwei Zeilen statt abgeschnitten */
+  @media (max-width: 860px) {
+    .terminal { left: 8px; right: 8px; bottom: calc(var(--leiste) + 8px); height: min(55vh, 520px); padding: 12px 14px 14px; border: 0; border-radius: 22px;
+      background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.5); }
+    .terminal .monitor-kopf { flex-wrap: wrap; gap: 4px 8px; }
+    .terminal .monitor-kopf h3 { flex: 1; min-width: 0; overflow: visible; white-space: normal; }
+    .terminal .monitor-kopf .pfad { order: 9; flex: 1 0 100%; margin: 0; white-space: normal; overflow: visible; }
+    .terminal-eingabe label { display: none; }
+  }
   @media (prefers-reduced-transparency: reduce) { :root { --glas: var(--flaeche-3); --glas-dicht: var(--flaeche-2); --glas-filter: none; } .kopf::before { background: var(--grund); } }
   /* @signale: was gerade zählt, jede Sache mit ihrem Inhalt statt als Hinweiszeile */
   .sg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px 56px; max-width: 1180px; padding-top: 8px; }
