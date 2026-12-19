@@ -18,10 +18,9 @@ static SEITE_STAND: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     format!("{:x}", h.finish())
 });
 const ANMELDESEITE: &str = include_str!("../../../web/anmelden.html");
-/// Manrope und Newsreader (SIL Open Font License), nur lateinische Zeichen; auch für die Anmeldeseite, also ohne Anmeldung
-const SCHRIFTEN: [(&str, &[u8]); 2] = [
+/// Manrope (SIL Open Font License), nur lateinische Zeichen; auch für die Anmeldeseite, also ohne Anmeldung
+const SCHRIFTEN: [(&str, &[u8]); 1] = [
     ("/schrift/manrope.woff2", include_bytes!("../../../web/schrift/manrope.woff2")),
-    ("/schrift/newsreader.woff2", include_bytes!("../../../web/schrift/newsreader.woff2")),
 ];
 const LOKALE_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 /// So viele Sekunden nach der Anmeldung geht übers Netz, was Befehle ausführt oder Einstellungen ändert
