@@ -1422,6 +1422,7 @@
   .ch-kopf .ch-bild { width: 32px; height: 32px; font-size: 14px; }
   .ch-kopf b, .ch-kopf .ch-rolle { display: block; }
   .ch-kopf .ch-rolle { font-size: 12.5px; }
+  .ch-frist { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; }
   .ch-zurueck { display: none; border: 0; box-shadow: none; background: none; font-size: 26px; line-height: 1; padding: 0 6px; color: var(--akzent-text); }
   .ch-verlauf { list-style: none; margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
   .ch-verlauf .tag { align-self: center; margin: 12px 0 6px; color: var(--text-3); font-size: 12px; }
@@ -1750,7 +1751,7 @@
   <div class="ch-rahmen">
     <ol class="ch-liste" aria-label="Chats"></ol>
     <div class="ch-feld">
-      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div></div>
+      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div><select class="ch-frist" aria-label="Selbstlöschende Nachrichten" title="Selbstlöschende Nachrichten: ältere Nachrichten nur ausblenden, die Bots behalten alles"><option value="0">⏱ Aus</option><option value="86400">⏱ 24 Stunden</option><option value="604800">⏱ 7 Tage</option><option value="7776000">⏱ 90 Tage</option></select></div>
       <ol class="ch-verlauf" aria-live="polite"></ol>
       <div class="ch-erwaehnen"></div>
       <div class="ch-gewaehlt"></div>
@@ -6037,7 +6038,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 
 // Chats mit den Agenten: derselbe WebSocket wie in der iPhone-App, die erste Nachricht ist das Token.
 // Der Dispatcher läuft auf diesem PC (127.0.0.1:8765), von außen über Tailscale auf Port 8443 desselben Namens.
-const CH = { gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6067,7 +6068,8 @@ function chVerbinden() {
 }
 function chTrennen() { const s = CH.sock; CH.sock = null; CH.verbunden = false; CH.tippt.clear(); s?.close(); }
 function chEmpfangen(e) {
-  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], nachrichten: e.verlauf || [], entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], fristen: e.fristen || {}, nachrichten: e.verlauf || [], entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  else if (e.typ === 'frist' && e.chat) CH.fristen[e.chat] = e.sekunden || 0;
   else if (e.typ === 'hinweis') { chEl('.ch-stand').textContent = e.text || ''; return; }
   else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
   else if (e.typ === 'nachricht' && e.nachricht) {
@@ -6094,6 +6096,9 @@ function chInhalt(text) {
 }
 const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a, b) => a.toDateString() === b.toDateString();
   return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+// selbstlöschend: nur die Anzeige, der Server und die Bots behalten alles
+const chSichtbar = m => !CH.fristen[m.chat] || m.zeit >= Date.now() / 1000 - CH.fristen[m.chat];
+const FRIST_TEXT = { 86400: '24 Stunden', 604800: '7 Tage', 7776000: '90 Tage' };
 function chZeigen() {
   const token = !!localStorage.getItem('chats-token'), form = chEl('.ch-einrichten');
   if (!token) form.hidden = false;
@@ -6104,7 +6109,7 @@ function chZeigen() {
   if (!token) return;
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: die Gruppe, dann die vier
-  const letzte = c => CH.nachrichten.findLast(m => m.chat === c);
+  const letzte = c => CH.nachrichten.findLast(m => m.chat === c && chSichtbar(m));
   chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.map(a => a.id)].map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen);
@@ -6116,8 +6121,10 @@ function chZeigen() {
   // Verlauf des offenen Chats
   const c = CH.offen, v = chEl('.ch-verlauf'), war = v.scrollTop, unten = CH.runter || v.scrollHeight - v.scrollTop - v.clientHeight < 40;
   chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c);
-  const liste = [...CH.nachrichten.filter(m => m.chat === c), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
-  const teile = []; let vorher = null;
+  const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
+  const frist = CH.fristen[c] || 0, wahl = chEl('.ch-frist');
+  wahl.value = String(frist); wahl.disabled = !CH.verbunden;
+  const teile = frist ? [knoten('li', 'tag', `⏱ Selbstlöschende Nachrichten: Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus der Ansicht.`)] : []; let vorher = null;
   for (const m of liste) {
     const d = new Date(m.zeit * 1000);
     if (!vorher || m.zeit - vorher.zeit > 3600 || d.toDateString() !== new Date(vorher.zeit * 1000).toDateString()) {
@@ -6154,6 +6161,10 @@ chEl('.ch-verlauf').addEventListener('click', ev => {
   CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text: b.textContent, antwort_auf: b.dataset.antwort }));
   CH.runter = true; chZeigen(); CH.runter = false;
 });
+chEl('.ch-frist').addEventListener('change', ev => {
+  if (CH.verbunden) CH.sock.send(JSON.stringify({ typ: 'frist', chat: CH.offen, sekunden: Number(ev.target.value) }));
+});
+setInterval(() => { if (Object.values(CH.fristen).some(Boolean)) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird
 chEl('.ch-zurueck').addEventListener('click', () => { CH.drin = false; chZeigen(); });
 chEl('.ch-erwaehnen').addEventListener('click', ev => {
   const b = ev.target.closest('[data-name]'), ta = chEl('.ch-eingabe textarea'); if (!b) return;
