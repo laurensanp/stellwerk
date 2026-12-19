@@ -968,7 +968,7 @@
     .tafel, html.tafel-zu .tafel { position: absolute; inset: 0; z-index: 10; width: auto; padding: 4px 8px 16px; border: 0; background: var(--grund); overscroll-behavior: contain; overscroll-behavior-x: none; overflow-x: hidden; transform: none; opacity: 1; visibility: hidden; transition: none; }
     html.tafel-offen .tafel { visibility: visible; }
     .tafel[data-teil="projekte"] > :not(nav), .tafel[data-teil="mehr"] .in-leiste, .tafel[data-teil="mehr"] > section:not(:has(button:not(.in-leiste, [hidden]))) { display: none; }   /* „Mehr“ zeigt, was keinen eigenen Reiter hat */
-    .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; }
+    .tafel[data-teil="mehr"] .tafel-kopf h2 { display: block; } .tafel[data-teil="mehr"] .tafel-kopf { flex-wrap: wrap; }   /* „Projekt hinzufügen“ als eigene Zeile unter der Überschrift */
     .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
     .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
     .tafel .wert { font-size: 14px; }
