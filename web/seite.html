@@ -372,6 +372,8 @@
   .ls-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .ls-zeile .schalter { margin: 0; font-size: 15px; color: var(--text); } .ls-ab { width: 12ch; font-variant-numeric: tabular-nums; }
   .ls-log { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; } .ls-log li { overflow-wrap: anywhere; }
   .ls-port { width: 9ch; font-variant-numeric: tabular-nums; }
+  .ls-gruppe { margin: 28px 0 4px; font: 600 12px/1.4 var(--text-schrift); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); } .ls-gruppe[hidden] { display: none; }
+  .ls-block { display: block; margin-top: 10px; color: var(--text-2); font-size: 14px; } .ls-feld textarea.ls-liste { display: block; width: 100%; max-width: 620px; box-sizing: border-box; margin-top: 6px; font: 13px/1.5 Consolas, monospace; resize: vertical; }
   .ls-fehler { margin: 6px 0 0; font-size: 14px; }
   .ls-fehler:empty { display: none; }
   .ls-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 16px 0; border-top: 1px solid #dde3ec; }
@@ -1644,7 +1646,9 @@
       <div><dt>Prozesse</dt><dd class="ls-prozesse"></dd></div>
     </dl>
 
+
   <form class="ls-kalender" novalidate>
+    <h3 class="ls-gruppe">Termine</h3>
     <fieldset class="ls-feld">
       <legend>Kalender</legend>
       <p class="hinweis">Termine auf „Signale“, jeder Kalender in seiner Farbe. Google: Kalendereinstellungen, „Privatadresse im iCal-Format“. iCloud: Kalender freigeben, „Öffentlicher Kalender“.</p>
@@ -1655,6 +1659,7 @@
   </form>
 
   <form class="ls-form" novalidate>
+    <h3 class="ls-gruppe ls-iphone" hidden>iPhone</h3>
     <fieldset class="ls-feld ls-iphone" hidden>
       <legend>iPhone-App</legend>
       <p class="hinweis ls-ablauf"></p>
@@ -1663,11 +1668,34 @@
       <ul class="ls-log leise"></ul>
     </fieldset>
 
+    <h3 class="ls-gruppe">Allgemein</h3>
     <fieldset class="ls-feld">
       <legend>Port</legend>
       <p class="hinweis">Unter dieser Nummer ist die Seite erreichbar: <span class="ls-vorschau"></span>. Wird erst nach einem Neustart wirksam.</p>
       <input class="ls-port" type="number" aria-label="Port" min="1024" max="65535" inputmode="numeric" aria-describedby="ls-port-fehler">
       <p class="ls-fehler" id="ls-port-fehler" role="alert"></p>
+    </fieldset>
+
+    <h3 class="ls-gruppe">Zugang</h3>
+    <fieldset class="ls-feld">
+      <legend>Von außen</legend>
+      <div class="ls-zeile"><button type="button" class="schalter ls-schalter" data-schluessel="oeffentlich" role="switch" aria-checked="false"><span class="hebel" aria-hidden="true"></span>Auch über das Netz erreichbar</button></div>
+      <p class="hinweis">Aus: nur noch hier am PC unter localhost, auch nicht mehr übers iPhone oder Tailscale. Wirkt sofort nach dem Speichern.</p>
+      <label class="ls-block">Adressen, unter denen die Seite von außen aufgerufen wird, eine je Zeile
+        <textarea class="ls-liste" data-schluessel="hosts" rows="2" spellcheck="false" autocomplete="off" placeholder="name.example.ts.net"></textarea></label>
+    </fieldset>
+    <fieldset class="ls-feld">
+      <legend>Anmeldung</legend>
+      <div class="ls-zeile"><button type="button" class="schalter ls-schalter" data-schluessel="lokal_anmelden" role="switch" aria-checked="false"><span class="hebel" aria-hidden="true"></span>Auch hier am PC anmelden</button></div>
+      <p class="hinweis">Aus: Wer am PC selbst die Seite öffnet, ist ohne Passwort drin. Von außen gilt die Anmeldung immer.</p>
+      <p class="hinweis ls-github"></p>
+    </fieldset>
+
+    <h3 class="ls-gruppe">Projekte</h3>
+    <fieldset class="ls-feld">
+      <legend>Weitere Projektordner</legend>
+      <p class="hinweis">Projekte außerhalb von <code>%LOCALAPPDATA%</code>, ein Ordner je Zeile. <code>%USERPROFILE%</code> und andere Umgebungsvariablen gehen.</p>
+      <textarea class="ls-liste" data-schluessel="projekte" rows="3" spellcheck="false" autocomplete="off" aria-label="Weitere Projektordner" placeholder="D:\server"></textarea>
     </fieldset>
 
     <div class="ls-leiste">
@@ -2497,19 +2525,25 @@ function formularFuellen() {
   const i = { ...IPHONE, ...s.iphone };
   $(el, '.ls-taeglich').setAttribute('aria-checked', String(i.taeglich));
   $(el, '.ls-ab').value = i.ab; $(el, '.ls-ab').disabled = !i.taeglich;
+  for (const b of el.querySelectorAll('.ls-schalter')) b.setAttribute('aria-checked', String(s[b.dataset.schluessel] === true));
+  for (const f of el.querySelectorAll('textarea.ls-liste')) f.value = (Array.isArray(s[f.dataset.schluessel]) ? s[f.dataset.schluessel] : []).join('\n');
+  const g = Array.isArray(s.github_erlaubt) ? s.github_erlaubt.length : 0;
+  $(el, '.ls-github').textContent = g ? `Mit GitHub ${g === 1 ? 'darf sich 1 Konto' : `dürfen sich ${g} Konten`} anmelden. Ändern unter „Datei direkt bearbeiten“ (github_erlaubt).` : 'Anmelden mit GitHub ist aus: github_erlaubt ist leer.';
   pruefen();
 }
 
-// Projektordner kommen über das Fenster „Projekt hinzufügen“; Speichern übernimmt „projekte“ unverändert aus lsStand
+// Projektordner kommen über „Projekt hinzufügen“ oder das Feld „Weitere Projektordner“; unbekannte Schlüssel bleiben beim Speichern erhalten
 const IPHONE = { taeglich: true, ab: '06:00' };   // so liest es auch auffrischen.py, wenn der Schlüssel fehlt
 function formularWerte() {
   const el = lsEl(), w = { port: Number($(el, '.ls-port').value) };
+  for (const b of el.querySelectorAll('.ls-schalter')) w[b.dataset.schluessel] = b.getAttribute('aria-checked') === 'true';
+  for (const f of el.querySelectorAll('textarea.ls-liste')) w[f.dataset.schluessel] = f.value.split('\n').map(z => z.trim()).filter(Boolean);
   if (!$(el, '.ls-iphone').hidden) w.iphone = { taeglich: $(el, '.ls-taeglich').getAttribute('aria-checked') === 'true', ab: $(el, '.ls-ab').value || IPHONE.ab };
   return w;
 }
 async function iphoneZeigen() {
   const el = lsEl(), d = await fetch('/api/iphone').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  $(el, '.ls-iphone').hidden = !d.da;
+  for (const x of el.querySelectorAll('.ls-iphone')) x.hidden = !d.da;
   if (!d.da) return;
   const bis = new Date(d.ablauf), tage = (bis - Date.now()) / 864e5;
   $(el, '.ls-ablauf').textContent = isNaN(tage) ? 'Ablauf unbekannt.' : tage < 0 ? 'Abgelaufen. Beim nächsten Mal im WLAN wird sie neu aufgespielt.'
@@ -2530,7 +2564,8 @@ function pruefen() {
 function geaendert() {
   pruefen();
   const w = formularWerte(), s = lsStand || {};
-  const anders = w.port !== (s.port ?? 8090) || (w.iphone && JSON.stringify(w.iphone) !== JSON.stringify({ ...IPHONE, ...s.iphone }));
+  const anders = w.port !== (s.port ?? 8090) || (w.iphone && JSON.stringify(w.iphone) !== JSON.stringify({ ...IPHONE, ...s.iphone }))
+    || ['oeffentlich', 'lokal_anmelden'].some(k => w[k] !== (s[k] === true)) || ['hosts', 'projekte'].some(k => JSON.stringify(w[k]) !== JSON.stringify(Array.isArray(s[k]) ? s[k] : []));
   lsMelden(anders || lsRohGeaendert ? 'Nicht gespeichert.' : '');
 }
 
@@ -2795,7 +2830,7 @@ lkEl().addEventListener('submit', async ev => {
   if (await lkSenden({ link }, $(lkEl(), '.lk-zeile button'))) feld.value = '';
 });
 
-function lsMelden(text, art) { const m = $(lsEl(), '.meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); }
+function lsMelden(text, art) { const m = $(lsEl(), '.ls-leiste .meldung'); m.textContent = text; m.className = 'meldung ' + (art || ''); }
 
 async function neustarten() {
   lsMelden('Startet neu …');
@@ -2820,13 +2855,15 @@ async function stellwerkSpeichern() {
 }
 
 lsEl().addEventListener('input', ev => {
-  if (ev.target.matches('textarea')) lsRohGeaendert = true;
+  if (ev.target.matches('textarea:not(.ls-liste)')) lsRohGeaendert = true;
   geaendert();
 });
 $(lsEl(), 'form').addEventListener('submit', ev => { ev.preventDefault(); stellwerkSpeichern(); });
 lsEl().addEventListener('click', ev => {
   const t = ev.target.closest('.ls-taeglich');
   if (t) { const an = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(an)); $(lsEl(), '.ls-ab').disabled = !an; geaendert(); }
+  const sch = ev.target.closest('.ls-schalter');
+  if (sch) { sch.setAttribute('aria-checked', String(sch.getAttribute('aria-checked') !== 'true')); geaendert(); }
   const b = ev.target.closest('button[data-ls]');
   if (!b) return;
   if (b.dataset.ls === 'neustart') neustarten();
