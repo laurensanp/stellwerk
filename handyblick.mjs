@@ -1,6 +1,6 @@
 // Zeigt die echte Seite (http://localhost:8090, echte Daten) so, wie die iPhone-App sie lädt, und speichert ein Bildschirmfoto.
 // Gedacht für Claude und zum schnellen Nachsehen am PC: node handyblick.mjs [tab] [bild.png] [--js "code vor dem Foto"]
-// Meldet außerdem alles, was breiter als der Bildschirm ist (daran lässt sich die Seite seitlich ziehen).
+// Meldet außerdem alles, was links oder rechts über den Bildschirm ragt (daran lässt sich die Seite seitlich ziehen).
 // shortcut: Chromium statt WebKit, ohne Notch und Federn am Rand; was nur Safari falsch macht, sieht man hier nicht.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -52,7 +52,7 @@ try {
     const W = innerWidth, zu = [];
     for (const e of document.querySelectorAll('body *')) {
       const b = e.getBoundingClientRect(), s = getComputedStyle(e);
-      if (b.width && b.right > W + 1 && s.visibility !== 'hidden' && !e.closest('[hidden]')) zu.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : '')) + ' bis ' + Math.round(b.right));
+      if (b.width && (b.right > W + 1 || b.left < -1) && s.visibility !== 'hidden' && !e.closest('[hidden]')) zu.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : '')) + ' von ' + Math.round(b.left) + ' bis ' + Math.round(b.right));
     }
     return { titel: document.title, zu_breit: zu.slice(0, 12), x: window.__x };
   })()` });
