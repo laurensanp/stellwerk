@@ -3518,7 +3518,7 @@ function sgAchsen(wo, tage, platz, abends) {   // platz: Höhe für die Stunden,
     }
     gruppeSetzen();
     achse.style.setProperty('--spuren', Math.max(1, spur.length) * 6 + 'px');
-    li.append(zeit, sgGleis(dinge.filter(x => !sgMitZeit(x)), 1), ganz, achse);   // oben liegt, was den ganzen Tag gilt
+    li.append(zeit, sgGleis(dinge, i), ganz, achse);   // der Streifen zeigt den ganzen Tag wie am Handy, darunter was den ganzen Tag gilt
     return li;
   }));
   sgHoehenSetzen(wo);
@@ -4395,6 +4395,22 @@ function lampenSetzen() {
 }
 
 // Karte z in Spalte s setzen, vor die Karte vorId (oder ans Ende der Spalte)
+// Karte ziehen: nahe am Rand scrollt, was darunter scrollbar ist, mit (Spalte, Planung, Seite)
+document.addEventListener('dragover', ev => {
+  if (!zieht) return;
+  let x = false, y = false;
+  for (let el = ev.target instanceof Element ? ev.target : null; el && !(x && y); el = el.parentElement) {
+    const st = getComputedStyle(el), r = el.getBoundingClientRect(), rand = 60, tempo = d => Math.round((rand - d) / 3);
+    if (!y && /auto|scroll/.test(st.overflowY) && el.scrollHeight > el.clientHeight) {
+      y = true;
+      if (ev.clientY < r.top + rand) el.scrollTop -= tempo(ev.clientY - r.top); else if (ev.clientY > r.bottom - rand) el.scrollTop += tempo(r.bottom - ev.clientY);
+    }
+    if (!x && /auto|scroll/.test(st.overflowX) && el.scrollWidth > el.clientWidth) {
+      x = true;
+      if (ev.clientX < r.left + rand) el.scrollLeft -= tempo(ev.clientX - r.left); else if (ev.clientX > r.right - rand) el.scrollLeft += tempo(r.right - ev.clientX);
+    }
+  }
+});
 function verschieben(z, s, vorId) {
   const ks = planung.karten;
   ks.splice(ks.indexOf(z), 1);
