@@ -15,7 +15,8 @@
   }</script>
 <style>
   @font-face { font-family: Manrope; src: url(/schrift/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
-  /* Überschriften in der Serifenschrift; die Regeln weiter unten setzen sonst überall "font" */
+  /* Knöpfe und Felder erben die Schrift, sonst nimmt der Browser die Systemschrift */
+  button, input, select, textarea { font-family: inherit; }
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
   * { box-sizing: border-box; }
   /* Fester Rahmen: Kopf und Leiste stehen, nur die Pultfläche rechts scrollt; die Leiste hat ihren eigenen Scrollbalken */
