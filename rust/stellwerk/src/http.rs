@@ -292,7 +292,7 @@ impl Anfrage<'_> {
         k.push(("X-Robots-Tag".into(), "noindex, nofollow".into()));
         k.push(("Content-Security-Policy".into(), format!(
             "default-src 'self'; script-src 'self' 'nonce-{}'; style-src 'self' 'unsafe-inline'; \
-             img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' ws://127.0.0.1:8765 wss://*.ts.net:8443 http://127.0.0.1:8765 https://*.ts.net:8443; frame-ancestors 'none'; \
+             img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self' ws://127.0.0.1:8765 wss://*.ts.net:8443 http://127.0.0.1:8765 https://*.ts.net:8443; frame-ancestors 'none'; \
              base-uri 'none'; form-action 'self'; object-src 'none'", self.nonce)));
         if self.https() {
             k.push(("Strict-Transport-Security".into(), "max-age=31536000".into()));
@@ -935,7 +935,7 @@ pub mod tests {
         let seite = holen("/", &sitzung);
         assert!(seite.contains("<meta name=\"nutzer\" content=\"L &lt;b&gt;&quot;x&quot;\" data-quelle=\"github\" \
             data-avatar=\"https://avatars.githubusercontent.com/u/7?v=4\">"));
-        assert!(seite.contains("img-src 'self' data: https://avatars.githubusercontent.com;"));
+        assert!(seite.contains("img-src 'self' data: blob: https://avatars.githubusercontent.com;"));
 
         assert!(!r.contains("Max-Age=2592000"), "im Browser nur bis zum Schließen");
         // aus der iPhone-App: angemeldet bleiben, der Haken im Formular ist gesetzt

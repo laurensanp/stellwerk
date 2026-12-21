@@ -1401,80 +1401,201 @@
   .ch-einrichten { display: grid; gap: 10px; max-width: 420px; margin: 4px 0 18px; }
   .ch-einrichten label { display: grid; gap: 6px; color: var(--text-2); font-size: 13px; }
   .ch-einrichten input { font: 14px/1.3 var(--schrift); padding: 9px 11px; }
-  .ch-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ch-einrichten .ch-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
   /* füllt die Spalte genau, damit nur Liste und Verlauf scrollen, nie die Seite */
-  #a-chats:not([hidden]) { height: 100%; display: flex; flex-direction: column; padding-bottom: 24px; }
-  .ch-rahmen { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr; border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; background: var(--flaeche); }
-  .ch-liste { list-style: none; margin: 0; padding: 6px; overflow-y: auto; border-right: 1px solid var(--rand); }
-  .ch-liste button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; text-align: left; color: var(--text); cursor: pointer; }
-  .ch-liste button:hover { background: var(--flaeche-2); }
-  .ch-liste button[aria-current="true"] { background: var(--flaeche-3); }
-  .ch-liste .info { min-width: 0; flex: 1; }
-  .ch-liste .oben { display: flex; gap: 8px; align-items: baseline; }
-  .ch-liste .oben b { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ch-liste .zeit, .ch-liste .vorschau { color: var(--text-3); font-size: 12.5px; }
-  .ch-liste .vorschau { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; line-height: 1.4; }
-  .ch-liste .zeit::after { content: "›"; margin-left: 6px; color: var(--text-3); }   /* wie Nachrichten: der Pfeil neben der Uhrzeit */
-  .ch-liste .neu .oben b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: var(--akzent); vertical-align: middle; }
-  .ch-bild { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 17px; }
-  .ch-feld { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .ch-kopf { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--rand); }
-  .ch-kopf .ch-bild { width: 32px; height: 32px; font-size: 14px; }
-  .ch-kopf b, .ch-kopf .ch-rolle { display: block; }
-  .ch-kopf .ch-rolle { font-size: 12.5px; }
-  .ch-ringe { display: flex; gap: 6px; margin-left: auto; }
-  .ch-ring { position: relative; width: 28px; height: 28px; flex: none; }
-  .ch-ring svg { display: block; width: 100%; height: 100%; }
-  .ch-ring circle { fill: none; stroke-width: 3; } .ch-ring .spur { stroke: var(--rand); }
-  .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 600; opacity: .7; }
-  .ch-ringe + .ch-frist { margin-left: 8px; }
-  .ch-frist { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; flex: none; }
-  /* Titel und Rolle je eine Zeile mit Auslassung, damit Ringe und Frist rechts Platz behalten */
-  .ch-kopf > div { min-width: 0; flex: 1 1 auto; }
-  .ch-kopf b, .ch-kopf .ch-rolle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch-ringe { flex: none; }
-  @media (max-width: 600px) {   /* am Handy nur das Symbol: der Text „⏱ Aus“ wird abgeschnitten, die Auswahl bleibt gleich */
-    .ch-frist { width: 34px; padding: 0 0 0 8px; padding-right: 0 !important; background-image: none; overflow: hidden; text-overflow: clip; word-spacing: 3em; }   /* gegen das allgemeine select mit Pfeil */
-    .ch-kopf { gap: 8px; padding: 10px 12px; }
+  #a-chats:not([hidden]) { height: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+  /* @chats: Maße, Farben und Aufbau wie in der iPhone-App (Chats.swift), damit beide gleich aussehen. Ändert sich dort etwas, hier mitziehen */
+  #a-chats.ansicht .ch-rahmen { --fremd: #2b2a29; --eigen: linear-gradient(#db5712, #c74708); --linie: rgba(255,255,255,.22); --zwei: rgba(235,235,245,.6); --drei: rgba(235,235,245,.3);
+    --emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+    flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); font: 400 17px/1.3 var(--text-schrift); color: #fff;
+    & button { border: 0; background: none; box-shadow: none; color: inherit; font: inherit; min-height: 0; }
+    & button:focus-visible, & summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+    & [hidden] { display: none; }
+    & .ico { color: inherit; }
+    & .glas { background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante); }
+
+    /* Liste */
+    & .ch-links { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--rand); }
+    & .ch-suche { flex: none; height: 38px; margin: 2px 16px 8px 0; padding: 0 14px; border: 0; border-radius: 19px; background: rgba(118,118,128,.24); color: #fff; font: 400 16px/1 var(--text-schrift); }
+    & .ch-suche::placeholder { color: var(--zwei); }
+    & .ch-liste { list-style: none; margin: 0; padding: 0 10px 16px 0; overflow-y: auto; }
+    & .ch-liste li { position: relative; }
+    & .ch-liste li + li::before { content: ""; position: absolute; top: 0; left: 81px; right: 0; height: 1px; background: rgba(84,84,88,.6); }   /* erst ab dem Namen */
+    & .ch-liste button { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 9px 10px 9px 8px; border-radius: 12px; text-align: left; cursor: pointer; }
+    & .ch-liste button::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--akzent); opacity: 0; }
+    & .ch-liste button.neu::before { opacity: 1; }
+    & .ch-liste button:hover { background: rgba(255,255,255,.04); }
+    & .ch-liste button[aria-current="true"] { background: rgba(255,255,255,.08); }
+    & .ch-info { min-width: 0; flex: 1; }
+    & .oben { display: flex; gap: 6px; align-items: baseline; }
+    & .oben b { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .oben .zeit { font-size: 15px; color: var(--zwei); }
+    & .oben .ico { align-self: center; width: 13px; height: 13px; margin-right: -3px; color: var(--drei); stroke-width: 3; transform: scaleX(-1); }
+    & .vorschau { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 40px; margin-top: 1px; font-size: 15px; line-height: 20px; color: var(--zwei); overflow-wrap: anywhere; }
+
+    /* Profilbild: Kreis in der Farbe des Bots, die Gruppe als Haufen */
+    & .ch-bild { --g: 44px; position: relative; flex: none; display: block; width: var(--g); height: var(--g); }
+    & .ch-bild i { --k: var(--g); position: absolute; left: calc((var(--g) - var(--k)) / 2); top: calc((var(--g) - var(--k)) / 2); width: var(--k); height: var(--k); display: grid; place-items: center; border-radius: 50%;
+      background: linear-gradient(color-mix(in srgb, var(--farbe) 80%, #fff), var(--farbe)); color: #fff; font: 600 calc(var(--k) * .44)/1 var(--text-schrift); }
+    & .ch-bild.haufen i { --k: calc(var(--g) * .52); transform: translate(calc(var(--x) * var(--g)), calc(var(--y) * var(--g))); }
+
+    /* Verlauf: Kopf und Eingabe schweben, der Text läuft darunter durch */
+    & .ch-scroll { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-color: #5b6780 transparent; }
+    & .ch-kopf { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 6px 12px 10px; }
+    & .ch-kopf::before { content: ""; position: absolute; inset: 0 0 -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--grund) 60%, transparent); }
+    & .ch-wer { grid-column: 2; display: grid; justify-items: center; gap: 1px; }
+    & .ch-wer .ch-bild { --g: 26px; }
+    & .ch-titel { max-width: 40vw; padding: 2px 8px; border-radius: 11px; font-weight: 600; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .ch-kopf .rechts { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    & .ch-zurueck { display: none; grid-area: 1 / 1; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    & .ch-zurueck .ico, & .mehr .ico { width: 20px; height: 20px; stroke-width: 2.2; }
+    & .mehr summary { justify-content: center; height: 40px; min-width: 40px; padding: 0 9px; border-radius: 20px; color: #fff; }
+    & .mehr summary:hover, & .mehr[open] summary { background: var(--flaeche-3); }
+    & .mehr.leer { display: none; }
+    & .ch-ringe summary { gap: 4px; }
+    & .ch-ring { position: relative; width: 22px; height: 22px; flex: none; }
+    & .ch-ring svg { display: block; width: 100%; height: 100%; }
+    & .ch-ring circle { fill: none; stroke-width: 2.5; }
+    & .ch-ring .spur { stroke: rgba(118,118,128,.4); }
+    & .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 8px/1 system-ui, sans-serif; color: #fff; }
+
+    /* Menüs */
+    & .mehr-menue { width: max-content; min-width: 230px; max-width: 78vw; padding: 6px; border: 0; border-radius: 22px; font-size: 16px; background: color-mix(in srgb, #2a2b30 94%, transparent); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
+    & .mehr-menue button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 6px 12px; border-radius: 16px; cursor: pointer; }
+    & .mehr-menue button[hidden], & .mehr-menue[hidden] { display: none; }
+    & .mehr-menue button:hover:not(:disabled) { background: rgba(255,255,255,.1); }
+    & .mehr-menue button:disabled { opacity: .4; cursor: default; }
+    & .mehr-menue p { margin: 0; padding: 6px 12px; }
+    & .mehr-menue section + section { border-color: var(--linie); }
+    & .mehr-menue h3 { margin: 6px 12px 2px; font: 400 13px/1.3 var(--text-schrift); color: var(--zwei); }
+    & [role="menuitemradio"]::before { content: "✓"; width: 14px; visibility: hidden; }
+    & [role="menuitemradio"][aria-checked="true"]::before { visibility: visible; }
+    & .ch-plus .mehr-menue { top: auto; right: auto; left: 0; bottom: calc(100% + 8px); min-width: 180px; transform-origin: bottom left; }
+    & .ch-menue { position: fixed; z-index: 60; }
+    & .ch-menue .emojis { display: flex; justify-content: space-between; }
+    & .ch-menue .emojis button { width: 40px; min-height: 40px; padding: 0; justify-content: center; font: 22px/1 var(--emoji); border-radius: 50%; }
+    & .ch-menue .emojis button[aria-pressed="true"] { background: var(--akzent); }
+
+    & .ch-verlauf { list-style: none; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; margin: 0; padding: 0 12px 6px; }
+    & .ch-verlauf li { min-width: 0; }
+    & .tag, & .ch-system { align-self: center; max-width: 100%; box-sizing: border-box; margin: 0; font-size: 12px; line-height: 16px; color: var(--zwei); text-align: center; overflow-wrap: anywhere; }
+    & .tag { padding: 12px 0 2px; }
+    & .tag b { font-weight: 600; }
+    & .ch-system { padding: 6px 24px; }
+    & .ch-hinweis { align-self: center; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: var(--zwei); font-weight: 500; font-size: 12px; line-height: 16px; text-align: center; }
+    & .zeile { display: flex; flex-direction: column; align-items: flex-start; border-radius: 12px; transition: background-color .3s; }
+    & .zeile.ich { align-items: flex-end; }
+    & .zeile.erste { padding-top: 8px; }
+    & .zeile.markiert { background: rgba(255,255,255,.12); }
+    & .wer { margin: 0; padding: 0 0 2px 50px; font-size: 12px; line-height: 16px; color: var(--zwei); }
+    & .reihe { display: flex; align-items: flex-end; gap: 6px; max-width: min(100%, 700px); box-sizing: border-box; padding-right: 22px; }   /* mit dem Knopf (28 + 6) bleiben 56 px frei wie in der App */
+    & .ich .reihe { flex-direction: row-reverse; padding: 0 0 0 22px; }
+    & .reihe > .ch-bild { --g: 28px; }
+    & .reihe > .ch-bild.weg { visibility: hidden; }
+    & .stapel { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; margin-left: 4px; }
+    & .ich .stapel { align-items: flex-end; margin: 0 4px 0 0; }
+    & .stapel.tapback { margin: 14px 14px 0 4px; }
+    & .ich .stapel.tapback { margin: 14px 4px 0 14px; }
+    & .tap { position: absolute; z-index: 1; top: -14px; right: -14px; box-sizing: border-box; height: 28px; min-width: 28px; padding: 0 5px; border: 2px solid var(--grund); border-radius: 14px; background: var(--fremd); font: 14px/24px var(--emoji); text-align: center; white-space: nowrap; }
+    & .ich .tap { right: auto; left: -14px; }
+    & .ch-blase { position: relative; z-index: 0; box-sizing: border-box; min-width: 36px; max-width: 100%; padding: 7px 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 22px; }
+    & .ch-blase::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 18px; background: var(--fremd); }
+    & .ich .ch-blase::before { background: var(--eigen); }
+    /* der Schwanz: gleicher Verlauf über die ganze Höhe, ausgeschnitten mit derselben Kurve wie in der App */
+    & .letzte .ch-blase::after { content: ""; position: absolute; inset: 0 0 0 -4px; z-index: -1; background: var(--fremd); -webkit-mask: var(--schwanz); mask: var(--schwanz);
+      --schwanz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='18'%3E%3Cpath d='M20 0H4V7C4 17 0 18 0 18 4 18.5 8 17 11 14 15 18 20 18 20 18Z'/%3E%3C/svg%3E") left bottom / 20px 18px no-repeat; }
+    & .ich.letzte .ch-blase::after { inset: 0 -4px 0 0; background: var(--eigen);
+      --schwanz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='18'%3E%3Cpath d='M0 0H16V7C16 17 20 18 20 18 16 18.5 12 17 9 14 5 18 0 18 0 18Z'/%3E%3C/svg%3E") right bottom / 20px 18px no-repeat; }
+    & .entwurf .ch-blase { opacity: .85; }
+    & .ch-blase a { color: inherit; }
+    & .ch-blase code { padding: 0 2px; border-radius: 3px; background: rgba(255,255,255,.1); font: 15px/1 Consolas, "Cascadia Mono", monospace; }
+    & .ch-at { display: inline; padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 18%, transparent); color: var(--akzent); font-weight: 600; }
+    & .ich .ch-at { background: rgba(255,255,255,.22); color: #fff; }
+    & button.ch-at { cursor: pointer; }
+    & button.ch-at:hover:not(:disabled) { text-decoration: underline; background: color-mix(in srgb, var(--akzent) 28%, transparent); }
+    & .ch-anhang img { display: block; max-width: min(240px, 100%); max-height: 320px; border-radius: 16px; }
+    & .ch-anhang > a { display: block; padding: 9px 14px; border-radius: 18px; background: var(--fremd); color: #fff; font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
+    & .ich .ch-anhang > a { background: var(--eigen); }
+    & .ch-tun { flex: none; align-self: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--zwei); line-height: 1; opacity: 0; cursor: pointer; }
+    & .zeile:hover .ch-tun, & .ch-tun:focus-visible { opacity: 1; }
+    & .ch-tun:hover { background: var(--fremd); color: #fff; }
+    & .unter { align-self: flex-end; padding-right: 6px; font-weight: 500; font-size: 11px; line-height: 14px; color: var(--zwei); }
+
+    /* Zitat: das Original als Umriss, eine Linie führt zur Antwort darunter */
+    & .zitat { display: flex; align-items: flex-end; gap: 6px; align-self: stretch; box-sizing: border-box; padding-right: 28px; margin-bottom: 4px; }
+    & .zitat.gruppe { padding-left: 10px; }
+    & .zitat.meins { justify-content: flex-end; padding: 0 6px 0 56px; }
+    & .zitat .ch-bild { --g: 18px; }
+    & .zitat button { position: relative; height: auto; max-width: min(75%, 480px); padding: 6px 12px; border: 1.5px solid var(--linie); border-radius: 15px; color: var(--zwei); font-size: 13px; line-height: 17px; text-align: left; cursor: pointer; }
+    & .zitat button:disabled { opacity: 1; cursor: default; }
+    & .zitat button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    & .zitat.meins button::after { content: ""; position: absolute; right: 20px; top: calc(100% + 1.5px); width: 1.5px; height: var(--bis, 4px); background: var(--linie); }
+    & .bogen { position: relative; flex: 1; align-self: stretch; min-width: 40px; margin-left: -6px; }
+    & .bogen::after { content: ""; position: absolute; inset: 50% 0 calc(-1 * var(--bis, 4px)); border: solid var(--linie); border-width: 1.5px 1.5px 0 0; border-top-right-radius: 16px; }
+
+    & .ch-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 0 4px; }
+    & .ch-knoepfe.gruppe { padding-left: 38px; }
+    & .ch-knoepfe button, & .ch-erwaehnen button, & .ch-gewaehlt button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
+    & .ch-gewaehlt button { max-width: 240px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+    & :is(.ch-knoepfe, .ch-erwaehnen, .ch-gewaehlt) button:hover:not(:disabled), & .ch-zurueck:hover { background: var(--flaeche-3); }
+    & .ch-schritt { padding-left: 6px; font-size: 12px; line-height: 16px; color: var(--zwei); }
+    & .ch-schritt.gruppe { padding-left: 40px; }
+    & .ch-tippt { display: flex; align-items: flex-end; gap: 6px; padding: 8px 0 7px 6px; }
+    & .ch-tippt.gruppe { padding-left: 0; }
+    & .ch-tippt .ch-bild { --g: 28px; margin-right: 4px; }
+    & .punkte { position: relative; display: flex; gap: 5px; padding: 13px 14px; border-radius: 17px; background: var(--fremd); }
+    & .punkte::before, & .punkte::after { content: ""; position: absolute; border-radius: 50%; background: var(--fremd); }
+    & .punkte::before { left: -1px; bottom: -1px; width: 12px; height: 12px; }
+    & .punkte::after { left: -6px; bottom: -7px; width: 6px; height: 6px; }
+    & .punkte i { width: 8px; height: 8px; border-radius: 50%; background: #999; opacity: .6; }
+
+    /* Eingabe */
+    & .ch-unten { position: sticky; bottom: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 4px 12px 14px; }
+    & .ch-unten::before { content: ""; position: absolute; inset: -6px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(transparent, var(--grund) 80%); }
+    & .ch-erwaehnen, & .ch-gewaehlt { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    & .ch-erwaehnen:empty, & .ch-gewaehlt:empty { display: none; }
+    & .ch-antwort { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 6px; border-radius: 18px; }
+    & .ch-antwort > span { position: relative; flex: 1; min-width: 0; padding: 6px 10px 6px 12px; }
+    & .ch-antwort > span::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--farbe); }
+    & .ch-antwort b, & .ch-antwort small { display: block; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .ch-antwort b { font-weight: 600; }
+    & .ch-antwort small { color: var(--zwei); }
+    & .ch-antwort button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--zwei); cursor: pointer; }
+    & .ch-eingabe { display: flex; align-items: flex-end; gap: 8px; padding: 0; border: 0; }
+    & .ch-plus summary { width: 40px; padding: 0; border-radius: 50%; }
+    & .ch-plus .ico { transition: transform .2s; }
+    & .ch-plus.an .ico { transform: rotate(45deg); }
+    & .ch-feld { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 20px; }
+    & .ch-feld:focus-within { outline: 1px solid var(--linie); }
+    & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; min-height: 40px; max-height: 152px; padding: 9px 6px 9px 16px; border: 0; border-radius: 20px; outline: 0; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
+    & .ch-feld textarea::placeholder { color: var(--drei); }
+    & .ch-senden { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
+    & .ch-senden:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 88%, #fff); }
+    & .ch-senden:disabled { display: none; }
+    & .ch-senden .ico { width: 18px; height: 18px; stroke-width: 2.8; }
+    & .ch-aus { display: grid; justify-items: center; gap: 8px; padding: 6px 0; font-size: 15px; color: var(--zwei); }
+    & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
+    & :is(.ch-antwort, .ch-eingabe, .ch-aus)[hidden] { display: none; }
   }
-  .ch-zurueck { display: none; border: 0; box-shadow: none; background: none; font-size: 26px; line-height: 1; padding: 0 6px; color: var(--akzent-text); }
-  .ch-verlauf { list-style: none; margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
-  .ch-verlauf .tag { align-self: center; margin: 12px 0 6px; color: var(--text-3); font-size: 12px; }
-  .ch-verlauf .tag b { font-weight: 600; }
-  .ch-verlauf .wer { margin: 8px 0 1px 12px; color: var(--text-3); font-size: 12px; }
-  .ch-blase { max-width: min(560px, 78%); padding: 8px 13px; border-radius: 18px; background: #2b2a29; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; align-self: flex-start; }
-  .ch-blase.ich { align-self: flex-end; background: linear-gradient(#db5712, #c74708); color: #fff; }
-  .ch-blase a { color: inherit; }
-  .ch-at { display: inline; padding: 0 3px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 22%, transparent); color: inherit; font: inherit; font-weight: 600; min-height: 0; }
-  button.ch-at:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 38%, transparent); }
-  .ch-blase code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
-  .ch-schritt { align-self: flex-start; color: var(--text-3); font-size: 12px; padding: 0 13px; list-style: none; }
-  .ch-blase.punkte::after { content: "•••"; letter-spacing: 2px; color: var(--text-3); animation: ch-tippen 1.2s ease-in-out infinite; }
-  @keyframes ch-tippen { 50% { opacity: .35; } }
-  .ch-verlauf .ch-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
-  .ch-verlauf .ch-knoepfe button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 13px; }
-  .ch-erwaehnen { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px; }
-  .ch-erwaehnen:not(:empty) { padding-bottom: 8px; }
-  .ch-erwaehnen button { height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13px; }
-  .ch-eingabe { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--rand); }
-  .ch-eingabe textarea { flex: 1; resize: none; min-height: 34px; max-height: 160px; padding: 8px 14px; border-radius: 18px; font: 14px/1.4 var(--text-schrift); }
-  .ch-eingabe button { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--akzent); color: var(--auf-akzent); font-weight: 700; font-size: 17px; }
-  .ch-eingabe button:disabled { opacity: .35; }
-  .ch-datei { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--flaeche-3); color: var(--text-2); font-size: 20px; cursor: pointer; }
-  .ch-datei:hover { color: var(--text); }
-  .ch-datei .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .ch-gewaehlt { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px; }
-  .ch-gewaehlt:not(:empty) { padding-bottom: 8px; }
-  .ch-gewaehlt button { height: 28px; padding: 0 10px; border-radius: 14px; font-size: 12.5px; }
-  .ch-anhang { display: block; margin: 4px 0; }
-  .ch-anhang img { display: block; max-width: 100%; max-height: 320px; border-radius: 12px; }
-  .ch-anhang a { color: inherit; }
+  @keyframes ch-tippen { 0%, 50%, 100% { opacity: .35; } 25% { opacity: 1; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #a-chats .punkte i { animation: ch-tippen .84s linear infinite; }
+    #a-chats .punkte i:nth-child(2) { animation-delay: .125s; }
+    #a-chats .punkte i:nth-child(3) { animation-delay: .25s; }
+  }
   @media (max-width: 860px) {
-    #a-chats:not([hidden]) { height: auto; display: block; }
-    .ch-rahmen { grid-template-columns: 1fr; height: calc(100dvh - 190px); }
-    .ch-liste { border-right: 0; }
-    .ch-rahmen:not(.drin) .ch-feld, .ch-rahmen.drin .ch-liste { display: none; }
-    .ch-zurueck { display: block; }
+    #a-chats.ansicht:not([hidden]) { height: auto; display: block; }
+    #a-chats.ansicht .ch-rahmen { grid-template-columns: minmax(0, 1fr);
+      & .ch-links { border: 0; }
+      & .ch-suche { margin-right: 0; }
+      & .ch-liste { padding-right: 0; }
+      & .ch-liste button[aria-current="true"] { background: none; }
+      &:not(.drin) .ch-scroll, &.drin .ch-links { display: none; }
+      & .ch-zurueck { display: grid; }
+    }
+    /* offener Chat über die ganze Höhe wie in der App, ohne Kopf und Reiter */
+    #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: 0; z-index: 40; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--grund); }
+    body:has(#a-chats:not([hidden]) .ch-rahmen.drin) :is(.reiter, .kopf) { display: none; }
   }
   /* Abhaken direkt in der Listenzeile */
   .p-zeile .p-hak { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0 4px 0 0; padding: 0; border: 1.5px solid var(--text-3); border-radius: 50%; background: none; box-shadow: none; cursor: pointer; position: relative; }
@@ -1764,14 +1885,33 @@
     <div class="ch-knoepfe"><button type="submit" class="pn-los">Verbinden</button><button type="button" class="ch-trennen">Trennen und Token löschen</button></div>
   </form>
   <div class="ch-rahmen">
-    <ol class="ch-liste" aria-label="Chats"></ol>
-    <div class="ch-feld">
-      <div class="ch-kopf"><button type="button" class="ch-zurueck" aria-label="Zur Liste">‹</button><span class="ch-bild"></span><div><b class="ch-titel"></b><span class="leise ch-rolle"></span></div><span class="ch-ringe"></span><select class="ch-frist" aria-label="Selbstlöschende Nachrichten" title="Selbstlöschende Nachrichten: ältere Nachrichten nur ausblenden, die Bots behalten alles"><option value="0">⏱ Aus</option><option value="86400">⏱ 24 Stunden</option><option value="604800">⏱ 7 Tage</option><option value="7776000">⏱ 90 Tage</option></select></div>
+    <div class="ch-links"><input type="search" class="ch-suche" placeholder="Suchen" aria-label="Chats suchen"><ol class="ch-liste" aria-label="Chats"></ol></div>
+    <div class="ch-scroll">
+      <div class="ch-kopf">
+        <button type="button" class="ch-zurueck glas" aria-label="Zur Liste"><svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg></button>
+        <div class="ch-wer"><span class="ch-bild"></span><b class="ch-titel glas"></b></div>
+        <div class="rechts">
+          <details class="mehr ch-ringe leer"><summary class="glas"></summary><div class="mehr-menue"></div></details>
+          <details class="mehr ch-drei"><summary class="glas" aria-label="Mehr" title="Mehr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="p-drei" d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/><path class="p-uhr" d="M12 4a8 8 0 1 0 5.700 2.300M12 4v3.500M12 12L9 9" hidden/></svg></summary><div class="mehr-menue">
+            <section><button type="button" class="ch-verdichten"></button></section>
+            <section role="group" aria-label="Selbstlöschende Nachrichten"><h3>Selbstlöschende Nachrichten</h3><button type="button" role="menuitemradio" data-frist="0">Aus</button><button type="button" role="menuitemradio" data-frist="86400">24 Stunden</button><button type="button" role="menuitemradio" data-frist="604800">7 Tage</button><button type="button" role="menuitemradio" data-frist="7776000">90 Tage</button></section>
+          </div></details>
+        </div>
+      </div>
       <ol class="ch-verlauf" aria-live="polite"></ol>
-      <div class="ch-erwaehnen"></div>
-      <div class="ch-gewaehlt"></div>
-      <form class="ch-eingabe"><label class="ch-datei" title="Dateien oder Bilder anhängen (höchstens 4, zusammen 10 MB)"><input type="file" multiple hidden><span aria-hidden="true">+</span><span class="sr">Anhängen</span></label><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" aria-label="Senden">↑</button></form>
+      <div class="ch-unten">
+        <div class="ch-erwaehnen"></div>
+        <div class="ch-gewaehlt"></div>
+        <div class="ch-antwort glas" hidden><span><b></b><small></small></span><button type="button" aria-label="Antwort abbrechen"><svg class="ico" aria-hidden="true"><use href="#i-kreuz"/></svg></button></div>
+        <div class="ch-aus" hidden><span></span><button type="button">Einschalten</button></div>
+        <form class="ch-eingabe">
+          <details class="mehr ch-plus"><summary class="glas" aria-label="Anhängen" title="Anhängen: höchstens 4 Dateien, zusammen 10 MB"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></summary><div class="mehr-menue"><button type="button" data-plus="image/*">Fotos</button><button type="button" data-plus="">Datei</button><button type="button" data-plus="@">Erwähnen</button></div></details>
+          <input type="file" multiple hidden>
+          <div class="ch-feld glas"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" class="ch-senden" aria-label="Senden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></div>
+        </form>
+      </div>
     </div>
+    <div class="ch-menue mehr-menue" role="menu" hidden></div>
   </div>
 </section>
 <section class="ansicht" id="a-updates" hidden aria-labelledby="h-updates">
@@ -6043,6 +6183,7 @@ const popups = new Map([
   ...[...document.querySelectorAll('details.mehr, details.profil')].map(d => [d, () => { d.open = false; }]),
   ...[...document.querySelectorAll('dialog')].map(d => [d, () => d.close()]),
   [sprung, sprungZu], [hilfe, () => hilfeZeigen(false)], [archivEl, () => archivZeigen(false)], [woche, () => wocheZeigen(false)], [dranPanel, () => dranZeigen(false)], [etikettPop, () => etikettPopZeigen(false)],
+  [document.querySelector('.ch-menue'), () => { document.querySelector('.ch-menue').hidden = true; }],
 ]);
 const popupOffen = el => 'open' in el ? el.open : !el.hidden;
 function nurEines(neu) {
@@ -6053,19 +6194,23 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 
 // Chats mit den Agenten: derselbe WebSocket wie in der iPhone-App, die erste Nachricht ist das Token.
 // Der Dispatcher läuft auf diesem PC (127.0.0.1:8765), von außen über Tailscale auf Port 8443 desselben Namens.
-const CH = { schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
 const chAgent = id => CH.agenten.find(a => a.id === id);
 const chTitel = c => c === 'gruppe' ? 'Gruppe' : chAgent(c)?.name || c;
-const chRolle = c => c === 'gruppe' ? CH.agenten.filter(a => a.aktiv !== false).map(a => a.name).join(', ') || 'Alle Bots sind aus' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
+const chAn = () => CH.agenten.filter(a => a.aktiv !== false);   // wer aus ist, gehört nicht zur Gruppe
+const chRolle = c => c === 'gruppe' ? chAn().map(a => a.name).join(', ') || 'Alle Bots sind aus' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
+const CH_LAGE = [[-.2, -.2], [.22, -.16], [-.18, .22], [.21, .21]];   // die Gruppe zeigt alle als Haufen
 function chBild(c, el = knoten('span', 'ch-bild')) {
-  const a = chAgent(c);
-  el.textContent = a ? a.name[0] : '';
-  const an = CH.agenten.filter(x => x.aktiv !== false);   // wer aus ist, gehört nicht zur Gruppe
-  el.style.background = a ? `linear-gradient(color-mix(in srgb, ${a.farbe} 80%, #fff), ${a.farbe})`
-    : an.length ? `conic-gradient(${an.map(x => x.farbe).join(', ')}, ${an[0].farbe})` : 'var(--flaeche-3)';
+  const gruppe = c === 'gruppe', wer = gruppe ? chAn().slice(0, 4) : [chAgent(c)].filter(Boolean);
+  el.classList.toggle('haufen', gruppe); el.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(...wer.map((a, i) => {
+    const k = knoten('i', '', a.name[0]); k.style.setProperty('--farbe', a.farbe);
+    if (gruppe) { k.style.setProperty('--x', CH_LAGE[i][0]); k.style.setProperty('--y', CH_LAGE[i][1]); }
+    return k;
+  }));
   return el;
 }
 function chVerbinden() {
@@ -6087,6 +6232,7 @@ function chEmpfangen(e) {
   if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
   else if (e.typ === 'nutzung') { CH.nutzung = e; return chRingeZeigen(); }
   else if (e.typ === 'frist' && e.chat) CH.fristen[e.chat] = e.sekunden || 0;
+  else if (e.typ === 'reaktion') { const m = CH.nachrichten.find(x => x.id === e.id); if (m) m.reaktionen = e.reaktionen; }
   else if (e.typ === 'hinweis') { chEl('.ch-stand').textContent = e.text || ''; return; }
   else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
   else if (e.typ === 'nachricht' && e.nachricht) {
@@ -6117,11 +6263,20 @@ const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a,
   return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
 // selbstlöschend: nur die Anzeige, der Server und die Bots behalten alles
 const chSichtbar = m => !CH.fristen[m.chat] || m.zeit >= Date.now() / 1000 - CH.fristen[m.chat];
-const FRIST_TEXT = { 86400: '24 Stunden', 604800: '7 Tage', 7776000: '90 Tage' };
+const FRIST_TEXT = { 86400: '24 Stunden', 604800: '7 Tagen', 7776000: '90 Tagen' };
+const chUhr = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const chKurz = t => {   // Uhrzeit, „Gestern“, Wochentag, Datum
+  const d = new Date(t * 1000), tage = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return tage <= 0 ? chUhr(d) : tage === 1 ? 'Gestern' : tage < 6 ? d.toLocaleDateString('de-DE', { weekday: 'long' }) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
+};
+const chAuszug = m => (m.text || '').replace(/\*\*|`/g, '') || (m.anhaenge?.[0] ? (CH_BILD.test(m.anhaenge[0].typ) ? 'Foto' : m.anhaenge[0].name) : 'Anhang');
+const chAbsender = m => m.von === 'ich' ? 'Ich' : chTitel(m.von);
+const chNeben = (a, b) => !!a && !!b && a.von === b.von && a.art !== 'system' && b.art !== 'system' && Math.abs(a.zeit - b.zeit) <= 3600;   // gleicher Absender, nichts dazwischen
+const chSenden = d => { if (CH.verbunden) CH.sock.send(JSON.stringify(d)); };
 // Ringe oben rechts: Kontext des Bots, 5h- und 7d-Limit des Kontos. Grün, ab 60 % gelb, ab 85 % rot
 function chRingeZeigen() {
   const n = CH.nutzung, c = CH.offen, el = chEl('.ch-ringe');
-  if (!n || !CH.verbunden) return el.replaceChildren();
+  el.classList.toggle('leer', !n || !CH.verbunden); if (!n || !CH.verbunden) return;
   const jetzt = Date.now() / 1000, teile = [], k = n.kontext?.[c];
   if (c !== 'gruppe' && k != null) teile.push(['K', k / n.kontext_max, `Kontext ${Math.round(k / 1000)}k von ${Math.round(n.kontext_max / 1000)}k Tokens`]);
   for (const [f, name] of [['5h', '5-Stunden-Limit'], ['7d', '7-Tage-Limit']]) {
@@ -6129,13 +6284,16 @@ function chRingeZeigen() {
     const vorbei = l.reset && l.reset < jetzt, a = vorbei ? 0 : l.anteil;
     teile.push([f, a, `${name}: ${Math.round(a * 100)} %` + (l.reset && !vorbei ? `, frei ab ${zeitpunkt(l.reset * 1000, false)}` : '')]);
   }
-  el.innerHTML = teile.map(([kurz, a, titel]) => {
+  el.classList.toggle('leer', !teile.length);
+  const summe = $(el, 'summary'), texte = teile.map(t => t[2]);
+  summe.innerHTML = teile.map(([kurz, a]) => {
     a = Math.max(0, Math.min(1, a));
-    const farbe = a >= .85 ? '#ff3b30' : a >= .6 ? '#ff9f0a' : '#34c759';
-    return `<span class="ch-ring" role="img" title="${titel}" aria-label="${titel}"><svg viewBox="0 0 28 28" aria-hidden="true">` +
-      `<circle class="spur" cx="14" cy="14" r="11"/><circle cx="14" cy="14" r="11" stroke="${farbe}" stroke-linecap="${a ? 'round' : 'butt'}" ` +
-      `stroke-dasharray="${(a * 69.12).toFixed(1)} 69.12" transform="rotate(-90 14 14)"/></svg><span aria-hidden="true">${kurz}</span></span>`;
+    const farbe = a >= .85 ? '#ff453a' : a >= .6 ? '#ff9f0a' : '#30d158';
+    return `<span class="ch-ring" aria-hidden="true"><svg viewBox="0 0 22 22"><circle class="spur" cx="11" cy="11" r="9.75"/><circle cx="11" cy="11" r="9.75" stroke="${farbe}" stroke-linecap="${a ? 'round' : 'butt'}" ` +
+      `stroke-dasharray="${(a * 61.26).toFixed(1)} 61.26" transform="rotate(-90 11 11)"/></svg><span>${kurz}</span></span>`;
   }).join('');
+  summe.title = texte.join('\n'); summe.setAttribute('aria-label', 'Auslastung: ' + texte.join(', '));
+  $(el, '.mehr-menue').replaceChildren(...texte.map(t => knoten('p', '', t)));
 }
 setInterval(chRingeZeigen, 60000);   // abgelaufene Fenster zurück auf 0
 function chZeigen() {
@@ -6149,61 +6307,134 @@ function chZeigen() {
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: die Gruppe, dann die vier
   const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && chSichtbar(m));
-  chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.filter(a => a.aktiv !== false).map(a => a.id)].map(c => {
-    const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'info'), oben = knoten('span', 'oben');
-    b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen);
-    oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? zeitpunkt(m.zeit * 1000, false) : ''));
+  chEl('.ch-liste').replaceChildren(...['gruppe', ...chAn().map(a => a.id)].filter(c => chTitel(c).toLowerCase().includes(CH.suche)).map(c => {
+    const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'ch-info'), oben = knoten('span', 'oben');
+    b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen); if (CH.ungelesen.has(c)) b.setAttribute('aria-description', 'ungelesen');
+    oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? chKurz(m.zeit) : '')); oben.insertAdjacentHTML('beforeend', '<svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg>');
     const tippt = [...CH.tippt].some(k => k.endsWith(':' + c));
-    info.append(oben, knoten('span', 'vorschau', tippt ? 'schreibt …' : m?.text || (m?.anhaenge ? 'Anhang' : chRolle(c))));
+    info.append(oben, knoten('span', 'vorschau', tippt ? 'schreibt …' : m ? chAuszug(m) : chRolle(c)));
     b.append(chBild(c), info); li.append(b); return li;
   }));
   // Verlauf des offenen Chats
-  const c = CH.offen, v = chEl('.ch-verlauf'), war = v.scrollTop, unten = CH.runter || v.scrollHeight - v.scrollTop - v.clientHeight < 40;
-  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-rolle').textContent = chRolle(c); chRingeZeigen();
+  const c = CH.offen, gruppe = c === 'gruppe', g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
+  const war = rolle.scrollTop, unten = CH.runter || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
+  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-wer').title = chRolle(c); chRingeZeigen();
+  const frist = CH.fristen[c] || 0;
+  for (const b of rolle.querySelectorAll('[data-frist]')) { b.setAttribute('aria-checked', Number(b.dataset.frist) === frist); b.disabled = !CH.verbunden; }
+  chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
+  chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
   const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
-  const frist = CH.fristen[c] || 0, wahl = chEl('.ch-frist');
-  wahl.value = String(frist); wahl.disabled = !CH.verbunden;
-  const teile = frist ? [knoten('li', 'tag', `⏱ Selbstlöschende Nachrichten: Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus der Ansicht.`)] : []; let vorher = null;
-  for (const m of liste) {
-    const d = new Date(m.zeit * 1000);
-    if (!vorher || m.zeit - vorher.zeit > 3600 || d.toDateString() !== new Date(vorher.zeit * 1000).toDateString()) {
-      const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + zeitpunkt(d, false)); teile.push(t); vorher = null;
-    }
-    if (m.art === 'system') { teile.push(knoten('li', 'tag', (c === 'gruppe' ? chTitel(m.von) + ': ' : '') + m.text)); vorher = { zeit: m.zeit }; continue; }   // Stand, keine Nachricht
-    if (c === 'gruppe' && m.von !== 'ich' && vorher?.von !== m.von) teile.push(knoten('li', 'wer', chTitel(m.von)));
-    const b = knoten('li', 'ch-blase' + (m.von === 'ich' ? ' ich' : '')); b.innerHTML = chInhalt(m.text || '');
-    for (const a of m.anhaenge || []) b.append(chAnhang(a));
-    teile.push(b); vorher = m;
-    // Rückfrage eines Bots: Knöpfe nur unter der letzten Nachricht, die Antwort geht an den, der gefragt hat
-    if (m.knoepfe?.length && m === liste.findLast(x => x.art !== 'system')) {
-      const k = knoten('li', 'ch-knoepfe');
-      for (const w of m.knoepfe) { const x = knoten('button', '', w); x.type = 'button'; x.dataset.antwort = m.id; x.disabled = !CH.verbunden; k.append(x); }
-      teile.push(k);
-    }
+  const ende = liste.findLast(m => m.art !== 'system'), teile = frist ? [knoten('li', 'ch-hinweis', `⏱ Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus dieser Ansicht. Die Bots vergessen nichts.`)] : [];
+  liste.forEach((m, i) => {
+    const vor = liste[i - 1], d = new Date(m.zeit * 1000);
+    if (!vor || m.zeit - vor.zeit > 3600) { const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + chUhr(d)); teile.push(t); }
+    if (m.art === 'system') return teile.push(knoten('li', 'ch-system', (gruppe ? chTitel(m.von) + ': ' : '') + m.text));   // Stand, keine Nachricht
+    teile.push(chZeile(m, gruppe, !chNeben(vor, m), !chNeben(m, liste[i + 1])));
+    if (m === ende && m.von === 'ich') teile.push(knoten('li', 'unter', 'Zugestellt'));
+  });
+  // Rückfrage eines Bots: Knöpfe nur unter der letzten Nachricht, die Antwort geht an den, der gefragt hat
+  if (ende?.knoepfe?.length && ende.von !== 'ich') {
+    const k = knoten('li', 'ch-knoepfe' + g);
+    for (const w of ende.knoepfe) { const x = knoten('button', 'glas', w); x.type = 'button'; x.dataset.antwort = ende.id; x.disabled = !CH.verbunden; k.append(x); }
+    teile.push(k);
   }
-  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) { const z = knoten('li', 'ch-schritt', chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); teile.push(z); } }
-  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
+  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) { const z = knoten('li', 'ch-schritt' + g, chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); teile.push(z); } }
+  for (const k of CH.tippt) {
+    const [a, ch] = k.split(':'); if (ch !== c || Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) continue;
+    const z = knoten('li', 'ch-tippt' + g), p = knoten('span', 'punkte'); p.append(knoten('i'), knoten('i'), knoten('i')); p.setAttribute('role', 'img'); p.setAttribute('aria-label', chTitel(a) + ' schreibt');
+    if (gruppe) z.append(chBild(a));
+    z.append(p); teile.push(z);
+  }
   v.replaceChildren(...teile);
-  v.scrollTop = unten ? v.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
-  chEl('.ch-erwaehnen').replaceChildren(...(c === 'gruppe' ? CH.agenten.filter(a => a.aktiv !== false).map(a => { const b = knoten('button', '', '@' + a.name); b.type = 'button'; b.dataset.name = a.name; return b; }) : []));
-  const ta = chEl('.ch-eingabe textarea');
-  ta.disabled = !CH.verbunden; ta.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
-  chEl('.ch-eingabe button[type=submit]').disabled = !CH.verbunden || !(ta.value.trim() || CH.gewaehlt.length);
+  // Eingabe
+  chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
+  if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
+  chEl('.ch-erwaehnen').replaceChildren(...(gruppe && CH.erwaehnen ? [...chAn().map(a => a.name), 'alle'].map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; }) : []));
+  chEl('.ch-plus').classList.toggle('an', gruppe && CH.erwaehnen); chEl('[data-plus="@"]').hidden = !gruppe; chEl('[data-plus="@"]').textContent = CH.erwaehnen ? 'Erwähnen schließen' : 'Erwähnen';
+  const q = CH.nachrichten.find(m => m.id === CH.antwort), leiste = chEl('.ch-antwort'); leiste.hidden = !q || aus;
+  if (q) { leiste.style.setProperty('--farbe', chAgent(q.von)?.farbe || 'var(--akzent)'); $(leiste, 'b').textContent = chAbsender(q); $(leiste, 'small').textContent = chAuszug(q); }
+  chTa.disabled = !CH.verbunden; chTa.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
+  chGewaehltZeigen();
+  rolle.scrollTop = unten ? rolle.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
+}
+function chZeile(m, gruppe, erste, letzte) {
+  const ich = m.von === 'ich', entwurf = !!CH.entwuerfe[m.id];
+  const li = knoten('li', 'zeile' + (ich ? ' ich' : '') + (erste || m.antwort_auf ? ' erste' : '') + (letzte ? ' letzte' : '') + (entwurf ? ' entwurf' : ''));
+  li.dataset.id = m.id;
+  if (gruppe && erste && !ich) li.append(knoten('span', 'wer', chTitel(m.von)));
+  const tap = Object.entries(m.reaktionen || {}).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]).join('');
+  if (m.antwort_auf) {
+    const o = CH.nachrichten.find(x => x.id === m.antwort_auf && chSichtbar(x)), meins = o?.von === 'ich';
+    const z = knoten('div', 'zitat' + (gruppe ? ' gruppe' : '') + (meins ? ' meins' : '')), b = knoten('button'); b.type = 'button'; b.append(knoten('span', '', o ? chAuszug(o) : 'Ältere Nachricht'));
+    if (o) { b.dataset.original = o.id; b.setAttribute('aria-label', `Antwort auf ${chAbsender(o)}: ${chAuszug(o)}`); } else b.disabled = true;
+    if (tap) z.style.setProperty('--bis', '18px');
+    if (gruppe && o && !meins) z.append(chBild(o.von));
+    z.append(b); if (!meins) z.append(knoten('span', 'bogen')); li.append(z);
+  }
+  const reihe = knoten('div', 'reihe'), stapel = knoten('div', 'stapel' + (tap ? ' tapback' : ''));
+  if (gruppe && !ich) { const p = chBild(m.von); p.classList.toggle('weg', !letzte); reihe.append(p); }
+  stapel.append(...(m.anhaenge || []).map(chAnhang));
+  if (m.text) { const b = knoten('div', 'ch-blase'); b.innerHTML = chInhalt(m.text); stapel.append(b); }
+  if (tap) { const t = knoten('span', 'tap', tap); t.setAttribute('role', 'img'); t.setAttribute('aria-label', 'Reaktion ' + tap); stapel.append(t); }
+  const tun = knoten('button', 'ch-tun', '⋯'); tun.type = 'button'; tun.title = 'Reagieren, antworten, kopieren (auch Rechtsklick)'; tun.setAttribute('aria-label', 'Aktionen zur Nachricht');
+  tun.disabled = entwurf;   // ein Entwurf hat beim Dispatcher noch keine Nachricht, auf die man sich beziehen kann
+  reihe.append(stapel, tun); li.append(reihe); return li;
 }
 function chOeffnen(c) {
-  CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); chZeigen();
-  const v = chEl('.ch-verlauf'); v.scrollTop = v.scrollHeight;
-  if (!schmal.matches) chEl('.ch-eingabe textarea').focus();
+  if (c !== CH.offen) { CH.antwort = null; CH.erwaehnen = false; }
+  CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
+  if (!schmal.matches) chTa.focus();
 }
 chEl('.ch-liste').addEventListener('click', ev => { const b = ev.target.closest('[data-chat]'); if (b) chOeffnen(b.dataset.chat); });
+chEl('.ch-suche').addEventListener('input', ev => { CH.suche = ev.target.value.trim().toLowerCase(); chZeigen(); });
+// Menü zu einer Nachricht wie langes Drücken in der App: Rechtsklick oder der Knopf daneben
+const CH_TAPBACKS = ['❤️', '👍', '👎', '😂', '‼️', '❓'], chMenue = chEl('.ch-menue');
+function chMenueZeigen(id, x, y) {
+  const m = CH.nachrichten.find(n => n.id === id); if (!m) return;
+  const zeile = knoten('div', 'emojis'), tun = (text, f) => { const b = knoten('button', '', text); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { chMenue.hidden = true; f(); }); return b; };
+  zeile.append(...CH_TAPBACKS.map(e => { const b = tun(e, () => chSenden({ typ: 'reaktion', id, emoji: e })); b.setAttribute('aria-pressed', m.reaktionen?.ich === e); b.setAttribute('aria-label', 'Mit ' + e + ' reagieren'); b.disabled = !CH.verbunden; return b; }));
+  chMenue.replaceChildren(zeile, tun('Antworten', () => { CH.antwort = id; chZeigen(); chTa.focus(); }), ...(m.text ? [tun('Kopieren', () => navigator.clipboard?.writeText(m.text))] : []));
+  chMenue.hidden = false;
+  Object.assign(chMenue.style, { right: 'auto', left: Math.max(8, Math.min(x, innerWidth - chMenue.offsetWidth - 8)) + 'px', top: Math.max(8, Math.min(y, innerHeight - chMenue.offsetHeight - 8)) + 'px' });
+  $(chMenue, 'button').focus({ preventScroll: true });
+}
+chEl('.ch-verlauf').addEventListener('contextmenu', ev => {
+  const li = ev.target.closest('.stapel')?.closest('[data-id]');
+  if (!li || CH.entwuerfe[li.dataset.id] || ev.target.closest('a') || String(getSelection())) return;   // Links und markierter Text behalten das Menü des Browsers
+  ev.preventDefault(); chMenueZeigen(li.dataset.id, ev.clientX, ev.clientY);
+});
+const chMenues = [...document.querySelectorAll('#a-chats details.mehr')], chAlleZu = () => { chMenue.hidden = true; for (const d of chMenues) d.open = false; };
+document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.ch-menue')) chMenue.hidden = true; for (const d of chMenues) if (!d.contains(ev.target)) d.open = false; });
+chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
+document.getElementById('a-chats').addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  if (!chMenue.hidden || chMenues.some(d => d.open)) { chAlleZu(); chTa.focus(); } else if (CH.antwort) { CH.antwort = null; chZeigen(); } else return;
+  ev.stopPropagation();
+});
+chEl('.ch-drei').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  chSenden(b.dataset.frist ? { typ: 'frist', chat: CH.offen, sekunden: Number(b.dataset.frist) } : { typ: 'verdichten', id: CH.offen });
+  chAlleZu();
+});
+chEl('.ch-plus').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-plus]'); if (!b) return; chAlleZu();
+  if (b.dataset.plus === '@') { CH.erwaehnen = !CH.erwaehnen; return chZeigen(); }
+  const f = chEl('input[type=file]'); f.accept = b.dataset.plus; f.click();
+});
+chEl('.ch-antwort button').addEventListener('click', () => { CH.antwort = null; chZeigen(); });
+chEl('.ch-aus button').addEventListener('click', () => chSenden({ typ: 'bot', id: CH.offen, daten: { aktiv: true } }));
 chEl('.ch-verlauf').addEventListener('click', ev => {
   const zu = ev.target.closest('[data-zu]'); if (zu) return chOeffnen(zu.dataset.zu);
+  const tun = ev.target.closest('.ch-tun'); if (tun) { const r = tun.getBoundingClientRect(); return chMenueZeigen(tun.closest('[data-id]').dataset.id, r.left, r.bottom + 4); }
+  const o = ev.target.closest('[data-original]');
+  if (o) {   // Zitat angetippt: zum Original springen und es kurz hervorheben
+    const z = chEl(`.zeile[data-id="${CSS.escape(o.dataset.original)}"]`); if (!z) return;
+    z.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    z.classList.add('markiert'); setTimeout(() => z.classList.remove('markiert'), 1200); return;
+  }
   const b = ev.target.closest('[data-antwort]'); if (!b || !CH.verbunden) return;
   CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text: b.textContent, antwort_auf: b.dataset.antwort }));
   CH.runter = true; chZeigen(); CH.runter = false;
-});
-chEl('.ch-frist').addEventListener('change', ev => {
-  if (CH.verbunden) CH.sock.send(JSON.stringify({ typ: 'frist', chat: CH.offen, sekunden: Number(ev.target.value) }));
 });
 setInterval(() => { if (Object.values(CH.fristen).some(Boolean)) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird
 chEl('.ch-zurueck').addEventListener('click', () => { CH.drin = false; chZeigen(); });
@@ -6212,7 +6443,7 @@ chEl('.ch-erwaehnen').addEventListener('click', ev => {
   ta.value = ('@' + b.dataset.name + ' ' + ta.value.replace(/^\s+/, '')); ta.focus(); chZeigen();
 });
 const chTa = chEl('.ch-eingabe textarea');
-chTa.addEventListener('input', () => { chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chGewaehltZeigen(); });
+chTa.addEventListener('input', () => { const r = chEl('.ch-scroll'), u = r.scrollHeight - r.scrollTop - r.clientHeight < 40; chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chGewaehltZeigen(); if (u) r.scrollTop = r.scrollHeight; });
 chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); chEl('.ch-eingabe').requestSubmit(); } });
 
 const CH_BILD = /^image\/(jpeg|png|gif|webp|heic)$/;
@@ -6238,10 +6469,10 @@ function chAnhang(a) {
   return el;
 }
 function chGewaehltZeigen() {
-  chEl('.ch-gewaehlt').replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', '', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
+  chEl('.ch-gewaehlt').replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
   chEl('.ch-eingabe button[type=submit]').disabled = !CH.verbunden || !(chTa.value.trim() || CH.gewaehlt.length);
 }
-chEl('.ch-datei input').addEventListener('change', ev => {
+chEl('input[type=file]').addEventListener('change', ev => {
   CH.gewaehlt = [...CH.gewaehlt, ...ev.target.files].slice(0, 4); ev.target.value = '';
   const zusammen = CH.gewaehlt.reduce((s, f) => s + f.size, 0);
   chEl('.ch-stand').textContent = zusammen > 10 * 1024 * 1024 ? 'Anhänge zusammen über 10 MB.' : '';
@@ -6251,10 +6482,10 @@ chEl('.ch-gewaehlt').addEventListener('click', ev => { const b = ev.target.close
 const chBase64 = f => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(f); });
 chEl('.ch-eingabe').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const text = chTa.value.trim(), dateien = CH.gewaehlt; if ((!text && !dateien.length) || !CH.verbunden) return;
+  const text = chTa.value.trim(), antwort = CH.antwort, dateien = CH.gewaehlt; if ((!text && !dateien.length) || !CH.verbunden) return;
   const anhaenge = await Promise.all(dateien.map(async f => ({ name: f.name, typ: f.type || 'application/octet-stream', daten: await chBase64(f) })));
-  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text, ...(anhaenge.length && { anhaenge }) }));
-  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; chGewaehltZeigen();
+  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text, ...(anhaenge.length && { anhaenge }), ...(antwort && { antwort_auf: antwort }) }));
+  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false;
   CH.runter = true; chZeigen(); CH.runter = false;   // nach dem Senden immer ans Ende
 });
 chEl('.ch-verbindung').addEventListener('click', () => { const f = chEl('.ch-einrichten'); f.hidden = !f.hidden; if (!f.hidden) chEl('.ch-token').focus(); });
@@ -6269,7 +6500,7 @@ chEl('.ch-trennen').addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ansicht === 'chats' && CH.ungelesen.delete(CH.offen)) chZeigen(); });
 if (inApp) $(tafel, '[data-ansicht="chats"]').hidden = true;   // die App hat ihre eigenen, nativen Chats
-else if (localStorage.getItem('chats-token')) chVerbinden();   // die Zahl am Menü auch, ohne dass der Reiter offen ist   // die Zahl am Menü auch, ohne dass der Reiter offen ist
+else if (localStorage.getItem('chats-token')) chVerbinden();   // die Zahl am Menü auch, ohne dass der Reiter offen ist
 
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
 const start = new URLSearchParams(location.search), startTab = start.get('tab');
