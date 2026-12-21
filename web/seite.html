@@ -6059,7 +6059,7 @@ const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${locatio
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
 const chAgent = id => CH.agenten.find(a => a.id === id);
 const chTitel = c => c === 'gruppe' ? 'Gruppe' : chAgent(c)?.name || c;
-const chRolle = c => c === 'gruppe' ? 'Alle vier, @Name zum Ansprechen' : chAgent(c)?.rolle || '';
+const chRolle = c => c === 'gruppe' ? 'Alle vier, @Name zum Ansprechen' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
 function chBild(c, el = knoten('span', 'ch-bild')) {
   const a = chAgent(c);
   el.textContent = a ? a.name[0] : '';
@@ -6148,7 +6148,7 @@ function chZeigen() {
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: die Gruppe, dann die vier
   const letzte = c => CH.nachrichten.findLast(m => m.chat === c && chSichtbar(m));
-  chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.map(a => a.id)].map(c => {
+  chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.filter(a => a.aktiv !== false).map(a => a.id)].map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen);
     oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? zeitpunkt(m.zeit * 1000, false) : ''));
@@ -6183,7 +6183,7 @@ function chZeigen() {
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && !Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) teile.push(knoten('li', 'ch-blase punkte')); }
   v.replaceChildren(...teile);
   v.scrollTop = unten ? v.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
-  chEl('.ch-erwaehnen').replaceChildren(...(c === 'gruppe' ? CH.agenten.map(a => { const b = knoten('button', '', '@' + a.name); b.type = 'button'; b.dataset.name = a.name; return b; }) : []));
+  chEl('.ch-erwaehnen').replaceChildren(...(c === 'gruppe' ? CH.agenten.filter(a => a.aktiv !== false).map(a => { const b = knoten('button', '', '@' + a.name); b.type = 'button'; b.dataset.name = a.name; return b; }) : []));
   const ta = chEl('.ch-eingabe textarea');
   ta.disabled = !CH.verbunden; ta.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
   chEl('.ch-eingabe button[type=submit]').disabled = !CH.verbunden || !(ta.value.trim() || CH.gewaehlt.length);
