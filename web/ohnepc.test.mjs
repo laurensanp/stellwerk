@@ -66,12 +66,19 @@ test('Kalender ohne PC: Farbe gilt sofort, Getrenntes ist samt Terminen weg', ()
   assert.deepEqual(anwenden(d, { a: { farbe: '#333333' }, b: { weg: true } }), { an: true, kalender: [{ id: 'a', farbe: '#333333', wer: '' }], termine: [{ k: 'a' }] });
 });
 
-const { tkTage, tkSerien } = new Function(s.slice(s.indexOf('function tkTage('), s.indexOf('// @ende-tokens-js')) + 'return { tkTage, tkSerien };')();
+const { tkTage, tkSerien, tkBots } = new Function(s.slice(s.indexOf('function tkTage('), s.indexOf('// @ende-tokens-js')) + 'return { tkTage, tkSerien, tkBots };')();
 test('Tokens: Stunden werden zu Tagen hier, Stufen nach Vierteln', () => {
   const h = (tag, std) => new Date(2026, 11, tag, std).toISOString().slice(0, 13);
   const m = tkTage({ [h(1, 0)]: 1, [h(1, 23)]: 9, [h(2, 12)]: 20, [h(3, 12)]: 30, [h(4, 12)]: 400 });
   assert.deepEqual(m, { '2026-12-01': { n: 10, s: 1 }, '2026-12-02': { n: 20, s: 2 }, '2026-12-03': { n: 30, s: 3 }, '2026-12-04': { n: 400, s: 4 } });
   assert.deepEqual([tkSerien(m, '2026-12-04'), tkSerien(m, '2026-12-05'), tkSerien(m, '2026-12-06')], [{ jetzt: 4, laengste: 4 }, { jetzt: 4, laengste: 4 }, { jetzt: 0, laengste: 4 }]);
+});
+
+test('Bots: heute gegen den üblichen Tag, erst ab drei Tagen ein Urteil', () => {
+  const h = (tag, std) => new Date(2026, 11, tag, std).toISOString().slice(0, 13), st = o => Object.fromEntries(Object.entries(o).map(([t, k]) => [h(+t, 12), [1, 9, k]]));
+  const z = tkBots({ a: { name: 'A', stunden: { ...st({ 1: 99, 18: 1, 19: 2, 20: 3, 22: 5 }), [h(22, 0)]: [1, 1, 1] } }, b: { name: 'B', stunden: st({ 18: 1, 19: 1, 20: 1, 22: 1 }) }, c: { name: 'C', stunden: st({ 21: 1, 22: 9 }) }, x: null }, '2026-12-22');
+  assert.deepEqual(z.map(x => [x.name, x.kosten, x.urteil, x.mal]), [['Alle Bots', 16, 'sehr', 6.4], ['C', 9, 'offen', null], ['A', 6, 'sehr', 3], ['B', 1, 'normal', 1]]);
+  assert.deepEqual([z[2].tokens, z[2].cache, tkBots(undefined, '2026-12-22')], [2, 10, []]);
 });
 
 const lagerMit = daten => {   // der echte Code mit einem Lager im Speicher, ohne PC

@@ -1352,8 +1352,12 @@
   .tk-raster i.an { outline: 2px solid var(--text); outline-offset: 1px; }
   .tk-fuss { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 12px 0 0; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
   .tk-zahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 8px; margin: 20px 0 0; text-align: center; } .tk-zahlen div { display: flex; flex-direction: column-reverse; gap: 2px; } .tk-zahlen dt { font-size: 13px; color: var(--text-2); } .tk-zahlen dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--claude); font-variant-numeric: tabular-nums; }
+  /* @bots: was die Bots heute gekostet haben, gegen ihren üblichen Tag */
+  .tb { grid-column: 1 / -1; } .tb .tk-kopf { margin-bottom: 4px; } .tb ul { margin: 0; padding: 0; list-style: none; } .tb li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rand); }
+  .tb b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .tb small { display: block; font-size: 13px; color: var(--text-2); } .tb li > :last-child { text-align: right; } .tb .leise { margin: 10px 0 0; color: var(--text-2); }
+  .tb [data-u="hoch"] > :last-child * { color: var(--gelb); } .tb [data-u="sehr"] > :last-child * { color: var(--rot); }
   @media (max-width: 760px) {
-    .tk { order: 4; margin-top: 6px; } .tk-zahlen { grid-template-columns: repeat(6, 1fr); } .tk-zahlen div { grid-column: span 2; } .tk-zahlen div:nth-child(-n+2) { grid-column: span 3; }
+    .tk { order: 4; margin-top: 6px; } .tb { order: 5; } .tk-zahlen { grid-template-columns: repeat(6, 1fr); } .tk-zahlen div { grid-column: span 2; } .tk-zahlen div:nth-child(-n+2) { grid-column: span 3; }
     .sg { display: flex; flex-direction: column; gap: 30px; } .sg > *, .sg-pc > *, .sg-post > * { min-width: 0; }
     .sg-pc:not([hidden]), .sg-post:not([hidden]) { display: contents; } .sg-woche { order: 1; } .sg-post > * { order: 2; } .sg .sg-next { order: 3; margin-bottom: 18px; }   /* eine Spalte: Ausfälle, Woche, Gespräche, Ideen */
     .sg .sg-ding + .sg-ding, .sg .sg-post > * + *, .sg .sg-post > .sg-zuletzt + * { margin-top: 0; } .sg .sg-post > .sg-zuletzt { margin-bottom: -22px; }
@@ -1722,6 +1726,11 @@
       <div class="tk-raster" role="img"></div>
       <div class="tk-fuss" aria-hidden="true">Weniger<i data-s="1"></i><i data-s="2"></i><i data-s="3"></i><i data-s="4"></i>Mehr</div>
       <dl class="tk-zahlen"></dl>
+    </section>
+    <section class="tb" hidden aria-labelledby="h-bots">
+      <div class="tk-kopf"><h3 id="h-bots">Bots heute</h3></div>
+      <ul></ul>
+      <p class="leise">Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
     </section>
   </div>
 </section>
@@ -3987,6 +3996,24 @@ function tkSerien(tage, heute) {
   const bis = t => { let n = 0; for (; tage[t]; t = vor(t)) n++; return n; };
   return { jetzt: bis(tage[heute] ? heute : vor(heute)), laengste: Math.max(0, ...Object.keys(tage).map(bis)) };
 }
+// Kosten je Bot heute gegen seinen üblichen Tag: Schnitt der Tage mit Verbrauch in den letzten zwei Wochen, ab drei davon
+function tkBots(bots, heute) {
+  const ab = new Date(heute + 'T12:00'); ab.setDate(ab.getDate() - 14);
+  const von = ab.toLocaleDateString('sv'), alle = {}, zeile = (name, tage) => {
+    const vorher = Object.keys(tage).filter(t => t < heute && t >= von), [tokens, cache, kosten] = tage[heute] || [0, 0, 0];
+    const schnitt = vorher.length > 2 ? vorher.reduce((a, t) => a + tage[t][2], 0) / vorher.length : 0, mal = schnitt ? kosten / schnitt : null;
+    return { name, tokens, cache, kosten, schnitt, mal, urteil: mal === null ? 'offen' : mal >= 2 ? 'sehr' : mal >= 1.25 ? 'hoch' : 'normal' };
+  };
+  const zeilen = Object.values(bots || {}).filter(b => b?.stunden).map(b => {
+    const tage = {};
+    for (const [h, z] of Object.entries(b.stunden)) {
+      const t = new Date(h + ':00:00Z').toLocaleDateString('sv');
+      for (const s of [tage, alle]) z.forEach((n, i) => { (s[t] ??= [0, 0, 0])[i] += n; });
+    }
+    return zeile(b.name, tage);
+  }).sort((a, b) => b.kosten - a.kosten);
+  return zeilen.length ? [zeile('Alle Bots', alle), ...zeilen] : [];
+}
 // @ende-tokens-js
 const tkEl = $(sgA, '.tk'), tkRaster = $(tkEl, '.tk-raster');
 let tkDaten = MERKT && lager.lesen('/api/tokens') || {}, tkTag = '', tkBild = '';
@@ -3994,8 +4021,21 @@ const tkText = tag => {
   const n = tkDaten.tage[tag]?.n || 0;
   return (tag === tagIso(0) ? 'Heute' : new Date(tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })) + ': ' + (n ? n.toLocaleString('de-DE') + ' Tokens' : 'nichts');
 };
+function tkBotsZeigen(bots) {
+  const zeilen = tkBots(bots, tagIso(0)), el = $(sgA, '.tb'), zahl = n => n.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
+  const geld = n => n.toLocaleString('de-DE', { style: 'currency', currency: 'USD' }), mal = z => z.mal.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + '-mal üblich';
+  el.hidden = !zeilen.length;
+  $(el, 'ul').replaceChildren(...zeilen.map(z => {
+    const li = knoten('li'), links = knoten('div'), rechts = knoten('div');
+    li.dataset.u = z.urteil;
+    links.append(knoten('b', '', z.name), knoten('small', '', z.kosten ? `${zahl(z.tokens + z.cache)} Tokens` : 'Heute nichts'));
+    rechts.append(knoten('b', '', geld(z.kosten)), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
+    li.append(links, rechts);
+    return li;
+  }));
+}
 function tkZeigen(d = tkDaten) {
-  if (d.stunden) tkDaten = { stunden: d.stunden, tage: tkTage(d.stunden) };
+  if (d.stunden) { tkDaten = { stunden: d.stunden, tage: tkTage(d.stunden) }; tkBotsZeigen(d.bots); }
   tkEl.hidden = !Object.keys(tkDaten.tage || {}).length;
   if (tkEl.hidden || !tkRaster.clientWidth) return;
   const wochen = Math.min(53, Math.floor((tkRaster.clientWidth - 24) / 17)), heute = tagIso(0), bild = [wochen, heute, tkTag, JSON.stringify(tkDaten.tage)].join();

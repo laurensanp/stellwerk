@@ -20,15 +20,29 @@ struct Zaehler {
     stand: Option<Instant>,
 }
 
-/// für `/api/tokens`: `{"stunden": {"2026-12-14T18": 12345}}`, Stunden in UTC, den Tag bildet der Browser
+/// für `/api/tokens`: `{"stunden": {"2026-12-14T18": 12345}, "bots": …}`, Stunden in UTC, den Tag bildet der Browser.
+/// `stunden` enthält alles, auch die Bots; `bots` ist deren Datei von der Brücke: `{"mila": {"name": "Mila", "stunden": {"…": [Tokens, Cache, Dollar]}}}`
 pub fn bericht(l: &Stellwerk) -> Value {
+    let bots = std::fs::read(l.ordner.with_file_name("Agenten").join(r"bruecke\verbrauch.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    mit_bots(am_pc(l), bots)
+}
+
+/// Die Bots laufen in der Sandbox, ihre Protokolle liegen nicht hier. Nicht in `tokens.json`: sonst zählten sie beim nächsten Mal doppelt
+fn mit_bots(mut stunden: BTreeMap<String, u64>, bots: Value) -> Value {
+    for (stunde, z) in bots.as_object().into_iter().flatten().filter_map(|(_, b)| b["stunden"].as_object()).flatten() {
+        *stunden.entry(stunde.clone()).or_default() += z[0].as_u64().unwrap_or(0);
+    }
+    json!({"stunden": stunden, "bots": bots})
+}
+
+fn am_pc(l: &Stellwerk) -> BTreeMap<String, u64> {
     static ZAEHLER: Mutex<Option<Zaehler>> = Mutex::new(None);
     let mut z = ZAEHLER.lock().unwrap_or_else(|e| e.into_inner());
     let z = z.get_or_insert_default();
     let datei = l.ordner.join("tokens.json");
     let alt: BTreeMap<String, u64> = std::fs::read(&datei).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     if z.stand.is_some_and(|s| s.elapsed() < Duration::from_secs(60)) {
-        return json!({"stunden": alt});
+        return alt;
     }
     ordner_lesen(z, &l.projekte.git.with_file_name(".claude").join("projects"));
     z.stand = Some(Instant::now());
@@ -36,7 +50,7 @@ pub fn bericht(l: &Stellwerk) -> Value {
     if neu != alt && crate::pruefen::ersetzen(&datei, json!(neu).to_string().as_bytes()).is_err() {
         crate::log("tokens.json ist nicht schreibbar.");
     }
-    json!({"stunden": neu})
+    neu
 }
 
 /// Gemerktes bleibt, auch wenn seine Protokolle inzwischen gelöscht sind
@@ -121,5 +135,14 @@ mod tests {
         let alt = soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300)]);
         assert_eq!(summen(&s, alt), soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300), ("2026-12-14T19", 50)]));
         std::fs::remove_dir_all(o).unwrap();
+    }
+
+    #[test]
+    fn gesamt_enthaelt_die_bots() {
+        let pc = BTreeMap::from([("2026-12-21T10".to_string(), 100)]);
+        let bots = json!({"mila": {"name": "Mila", "stunden": {"2026-12-21T10": [5, 900, 0.1], "2026-12-21T11": [7, 0, 0.1]}}, "kai": {"stunden": {"2026-12-21T10": [1, 0, 0]}}, "kaputt": 3});
+        let b = mit_bots(pc.clone(), bots.clone());
+        assert_eq!(b, json!({"stunden": {"2026-12-21T10": 106, "2026-12-21T11": 7}, "bots": bots}));
+        assert_eq!(mit_bots(pc, Value::Null)["stunden"], json!({"2026-12-21T10": 100}), "ohne Agenten bleibt alles wie zuvor");
     }
 }
