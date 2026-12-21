@@ -6105,10 +6105,11 @@ function chInhalt(text) {
   return esc.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
     .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
     // @Name: ein Bot öffnet seinen Chat, @Laurens und @alle sind nur hervorgehoben
-    .replace(/(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)/g, (g, vor, n) => {
-      const a = CH.agenten.find(x => x.name.toLowerCase() === n.toLowerCase());
-      return a ? `${vor}<button type="button" class="ch-at" data-zu="${a.id}">@${n}</button>`
-        : /^(laurens|alle)$/i.test(n) ? `${vor}<span class="ch-at">@${n}</span>` : g;
+    .replace(/(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)( [A-Za-zÄÖÜäöüß]+)?/g, (g, vor, n, zwei = '') => {   // „@Bruno Banani“ und kurz „@Bruno“
+      const klein = n.toLowerCase(), a = CH.agenten.find(x => x.id === klein || x.name.toLowerCase().split(' ')[0] === klein);
+      const ganz = a && a.name.toLowerCase() === klein + zwei.toLowerCase();
+      return a ? `${vor}<button type="button" class="ch-at" data-zu="${a.id}">@${n}${ganz ? zwei : ''}</button>${ganz ? '' : zwei}`
+        : /^(laurens|alle)$/i.test(n) ? `${vor}<span class="ch-at">@${n}</span>${zwei}` : g;
     });
 }
 const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a, b) => a.toDateString() === b.toDateString();
