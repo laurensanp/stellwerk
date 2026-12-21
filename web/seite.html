@@ -6317,7 +6317,7 @@ function chZeigen() {
   }));
   // Verlauf des offenen Chats
   const c = CH.offen, gruppe = c === 'gruppe', g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
-  const war = rolle.scrollTop, unten = CH.runter || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
+  const war = rolle.scrollTop, unten = CH.runter || CH.kleben || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
   chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-wer').title = chRolle(c); chRingeZeigen();
   const frist = CH.fristen[c] || 0;
   for (const b of rolle.querySelectorAll('[data-frist]')) { b.setAttribute('aria-checked', Number(b.dataset.frist) === frist); b.disabled = !CH.verbunden; }
@@ -6406,6 +6406,13 @@ chEl('.ch-verlauf').addEventListener('contextmenu', ev => {
 const chMenues = [...document.querySelectorAll('#a-chats details.mehr')], chAlleZu = () => { chMenue.hidden = true; for (const d of chMenues) d.open = false; };
 document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.ch-menue')) chMenue.hidden = true; for (const d of chMenues) if (!d.contains(ev.target)) d.open = false; });
 chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
+// Auto-Scroll: wer unten ist, bleibt unten, auch wenn Bilder nachladen, der Verlauf wächst oder der Chat erst sichtbar wird.
+// Wer hochgescrollt hat, bleibt, wo er ist. Versteckt (Höhe 0) zählt nicht, sonst ginge das Kleben beim Wechsel verloren
+CH.kleben = true;
+chEl('.ch-scroll').addEventListener('scroll', ev => { const r = ev.currentTarget; if (r.clientHeight) CH.kleben = r.scrollHeight - r.scrollTop - r.clientHeight < 40; });
+const chUnten = () => { const r = chEl('.ch-scroll'); if (CH.kleben && r.clientHeight) r.scrollTop = r.scrollHeight; };
+if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); ro.observe(chEl('.ch-scroll')); ro.observe(chEl('.ch-verlauf')); }
+chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
   if (!chMenue.hidden || chMenues.some(d => d.open)) { chAlleZu(); chTa.focus(); } else if (CH.antwort) { CH.antwort = null; chZeigen(); } else return;
