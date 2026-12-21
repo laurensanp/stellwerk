@@ -6059,12 +6059,13 @@ const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${locatio
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
 const chAgent = id => CH.agenten.find(a => a.id === id);
 const chTitel = c => c === 'gruppe' ? 'Gruppe' : chAgent(c)?.name || c;
-const chRolle = c => c === 'gruppe' ? 'Alle vier, @Name zum Ansprechen' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
+const chRolle = c => c === 'gruppe' ? CH.agenten.filter(a => a.aktiv !== false).map(a => a.name).join(', ') || 'Alle Bots sind aus' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
 function chBild(c, el = knoten('span', 'ch-bild')) {
   const a = chAgent(c);
   el.textContent = a ? a.name[0] : '';
+  const an = CH.agenten.filter(x => x.aktiv !== false);   // wer aus ist, gehört nicht zur Gruppe
   el.style.background = a ? `linear-gradient(color-mix(in srgb, ${a.farbe} 80%, #fff), ${a.farbe})`
-    : CH.agenten.length ? `conic-gradient(${CH.agenten.map(x => x.farbe).join(', ')}, ${CH.agenten[0].farbe})` : 'var(--flaeche-3)';
+    : an.length ? `conic-gradient(${an.map(x => x.farbe).join(', ')}, ${an[0].farbe})` : 'var(--flaeche-3)';
   return el;
 }
 function chVerbinden() {
