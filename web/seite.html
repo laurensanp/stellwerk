@@ -6091,7 +6091,7 @@ function chEmpfangen(e) {
   else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
   else if (e.typ === 'nachricht' && e.nachricht) {
     const n = e.nachricht; delete CH.entwuerfe[n.id]; delete CH.schritte[n.von + ':' + n.chat]; CH.nachrichten.push(n);
-    if (n.von !== 'ich' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
+    if (n.von !== 'ich' && n.art !== 'system' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
   } else if (e.typ === 'delta' && e.id) {
     const alt = CH.entwuerfe[e.id];
     CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
@@ -6148,7 +6148,7 @@ function chZeigen() {
   if (!token) return;
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: die Gruppe, dann die vier
-  const letzte = c => CH.nachrichten.findLast(m => m.chat === c && chSichtbar(m));
+  const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && chSichtbar(m));
   chEl('.ch-liste').replaceChildren(...['gruppe', ...CH.agenten.filter(a => a.aktiv !== false).map(a => a.id)].map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen);
@@ -6169,12 +6169,13 @@ function chZeigen() {
     if (!vorher || m.zeit - vorher.zeit > 3600 || d.toDateString() !== new Date(vorher.zeit * 1000).toDateString()) {
       const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + zeitpunkt(d, false)); teile.push(t); vorher = null;
     }
+    if (m.art === 'system') { teile.push(knoten('li', 'tag', (c === 'gruppe' ? chTitel(m.von) + ': ' : '') + m.text)); vorher = { zeit: m.zeit }; continue; }   // Stand, keine Nachricht
     if (c === 'gruppe' && m.von !== 'ich' && vorher?.von !== m.von) teile.push(knoten('li', 'wer', chTitel(m.von)));
     const b = knoten('li', 'ch-blase' + (m.von === 'ich' ? ' ich' : '')); b.innerHTML = chInhalt(m.text || '');
     for (const a of m.anhaenge || []) b.append(chAnhang(a));
     teile.push(b); vorher = m;
     // Rückfrage eines Bots: Knöpfe nur unter der letzten Nachricht, die Antwort geht an den, der gefragt hat
-    if (m.knoepfe?.length && m === liste.at(-1)) {
+    if (m.knoepfe?.length && m === liste.findLast(x => x.art !== 'system')) {
       const k = knoten('li', 'ch-knoepfe');
       for (const w of m.knoepfe) { const x = knoten('button', '', w); x.type = 'button'; x.dataset.antwort = m.id; x.disabled = !CH.verbunden; k.append(x); }
       teile.push(k);
