@@ -98,10 +98,11 @@ test('Chats: eine wachsende Antwort zeichnet nur ihre Blase, nicht den ganzen Ve
 });
 
 test('Chats: eine weitere Gruppe zeigt nur ihre Bots, ohne das Feld „gruppe“ bleibt alles wie bisher', () => {
-  const lade = agenten => new Function('CH', s.slice(s.indexOf('const chAgent ='), s.indexOf('const CH_LAGE')) + 'return { chGruppe, chRolle, chTitel };')({ agenten });
+  const lade = agenten => new Function('CH', s.slice(s.indexOf('const chAgent ='), s.indexOf('const CH_LAGE')) + 'return { chGruppe, chReihe, chRolle, chTitel };')({ agenten, gruppen: { gruppe: 'Team' } });
   const neu = lade([{ id: 'a', name: 'A', gruppe: 'gruppe' }, { id: 'b', name: 'B', gruppe: 'spass' }, { id: 'c', name: 'C', gruppe: 'spass', aktiv: false }, { id: 'spass', name: 'Spaß', gruppe: 'spass', bots: ['b', 'c'] }]);
   assert.deepEqual([neu.chRolle('gruppe'), neu.chRolle('spass'), neu.chTitel('spass')], ['A', 'B', 'Spaß']);
   assert.deepEqual(['gruppe', 'spass', 'b'].map(neu.chGruppe), [true, true, false]);
+  assert.deepEqual([neu.chReihe(), neu.chTitel('gruppe')], [['gruppe', 'spass', 'a', 'b'], 'Team']);
   assert.equal(lade([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]).chRolle('gruppe'), 'A, B');
 });
 
