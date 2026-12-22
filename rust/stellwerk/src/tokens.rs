@@ -15,16 +15,20 @@ use std::time::{Duration, Instant};
 struct Zaehler {
     /// wie weit jede Datei gelesen ist; es wird nur angehängt
     gelesen: HashMap<PathBuf, u64>,
-    /// Nachricht -> (Stunde in UTC, Tokens). Fortgesetzte Gespräche wiederholen Nachrichten, jede zählt einmal
-    nachrichten: HashMap<u64, (String, u64)>,
+    /// Nachricht -> (Stunde in UTC, Tokens, Tokens samt Cache, Session). Fortgesetzte Gespräche wiederholen Nachrichten, jede zählt einmal
+    nachrichten: HashMap<u64, (String, u64, u64, u64)>,
     stand: Option<Instant>,
 }
 
-/// für `/api/tokens`: `{"stunden": {"2026-12-14T18": 12345}, "bots": …}`, Stunden in UTC, den Tag bildet der Browser.
-/// `stunden` enthält alles, auch die Bots; `bots` ist deren Datei von der Brücke: `{"mila": {"name": "Mila", "stunden": {"…": [Tokens, Cache, Dollar]}}}`
+/// für `/api/tokens`: `{"stunden": {"2026-12-14T18": 12345}, "bots": …, "normal": 104643}`, Stunden in UTC, den Tag bildet der Browser.
+/// `stunden` enthält alles, auch die Bots; `bots` ist deren Datei von der Brücke: `{"mila": {"name": "Mila", "stunden": {"…": [Tokens, Cache, Dollar, Anfragen]}}}`.
+/// `normal` ist, was eine normale Session am PC je Anfrage braucht, samt Cache
 pub fn bericht(l: &Stellwerk) -> Value {
     let bots = std::fs::read(l.ordner.with_file_name("Agenten").join(r"bruecke\verbrauch.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    mit_bots(am_pc(l), bots)
+    let (stunden, normal) = am_pc(l);
+    let mut d = mit_bots(stunden, bots);
+    d["normal"] = json!(normal);
+    d
 }
 
 /// Die Bots laufen in der Sandbox, ihre Protokolle liegen nicht hier. Nicht in `tokens.json`: sonst zählten sie beim nächsten Mal doppelt
@@ -35,14 +39,14 @@ fn mit_bots(mut stunden: BTreeMap<String, u64>, bots: Value) -> Value {
     json!({"stunden": stunden, "bots": bots})
 }
 
-fn am_pc(l: &Stellwerk) -> BTreeMap<String, u64> {
+fn am_pc(l: &Stellwerk) -> (BTreeMap<String, u64>, Option<u64>) {
     static ZAEHLER: Mutex<Option<Zaehler>> = Mutex::new(None);
     let mut z = ZAEHLER.lock().unwrap_or_else(|e| e.into_inner());
     let z = z.get_or_insert_default();
     let datei = l.ordner.join("tokens.json");
     let alt: BTreeMap<String, u64> = std::fs::read(&datei).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     if z.stand.is_some_and(|s| s.elapsed() < Duration::from_secs(60)) {
-        return alt;
+        return (alt, normal(z));
     }
     ordner_lesen(z, &l.projekte.git.with_file_name(".claude").join("projects"));
     z.stand = Some(Instant::now());
@@ -50,13 +54,25 @@ fn am_pc(l: &Stellwerk) -> BTreeMap<String, u64> {
     if neu != alt && crate::pruefen::ersetzen(&datei, json!(neu).to_string().as_bytes()).is_err() {
         crate::log("tokens.json ist nicht schreibbar.");
     }
-    neu
+    (neu, normal(z))
+}
+
+/// Tokens je Anfrage samt Cache, der Median aller Sessions: einzelne sind hundertmal so groß wie die übrigen
+fn normal(z: &Zaehler) -> Option<u64> {
+    let mut je: HashMap<u64, (u64, u64)> = HashMap::new();
+    for (_, _, alles, session) in z.nachrichten.values() {
+        let e = je.entry(*session).or_default();
+        *e = (e.0 + alles, e.1 + 1);
+    }
+    let mut je: Vec<u64> = je.into_values().map(|(alles, anfragen)| alles / anfragen).collect();
+    je.sort_unstable();
+    je.get(je.len() / 2).copied()
 }
 
 /// Gemerktes bleibt, auch wenn seine Protokolle inzwischen gelöscht sind
 fn summen(z: &Zaehler, mut alt: BTreeMap<String, u64>) -> BTreeMap<String, u64> {
     let mut neu: BTreeMap<&str, u64> = BTreeMap::new();
-    for (stunde, n) in z.nachrichten.values() {
+    for (stunde, n, ..) in z.nachrichten.values() {
         *neu.entry(stunde).or_default() += n;
     }
     for (stunde, n) in neu {
@@ -102,15 +118,20 @@ fn zaehlen(z: &mut Zaehler, zeile: &[u8]) {
     let Some(t) = std::str::from_utf8(zeile).ok().filter(|t| t.contains("\"usage\"") && t.contains("\"assistant\"")) else { return };
     let Ok(d) = serde_json::from_str::<Value>(t) else { return };
     let (m, zeit) = (&d["message"], text(&d, "timestamp"));
-    let n: u64 = ["input_tokens", "output_tokens"].iter().filter_map(|k| m["usage"][k].as_u64()).sum();
+    let summe = |k: [&str; 2]| k.iter().filter_map(|k| m["usage"][k].as_u64()).sum::<u64>();
+    let n = summe(["input_tokens", "output_tokens"]);
     if d["type"] != "assistant" || n == 0 || !zeit.is_char_boundary(13) || zeit.len() < 13 {
         return;
     }
-    let mut h = DefaultHasher::new();
-    (text(m, "id"), text(&d, "requestId")).hash(&mut h);
+    let kurz = |x: (&str, &str)| {
+        let mut h = DefaultHasher::new();
+        x.hash(&mut h);
+        h.finish()
+    };
     // eine Nachricht steht in mehreren Zeilen, die letzte kennt alle ihre Tokens
-    let e = z.nachrichten.entry(h.finish()).or_insert_with(|| (zeit[..13].into(), 0));
+    let e = z.nachrichten.entry(kurz((text(m, "id"), text(&d, "requestId")))).or_insert_with(|| (zeit[..13].into(), 0, 0, kurz(("", text(&d, "sessionId")))));
     e.1 = e.1.max(n);
+    e.2 = e.2.max(n + summe(["cache_read_input_tokens", "cache_creation_input_tokens"]));
 }
 
 #[cfg(test)]
@@ -135,6 +156,17 @@ mod tests {
         let alt = soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300)]);
         assert_eq!(summen(&s, alt), soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300), ("2026-12-14T19", 50)]));
         std::fs::remove_dir_all(o).unwrap();
+    }
+
+    #[test]
+    fn normal_ist_der_median_der_sessions() {
+        let mut z = Zaehler::default();
+        assert_eq!(normal(&z), None);
+        for (i, (session, cache)) in [("a", 90), ("a", 190), ("b", 9_990), ("c", 40)].into_iter().enumerate() {
+            let usage = json!({"input_tokens": 4, "output_tokens": 6, "cache_read_input_tokens": cache - 1, "cache_creation_input_tokens": 1});
+            zaehlen(&mut z, json!({"type": "assistant", "timestamp": "2026-12-14T18:00:00Z", "sessionId": session, "message": {"id": i.to_string(), "usage": usage}}).to_string().as_bytes());
+        }
+        assert_eq!(normal(&z), Some(150), "a: (100 + 200) / 2, b: 10000, c: 50");
     }
 
     #[test]

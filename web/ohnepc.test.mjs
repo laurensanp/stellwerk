@@ -74,15 +74,15 @@ test('Tokens: Stunden werden zu Tagen hier, Stufen nach Vierteln', () => {
   assert.deepEqual([tkSerien(m, '2026-12-04'), tkSerien(m, '2026-12-05'), tkSerien(m, '2026-12-06')], [{ jetzt: 4, laengste: 4 }, { jetzt: 4, laengste: 4 }, { jetzt: 0, laengste: 4 }]);
 });
 
-test('Bots: heute gegen den üblichen Tag, erst ab drei Tagen ein Urteil', () => {
-  const h = (tag, std) => new Date(2026, 11, tag, std).toISOString().slice(0, 13), st = o => Object.fromEntries(Object.entries(o).map(([t, k]) => [h(+t, 12), [1, 9, k]]));
-  const z = tkBots({ a: { name: 'A', stunden: { ...st({ 1: 99, 18: 1, 19: 2, 20: 3, 22: 5 }), [h(22, 0)]: [1, 1, 1] } }, b: { name: 'B', stunden: st({ 18: 1, 19: 1, 20: 1, 22: 1 }) }, c: { name: 'C', stunden: st({ 21: 1, 22: 9 }) }, x: null }, '2026-12-22');
-  assert.deepEqual(z.map(x => [x.name, x.kosten, x.urteil, x.mal]), [['Alle Bots', 16, 'sehr', 6.4], ['C', 9, 'offen', null], ['A', 6, 'sehr', 3], ['B', 1, 'normal', 1]]);
-  assert.deepEqual([z[2].tokens, tkBots(undefined, '2026-12-22')], [2, []]);
+test('Bots: heute, je Anfrage gegen eine normale Session', () => {
+  const h = std => new Date(2026, 11, 22, std).toISOString().slice(0, 13), bot = (name, ...z) => ({ name, stunden: { [h(0)]: z, [h(-1)]: [99, 99, 99, 1] } });
+  const z = tkBots({ a: { name: 'A', stunden: { [h(0)]: [1, 99, 1, 1], [h(23)]: [2, 98, 2, 1] } }, b: bot('B', 1, 249, 9, 1), c: bot('C', 5, 70, 1, 1), d: bot('D', 5, 5, 0.5), x: null }, '2026-12-22', 100);
+  assert.deepEqual(z.map(x => [x.name, x.tokens, x.kosten, x.urteil, x.mal]), [['Alle Bots', 14, 13.5, 'hoch', 1.3375], ['B', 1, 9, 'sehr', 2.5], ['A', 3, 3, 'normal', 1], ['C', 5, 1, 'tief', 0.75], ['D', 5, 0.5, 'offen', null]]);
+  assert.deepEqual([tkBots({ c: bot('C', 5, 70, 1, 1) }, '2026-12-22')[1].urteil, tkBots(undefined, '2026-12-22')], ['offen', []]);
 });
 
 test('neu zeichnen blendet die Bots nicht wieder aus', () => {
-  const gezeigt = [], zeigen = new Function('tkBotsZeigen', `let tkDaten = {}; const tkTage = () => ({}), tkEl = {};${s.slice(s.indexOf('function tkZeigen('), s.indexOf("tkRaster.addEventListener('click'"))} return tkZeigen;`)(b => gezeigt.push(b));
+  const gezeigt = [], zeigen = new Function('tkBotsZeigen', `let tkDaten = {}; const tkTage = () => ({}), tkEl = {};${s.slice(s.indexOf('function tkZeigen('), s.indexOf("tkRaster.addEventListener('click'"))} return tkZeigen;`)(d => gezeigt.push(d.bots));
   zeigen({ stunden: {}, bots: 'da' }); zeigen();
   assert.deepEqual(gezeigt, ['da', 'da']);
 });

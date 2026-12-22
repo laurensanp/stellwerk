@@ -1352,7 +1352,7 @@
   .tk-raster i.an { outline: 2px solid var(--text); outline-offset: 1px; }
   .tk-fuss { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 12px 0 0; font-size: 12.5px; color: var(--text-2); } .tk-fuss i { width: 12px; } .tk-fuss i:first-of-type { margin-left: 4px; } .tk-fuss i:last-of-type { margin-right: 4px; }
   .tk-zahlen { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 8px; margin: 20px 0 0; text-align: center; } .tk-zahlen div { display: flex; flex-direction: column-reverse; gap: 2px; } .tk-zahlen dt { font-size: 13px; color: var(--text-2); } .tk-zahlen dd { margin: 0; font-size: 17px; font-weight: 600; color: var(--claude); font-variant-numeric: tabular-nums; }
-  /* @bots: was die Bots heute gekostet haben, gegen ihren üblichen Tag */
+  /* @bots: was die Bots heute gekostet haben, gegen eine normale Claude-Session */
   .tb { grid-column: 1 / -1; } .tb .tk-kopf { margin-bottom: 4px; } .tb ul { margin: 0; padding: 0; list-style: none; } .tb li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rand); }
   .tb b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .tb small { display: block; font-size: 13px; color: var(--text-2); } .tb li > :last-child { text-align: right; } .tb .leise { margin: 10px 0 0; color: var(--text-2); }
   .tb [data-u="hoch"] > :last-child * { color: var(--gelb); } .tb [data-u="sehr"] > :last-child * { color: var(--rot); }
@@ -1730,7 +1730,7 @@
     <section class="tb" hidden aria-labelledby="h-bots">
       <div class="tk-kopf"><h3 id="h-bots">Bots heute</h3></div>
       <ul></ul>
-      <p class="leise">Tokens ohne Cache, wie oben. Dollar mit Cache, nach Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
+      <p class="leise">Tokens ohne Cache, wie oben. Dollar mit Cache, nach Preisliste der API, im Abo nicht extra berechnet. Hoch oder tief: Tokens je Anfrage samt Cache, gegen eine normale Claude-Session auf diesem PC<span class="tb-normal"></span>.</p>
     </section>
   </div>
 </section>
@@ -3996,21 +3996,18 @@ function tkSerien(tage, heute) {
   const bis = t => { let n = 0; for (; tage[t]; t = vor(t)) n++; return n; };
   return { jetzt: bis(tage[heute] ? heute : vor(heute)), laengste: Math.max(0, ...Object.keys(tage).map(bis)) };
 }
-// Kosten je Bot heute gegen seinen üblichen Tag: Schnitt der Tage mit Verbrauch in den letzten zwei Wochen, ab drei davon
-function tkBots(bots, heute) {
-  const ab = new Date(heute + 'T12:00'); ab.setDate(ab.getDate() - 14);
-  const von = ab.toLocaleDateString('sv'), alle = {}, zeile = (name, tage) => {
-    const vorher = Object.keys(tage).filter(t => t < heute && t >= von), [tokens, , kosten] = tage[heute] || [0, 0, 0];
-    const schnitt = vorher.length > 2 ? vorher.reduce((a, t) => a + tage[t][2], 0) / vorher.length : 0, mal = schnitt ? kosten / schnitt : null;
-    return { name, tokens, kosten, schnitt, mal, urteil: mal === null ? 'offen' : mal >= 2 ? 'sehr' : mal >= 1.25 ? 'hoch' : 'normal' };
-  };
+// Kosten je Bot heute. Hoch oder tief: Tokens je Anfrage samt Cache gegen eine normale Session am PC, denn Sessions sind verschieden lang
+function tkBots(bots, heute, normal) {
+  const zeile = (name, [tokens, cache, kosten, anfragen]) => {
+    const mal = anfragen && normal ? (tokens + cache) / anfragen / normal : null;
+    return { name, tokens, kosten, mal, urteil: mal === null ? 'offen' : mal >= 2 ? 'sehr' : mal >= 1.25 ? 'hoch' : mal <= 0.8 ? 'tief' : 'normal' };
+  }, alle = [0, 0, 0, 0];
   const zeilen = Object.values(bots || {}).filter(b => b?.stunden).map(b => {
-    const tage = {};
+    const summe = [0, 0, 0, 0];
     for (const [h, z] of Object.entries(b.stunden)) {
-      const t = new Date(h + ':00:00Z').toLocaleDateString('sv');
-      for (const s of [tage, alle]) z.forEach((n, i) => { (s[t] ??= [0, 0, 0])[i] += n; });
+      if (new Date(h + ':00:00Z').toLocaleDateString('sv') === heute) for (const s of [summe, alle]) z.forEach((n, i) => { s[i] += n; });
     }
-    return zeile(b.name, tage);
+    return zeile(b.name, summe);
   }).sort((a, b) => b.kosten - a.kosten);
   return zeilen.length ? [zeile('Alle Bots', alle), ...zeilen] : [];
 }
@@ -4021,21 +4018,22 @@ const tkText = tag => {
   const n = tkDaten.tage[tag]?.n || 0;
   return (tag === tagIso(0) ? 'Heute' : new Date(tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })) + ': ' + (n ? n.toLocaleString('de-DE') + ' Tokens' : 'nichts');
 };
-function tkBotsZeigen(bots) {
-  const zeilen = tkBots(bots, tagIso(0)), el = $(sgA, '.tb'), zahl = n => n.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
-  const geld = n => n.toLocaleString('de-DE', { style: 'currency', currency: 'USD' }), mal = z => z.mal.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + '-mal üblich';
+function tkBotsZeigen({ bots, normal }) {
+  const zeilen = tkBots(bots, tagIso(0), normal), el = $(sgA, '.tb'), zahl = n => n.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
+  const wort = { tief: 'Tief', normal: 'Normal', hoch: 'Hoch', sehr: 'Sehr hoch', offen: 'Kein Vergleich' };
   el.hidden = !zeilen.length;
   $(el, 'ul').replaceChildren(...zeilen.map(z => {
-    const li = knoten('li'), links = knoten('div'), rechts = knoten('div');
+    const li = knoten('li'), rechts = knoten('div');
     li.dataset.u = z.urteil;
-    links.append(knoten('b', '', z.name));
-    rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens)} Tokens · ${geld(z.kosten)}` : 'Heute nichts'), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
-    li.append(links, rechts);
+    rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens)} Tokens · ${z.kosten.toLocaleString('de-DE', { style: 'currency', currency: 'USD' })}` : 'Heute nichts'));
+    if (z.kosten) rechts.append(knoten('small', '', wort[z.urteil] + (z.mal === null ? '' : `, ${z.mal.toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal Claude-Session`)));
+    li.append(knoten('b', '', z.name), rechts);
     return li;
   }));
+  $(el, '.tb-normal').textContent = normal ? ` (${Math.round(normal / 1000)} Tsd.)` : '';
 }
 function tkZeigen(d = tkDaten) {
-  if (d.stunden) { tkDaten = { stunden: d.stunden, bots: d.bots, tage: tkTage(d.stunden) }; tkBotsZeigen(d.bots); }
+  if (d.stunden) { tkDaten = { stunden: d.stunden, bots: d.bots, normal: d.normal, tage: tkTage(d.stunden) }; tkBotsZeigen(tkDaten); }
   tkEl.hidden = !Object.keys(tkDaten.tage || {}).length;
   if (tkEl.hidden || !tkRaster.clientWidth) return;
   const wochen = Math.min(53, Math.floor((tkRaster.clientWidth - 24) / 17)), heute = tagIso(0), bild = [wochen, heute, tkTag, JSON.stringify(tkDaten.tage)].join();
