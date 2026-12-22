@@ -97,6 +97,15 @@ test('Chats: eine wachsende Antwort zeichnet nur ihre Blase, nicht den ganzen Ve
   assert.deepEqual([ganz, blase.innerHTML, CH.entwuerfe[2].text], [2, 'Hallo', 'xy']);
 });
 
+test('Chats: eine weitere Gruppe zeigt nur ihre Bots, ohne das Feld „gruppe“ bleibt alles wie bisher', () => {
+  const lade = agenten => new Function('CH', s.slice(s.indexOf('const chAgent ='), s.indexOf('const CH_LAGE')) + 'return { chGruppe, chReihe, chRolle, chTitel };')({ agenten, gruppen: { gruppe: 'Team' } });
+  const neu = lade([{ id: 'a', name: 'A', gruppe: 'gruppe' }, { id: 'b', name: 'B', gruppe: 'spass' }, { id: 'c', name: 'C', gruppe: 'spass', aktiv: false }, { id: 'spass', name: 'Spaß', gruppe: 'spass', bots: ['b', 'c'] }]);
+  assert.deepEqual([neu.chRolle('gruppe'), neu.chRolle('spass'), neu.chTitel('spass')], ['A', 'B', 'Spaß']);
+  assert.deepEqual(['gruppe', 'spass', 'b'].map(neu.chGruppe), [true, true, false]);
+  assert.deepEqual([neu.chReihe(), neu.chTitel('gruppe')], [['gruppe', 'spass', 'a', 'b'], 'Team']);
+  assert.equal(lade([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]).chRolle('gruppe'), 'A, B');
+});
+
 const lagerMit = daten => {   // der echte Code mit einem Lager im Speicher, ohne PC
   const l = new Map(Object.entries(daten).map(([k, w]) => [k, JSON.stringify(w)]));
   const lager = { lesen: k => JSON.parse(l.get(k) ?? 'null'), schreiben: (k, w) => l.set(k, JSON.stringify(w)) };

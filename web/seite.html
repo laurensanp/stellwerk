@@ -1441,6 +1441,7 @@
     & .ch-bild { --g: 44px; position: relative; flex: none; display: block; width: var(--g); height: var(--g); }
     & .ch-bild i { --k: var(--g); position: absolute; left: calc((var(--g) - var(--k)) / 2); top: calc((var(--g) - var(--k)) / 2); width: var(--k); height: var(--k); display: grid; place-items: center; border-radius: 50%;
       background: linear-gradient(color-mix(in srgb, var(--farbe) 80%, #fff), var(--farbe)); color: #fff; font: 600 calc(var(--k) * .44)/1 var(--text-schrift); }
+    & .ch-bild.haufen.paar i { --k: calc(var(--g) * .62); }
     & .ch-bild.haufen i { --k: calc(var(--g) * .52); transform: translate(calc(var(--x) * var(--g)), calc(var(--y) * var(--g))); }
 
     /* Verlauf: Kopf und Eingabe schweben, der Text läuft darunter durch */
@@ -6237,16 +6238,20 @@ const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
 const chAgent = id => CH.agenten.find(a => a.id === id);
-const chTitel = c => c === 'gruppe' ? 'Gruppe' : chAgent(c)?.name || c;
-const chAn = () => CH.agenten.filter(a => a.aktiv !== false);   // wer aus ist, gehört nicht zur Gruppe
-const chRolle = c => c === 'gruppe' ? chAn().map(a => a.name).join(', ') || 'Alle Bots sind aus' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
-const CH_LAGE = [[-.2, -.2], [.22, -.16], [-.18, .22], [.21, .21]];   // die Gruppe zeigt alle als Haufen
+const chGruppe = c => c === 'gruppe' || !!chAgent(c)?.bots;   // weitere Gruppen (Spaßgruppe) kommen als Eintrag mit „bots“ in der Liste
+const chTitel = c => c === 'gruppe' ? CH.gruppen?.gruppe || 'Gruppe' : chAgent(c)?.name || c;
+const chAn = () => CH.agenten.filter(a => a.aktiv !== false);
+const chDabei = c => chAn().filter(a => !a.bots && (a.gruppe ?? 'gruppe') === c);   // wer aus ist, gehört nicht zur Gruppe
+const chReihe = () => ['gruppe', ...chAn().map(a => a.id)].sort((a, b) => chGruppe(b) - chGruppe(a));   // Gruppen stehen immer oben
+const chRolle = c => chGruppe(c) ? chDabei(c).map(a => a.name).join(', ') || 'Alle Bots sind aus' : (chAgent(c)?.aktiv === false ? 'Ausgeschaltet' : chAgent(c)?.rolle || '');
+const CH_LAGE = [[-.2, -.2], [.22, -.16], [-.18, .22], [.21, .21]], CH_PAAR = [[-.18, -.18], [.18, .18]];   // die Gruppe zeigt ihre Bots als Haufen, zwei größer und schräg versetzt
 function chBild(c, el = knoten('span', 'ch-bild')) {
-  const gruppe = c === 'gruppe', wer = gruppe ? chAn().slice(0, 4) : [chAgent(c)].filter(Boolean);
-  el.classList.toggle('haufen', gruppe); el.setAttribute('aria-hidden', 'true');
+  const gruppe = chGruppe(c), wer = gruppe ? chDabei(c).slice(0, 4) : [chAgent(c)].filter(Boolean);
+  const lage = wer.length === 2 ? CH_PAAR : CH_LAGE;
+  el.classList.toggle('haufen', gruppe); el.classList.toggle('paar', gruppe && wer.length === 2); el.setAttribute('aria-hidden', 'true');
   el.replaceChildren(...wer.map((a, i) => {
     const k = knoten('i', '', a.name[0]); k.style.setProperty('--farbe', a.farbe);
-    if (gruppe) { k.style.setProperty('--x', CH_LAGE[i][0]); k.style.setProperty('--y', CH_LAGE[i][1]); }
+    if (gruppe) { k.style.setProperty('--x', lage[i][0]); k.style.setProperty('--y', lage[i][1]); }
     return k;
   }));
   return el;
@@ -6267,7 +6272,7 @@ function chVerbinden() {
 }
 function chTrennen() { const s = CH.sock; CH.sock = null; CH.verbunden = false; CH.tippt.clear(); s?.close(); }
 function chEmpfangen(e) {
-  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
   else if (e.typ === 'nutzung') { CH.nutzung = e; return chRingeZeigen(); }
   else if (e.typ === 'frist' && e.chat) CH.fristen[e.chat] = e.sekunden || 0;
   else if (e.typ === 'reaktion') { const m = CH.nachrichten.find(x => x.id === e.id); if (m) m.reaktionen = e.reaktionen; }
@@ -6320,7 +6325,7 @@ function chRingeZeigen() {
   const n = CH.nutzung, c = CH.offen, el = chEl('.ch-ringe');
   el.classList.toggle('leer', !n || !CH.verbunden); if (!n || !CH.verbunden) return;
   const jetzt = Date.now() / 1000, teile = [], k = n.kontext?.[c];
-  if (c !== 'gruppe' && k != null) teile.push(['K', k / n.kontext_max, `Kontext ${Math.round(k / 1000)}k von ${Math.round(n.kontext_max / 1000)}k Tokens`]);
+  if (!chGruppe(c) && k != null) teile.push(['K', k / n.kontext_max, `Kontext ${Math.round(k / 1000)}k von ${Math.round(n.kontext_max / 1000)}k Tokens`]);
   for (const [f, name] of [['5h', '5-Stunden-Limit'], ['7d', '7-Tage-Limit']]) {
     const l = n.limits?.[f]; if (!l) continue;
     const vorbei = l.reset && l.reset < jetzt, a = vorbei ? 0 : l.anteil;
@@ -6347,9 +6352,9 @@ function chZeigen() {
   const n = CH.ungelesen.size; document.getElementById('n-chats').textContent = n || '';
   if (!token) return;
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
-  // Liste: die Gruppe, dann die vier
+  // Liste: oben alle Gruppen, dann die Bots
   const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && chSichtbar(m));
-  chEl('.ch-liste').replaceChildren(...['gruppe', ...chAn().map(a => a.id)].filter(c => chTitel(c).toLowerCase().includes(CH.suche)).map(c => {
+  chEl('.ch-liste').replaceChildren(...chReihe().filter(c => chTitel(c).toLowerCase().includes(CH.suche)).map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'ch-info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen); if (CH.ungelesen.has(c)) b.setAttribute('aria-description', 'ungelesen');
     oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? chKurz(m.zeit) : '')); oben.insertAdjacentHTML('beforeend', '<svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg>');
@@ -6358,7 +6363,7 @@ function chZeigen() {
     b.append(chBild(c), info); li.append(b); return li;
   }));
   // Verlauf des offenen Chats
-  const c = CH.offen, gruppe = c === 'gruppe', g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
+  const c = CH.offen, gruppe = chGruppe(c), g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
   const war = rolle.scrollTop, unten = CH.runter || CH.kleben || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
   chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-wer').title = chRolle(c); chRingeZeigen();
   const frist = CH.fristen[c] || 0;
@@ -6391,7 +6396,7 @@ function chZeigen() {
   // Eingabe
   chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
   if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
-  chEl('.ch-erwaehnen').replaceChildren(...(gruppe && CH.erwaehnen ? [...chAn().map(a => a.name), 'alle'].map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; }) : []));
+  chEl('.ch-erwaehnen').replaceChildren(...(gruppe && CH.erwaehnen ? [...chDabei(c).map(a => a.name), 'alle'].map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; }) : []));
   chEl('.ch-plus').classList.toggle('an', gruppe && CH.erwaehnen); chEl('[data-plus="@"]').hidden = !gruppe; chEl('[data-plus="@"]').textContent = CH.erwaehnen ? 'Erwähnen schließen' : 'Erwähnen';
   const q = CH.nachrichten.find(m => m.id === CH.antwort), leiste = chEl('.ch-antwort'); leiste.hidden = !q || aus;
   if (q) { leiste.style.setProperty('--farbe', chAgent(q.von)?.farbe || 'var(--akzent)'); $(leiste, 'b').textContent = chAbsender(q); $(leiste, 'small').textContent = chAuszug(q); }
