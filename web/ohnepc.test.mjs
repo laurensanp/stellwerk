@@ -88,7 +88,7 @@ test('neu zeichnen blendet die Bots nicht wieder aus', () => {
 });
 
 test('Chats: eine wachsende Antwort zeichnet nur ihre Blase, nicht den ganzen Verlauf', () => {
-  const CH = { entwuerfe: {}, offen: 'a' }, blase = {}; let ganz = 0;
+  const CH = { entwuerfe: {}, ersetzen: new Set(), offen: 'a' }, blase = {}; let ganz = 0;
   const empfangen = new Function('CH', 'chZeigen', 'chEl', 'chInhalt', 'chUnten', 'CSS', s.slice(s.indexOf('function chEmpfangen('), s.indexOf('// Fett, kursiv, Code und Links')) + 'return chEmpfangen;')(CH, () => ganz++, () => blase, t => t, () => {}, { escape: x => x });
   const stueck = (id, chat, text) => empfangen({ typ: 'delta', id, agent: 'b', chat, text });
   stueck('1', 'a', 'Hal'); stueck('1', 'a', 'lo');

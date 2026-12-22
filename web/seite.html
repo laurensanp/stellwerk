@@ -1577,6 +1577,10 @@
     & .ch-senden { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
     & .ch-senden:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 88%, #fff); }
     & .ch-senden:disabled { display: none; }
+    & .ch-anruf { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--zwei); }
+    & .ch-anruf:disabled { opacity: .4; }
+    & .ch-nochmal { align-self: flex-end; padding: 0 6px 0 0; font-weight: 500; font-size: 11px; line-height: 14px; color: var(--rot); }
+    @media (hover: none) { & .stapel { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }   /* langes Drücken öffnet das Menü statt Text zu markieren */
     & .ch-senden .ico { width: 18px; height: 18px; stroke-width: 2.8; }
     & .ch-aus { display: grid; justify-items: center; gap: 8px; padding: 6px 0; font-size: 15px; color: var(--zwei); }
     & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
@@ -1917,7 +1921,7 @@
         <form class="ch-eingabe">
           <details class="mehr ch-plus"><summary class="glas" aria-label="Anhängen" title="Anhängen: höchstens 4 Dateien, zusammen 10 MB"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></summary><div class="mehr-menue"><button type="button" data-plus="image/*">Fotos</button><button type="button" data-plus="">Datei</button><button type="button" data-plus="@">Erwähnen</button></div></details>
           <input type="file" multiple hidden>
-          <div class="ch-feld glas"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" class="ch-senden" aria-label="Senden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></div>
+          <div class="ch-feld glas"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" class="ch-senden" aria-label="Senden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button type="button" class="ch-anruf" aria-label="Sprachmodus" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg></button></div>
         </form>
       </div>
     </div>
@@ -2596,7 +2600,7 @@ function waehlen(k) {
 // Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
 let seitenStand = null;
 const beschaeftigt = () => speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
-    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea')].some(t => t.value.trim());
+    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea, .ch-eingabe textarea')].some(t => t.value.trim()) || CH.gewaehlt.length || CH.aus.length;
 function seiteErneuern(neu) {
   seitenStand ??= neu;
   if (!OHNE_PC && neu === seitenStand || beschaeftigt()) return;
@@ -3183,7 +3187,7 @@ function adresseSetzen(was) {
   history[erst ? 'replaceState' : 'pushState'](null, '', u);
 }
 function ansehen(was) {
-  ansicht = was; adresseSetzen(was);
+  ansicht = was; adresseSetzen(was); chMelden();
   const proj = was === 'projekte';
   document.getElementById('liste').hidden = !proj;
   for (const s of document.querySelectorAll('.ansicht')) s.hidden = s.id !== 'a-' + was;
@@ -5860,7 +5864,8 @@ zurueck.addEventListener('click', () => {
   perPfeil = true; history.back();
 });
 addEventListener('popstate', () => {
-  const pfeil = perPfeil; perPfeil = false;
+  const pfeil = perPfeil, chat = history.state?.chat; perPfeil = false;
+  if (ansicht === 'chats' && schmal.matches && (CH.drin || chat)) { if (chat) return chOeffnen(chat, true); CH.drin = false; return chZeigen(); }
   if (schmal.matches && zurueck.hidden) return;   // schon auf der Startseite des Moduls: die Geste bewirkt nichts
   if (schmal.matches) return pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
   const t = new URLSearchParams(location.search).get('tab');
@@ -6233,7 +6238,10 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 
 // Chats mit den Agenten: derselbe WebSocket wie in der iPhone-App, die erste Nachricht ist das Token.
 // Der Dispatcher läuft auf diesem PC (127.0.0.1:8765), von außen über Tailscale auf Port 8443 desselben Namens.
-const CH = { schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+// In der App liegt das Token im Schlüsselbund. Anruf, Einstellungen der Bots und Dateivorschau sind dort nativ; ohne diese Brücke zeigt eine ältere App ihre eigenen Chats
+const chApp = inApp && window.webkit?.messageHandlers?.chats;
+let chToken = chApp ? '' : localStorage.getItem('chats-token') || '';
+const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6257,39 +6265,98 @@ function chBild(c, el = knoten('span', 'ch-bild')) {
   return el;
 }
 function chVerbinden() {
-  const token = localStorage.getItem('chats-token');
+  const token = chToken;
   if (CH.sock || CH.abgelehnt || !token) return chZeigen();
   const s = CH.sock = new WebSocket(chAdresse());
   s.onopen = () => s.send(JSON.stringify({ typ: 'auth', token }));   // nicht in der Adresse: so steht es in keinem Log
   s.onmessage = ev => { try { chEmpfangen(JSON.parse(ev.data)); } catch { /* fremdes Format */ } };
+  setTimeout(() => { if (CH.sock === s && !CH.verbunden && !CH.abgelehnt) chNeuVerbinden(); }, 8000);   // ein Versuch ins Leere hinge sonst lange
   s.onclose = () => {
     if (CH.sock !== s) return;   // absichtlich getrennt
     CH.sock = null; CH.verbunden = false; CH.tippt.clear();
-    if (!CH.abgelehnt) { CH.fehler ||= 'Agenten nicht erreichbar, neuer Versuch läuft.'; setTimeout(chVerbinden, CH.warte); CH.warte = Math.min(CH.warte * 2, 30000); }
+    if (!CH.abgelehnt) { CH.fehler ||= 'Agenten nicht erreichbar, neuer Versuch läuft.'; setTimeout(chVerbinden, CH.warte); CH.warte = Math.min(CH.warte * 2, chApp ? 5000 : 30000); }
     chZeigen();
   };
   chZeigen();
 }
 function chTrennen() { const s = CH.sock; CH.sock = null; CH.verbunden = false; CH.tippt.clear(); s?.close(); }
+function chNeuVerbinden() { chTrennen(); chVerbinden(); }
+const chLeer = () => ({ agenten: [], nachrichten: [], entwuerfe: {}, aus: [], ungelesen: new Set(), drin: false });
+// holt das Token aus der App: beim Start, und die App ruft es nach ihren Einstellungen auf
+async function chNeu() {
+  chToken = await chApp.postMessage({ was: 'token' }).catch(() => null) || '';
+  chTrennen(); Object.assign(CH, { abgelehnt: false, fehler: '', warte: 1000 }, !chToken && chLeer()); chMerken();
+  ansicht === 'chats' ? chVerbinden() : chZeigen();
+}
+let chGemeldet = '';
+function chMelden() {   // im offenen Chat blendet die App ihre Leiste aus
+  const offen = ansicht === 'chats' && chToken && CH.drin ? CH.offen : '';
+  if (chApp && offen !== chGemeldet) chApp.postMessage({ was: 'offen', chat: chGemeldet = offen });
+}
+// @chats-js
+// Eigene Nachrichten, die der Dispatcher noch nicht bestätigt hat. Er kennt keine Kennung des Absenders: eine neue eigene mit demselben Text ist die Bestätigung
+const CH_VERSUCHE = 3;   // sonst risse eine Nachricht, an der die Verbindung scheitert, sie endlos ab
+const chIst = (a, m) => m.von === 'ich' && m.chat === a.chat && !a.bekannt.includes(m.id) && (m.text === a.text || m.text.length >= 19990 && a.text.startsWith(m.text));
+function chOffen(aus, verlauf) {   // jede Nachricht im Verlauf bestätigt höchstens eine
+  const weg = new Set();
+  return aus.filter(a => { const m = a.versuche && verlauf.find(m => chIst(a, m) && !weg.has(m.id)); if (m) weg.add(m.id); return !m; });
+}
+// Rückfrage mit offenen Knöpfen. „Erlauben“ gilt nur als Knopf, darum bleibt er auch nach einer eigenen Nachricht stehen
+function chFrage(liste) {
+  const i = liste.findLastIndex(m => m.art !== 'system' && m.von !== 'ich'), k = liste[i]?.knoepfe; if (!k?.length) return;
+  const danach = liste.slice(i + 1).filter(m => m.von === 'ich');
+  return !danach.length || k.includes('Erlauben') && !danach.some(m => k.includes(m.text)) ? liste[i] : undefined;
+}
+// @ende-chats-js
+const chLager = HEIM === 'chats' ? localStorage : sessionStorage;   // im Reiter der App übersteht der Ausgang auch einen Neustart
+function chMerken() { if (chApp) try { chLager.setItem('chats-aus', JSON.stringify(CH.aus.filter(a => !a.anhaenge.length))); } catch { /* voll: dann nur im Speicher */ } }   // Anhänge wären dafür zu groß
+function chSchicken(text, anhaenge = [], antwort_auf = null, chat = CH.offen) {
+  const a = { id: 'aus-' + Date.now() + Math.random(), chat, text, anhaenge, antwort_auf, zeit: Date.now() / 1000, versuche: 0, bekannt: CH.nachrichten.filter(m => m.von === 'ich').map(m => m.id) };
+  CH.aus.push(a);
+  if (CH.verbunden) chAb(a); else { CH.warte = 1000; chVerbinden(); }
+  chMerken(); CH.runter = true; chZeigen(); CH.runter = false;   // nach dem Senden immer ans Ende
+}
+function chAb(a) {
+  const s = CH.sock; a.versuche++; a.geschickt = true;
+  s.send(JSON.stringify({ typ: 'nachricht', chat: a.chat, text: a.text, ...(a.anhaenge.length && { anhaenge: a.anhaenge }), ...(a.antwort_auf && { antwort_auf: a.antwort_auf }) }));
+  setTimeout(() => { if (CH.sock === s && CH.aus.includes(a)) chNeuVerbinden(); }, a.anhaenge.length ? 90000 : 12000);   // keine Bestätigung: die Leitung ist tot, nach dem Verbinden geht es noch einmal raus
+}
+const chHinweis = text => { chApp ? alert(text) : chEl('.ch-stand').textContent = text; };   // die Zeile oben ist im offenen Chat verdeckt
 function chEmpfangen(e) {
-  if (e.typ === 'willkommen') Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, verbunden: true, fehler: '', warte: 1000 });
+  if (e.typ === 'willkommen') {
+    Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, ersetzen: new Set(), verbunden: true, fehler: '', warte: 1000 });
+    CH.aus = chOffen(CH.aus, CH.nachrichten);
+    for (const a of CH.aus) if (a.versuche < CH_VERSUCHE) chAb(a); else a.geschickt = false;
+    chMerken();
+  } else if (e.typ === 'agenten' && e.agenten) CH.agenten = e.agenten;
   else if (e.typ === 'nutzung') { CH.nutzung = e; return chRingeZeigen(); }
   else if (e.typ === 'frist' && e.chat) CH.fristen[e.chat] = e.sekunden || 0;
   else if (e.typ === 'reaktion') { const m = CH.nachrichten.find(x => x.id === e.id); if (m) m.reaktionen = e.reaktionen; }
-  else if (e.typ === 'hinweis') { chEl('.ch-stand').textContent = e.text || ''; return; }
+  else if (e.typ === 'hinweis') {
+    const i = CH.aus.findIndex(a => a.geschickt && a.anhaenge.length); if (i >= 0) CH.aus.splice(i, 1);   // abgelehnter Anhang: nicht bei jedem Verbinden noch einmal
+    chZeigen(); return chHinweis(e.text || '');
+  }
   else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
   else if (e.typ === 'nachricht' && e.nachricht) {
-    const n = e.nachricht; delete CH.entwuerfe[n.id]; delete CH.schritte[n.von + ':' + n.chat]; CH.nachrichten.push(n);
+    const n = e.nachricht, k = n.von + ':' + n.chat; delete CH.entwuerfe[n.id]; CH.ersetzen.delete(n.id); delete CH.schritte[k];
+    if (CH.endet[k]) { clearTimeout(CH.endet[k]); delete CH.endet[k]; CH.tippt.delete(k); }   // die Punkte gehen im selben Zug, sonst spränge der Verlauf
+    const i = CH.aus.findIndex(a => a.geschickt && chIst(a, n)); if (i >= 0) { CH.aus.splice(i, 1); chMerken(); }
+    CH.nachrichten.push(n);
     if (n.von !== 'ich' && n.art !== 'system' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
   } else if (e.typ === 'delta' && e.id) {
     const alt = CH.entwuerfe[e.id];
-    CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
+    CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (CH.ersetzen.delete(e.id) ? '' : alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
     // wächst eine Antwort nur weiter, reicht ihre Blase: der ganze Verlauf neu kostet bei langen Chats rund 50 ms je Textstück
     if (alt?.text && e.chat !== CH.offen) return;
     const b = alt?.text && chEl(`.ch-verlauf [data-id="${CSS.escape(e.id)}"] .ch-blase`);
     if (b) { b.innerHTML = chInhalt(CH.entwuerfe[e.id].text); return chUnten(); }
   } else if (e.typ === 'schritt' && e.agent) CH.schritte[e.agent + ':' + e.chat] = e.text || '';   // was der Bot gerade tut, nur der letzte Schritt
-  else if (e.typ === 'tippt') { CH.tippt[e.an ? 'add' : 'delete'](e.agent + ':' + e.chat); if (!e.an) delete CH.schritte[e.agent + ':' + e.chat]; }
+  else if (e.typ === 'weg') { CH.ersetzen.add(e.id); return; }   // ein neuer Abschnitt beginnt, so lange bleibt der alte stehen
+  else if (e.typ === 'tippt') {
+    const k = e.agent + ':' + e.chat; clearTimeout(CH.endet[k]); delete CH.endet[k];
+    if (!e.an) { CH.endet[k] = setTimeout(() => { delete CH.endet[k]; CH.tippt.delete(k); delete CH.schritte[k]; chZeigen(); }, 300); return; }
+    CH.tippt.add(k);
+  }
   else return;
   chZeigen();
 }
@@ -6344,11 +6411,12 @@ function chRingeZeigen() {
 }
 setInterval(chRingeZeigen, 60000);   // abgelaufene Fenster zurück auf 0
 function chZeigen() {
-  const token = !!localStorage.getItem('chats-token'), form = chEl('.ch-einrichten');
-  if (!token) form.hidden = false;
+  const token = !!chToken, form = chEl('.ch-einrichten');
+  if (!token) form.hidden = !!chApp;
+  chMelden();
   chEl('.ch-trennen').hidden = !token;
   chEl('.ch-rahmen').hidden = !token;
-  chEl('.ch-stand').textContent = !token ? '' : CH.verbunden ? '' : CH.fehler || 'Verbindet …';
+  chEl('.ch-stand').textContent = !token ? (chApp ? 'Noch nicht verbunden.' : '') : CH.verbunden ? '' : CH.fehler || 'Verbindet …';
   const n = CH.ungelesen.size; document.getElementById('n-chats').textContent = n || '';
   if (!token) return;
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
@@ -6370,19 +6438,23 @@ function chZeigen() {
   for (const b of rolle.querySelectorAll('[data-frist]')) { b.setAttribute('aria-checked', Number(b.dataset.frist) === frist); b.disabled = !CH.verbunden; }
   chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
   chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
-  const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
+  const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
   const ende = liste.findLast(m => m.art !== 'system'), teile = frist ? [knoten('li', 'ch-hinweis', `⏱ Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus dieser Ansicht. Die Bots vergessen nichts.`)] : [];
   liste.forEach((m, i) => {
     const vor = liste[i - 1], d = new Date(m.zeit * 1000);
     if (!vor || m.zeit - vor.zeit > 3600) { const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + chUhr(d)); teile.push(t); }
     if (m.art === 'system') return teile.push(knoten('li', 'ch-system', (gruppe ? chTitel(m.von) + ': ' : '') + m.text));   // Stand, keine Nachricht
     teile.push(chZeile(m, gruppe, !chNeben(vor, m), !chNeben(m, liste[i + 1])));
-    if (m === ende && m.von === 'ich') teile.push(knoten('li', 'unter', 'Zugestellt'));
+    if (m.bekannt && m.versuche >= CH_VERSUCHE && !m.geschickt) {
+      const z = knoten('li', 'unter'), x = knoten('button', 'ch-nochmal', 'Nicht gesendet. Nochmal versuchen'); x.type = 'button'; x.dataset.nochmal = m.id; z.append(x); teile.push(z);
+    } else if (m.bekannt) teile.push(knoten('li', 'unter', 'Wird gesendet …'));
+    else if (m === ende && m.von === 'ich') teile.push(knoten('li', 'unter', 'Zugestellt'));
   });
-  // Rückfrage eines Bots: Knöpfe nur unter der letzten Nachricht, die Antwort geht an den, der gefragt hat
-  if (ende?.knoepfe?.length && ende.von !== 'ich') {
+  // Rückfrage eines Bots: die Antwort geht an den, der gefragt hat
+  const frage = chFrage(liste);
+  if (frage) {
     const k = knoten('li', 'ch-knoepfe' + g);
-    for (const w of ende.knoepfe) { const x = knoten('button', 'glas', w); x.type = 'button'; x.dataset.antwort = ende.id; x.disabled = !CH.verbunden; k.append(x); }
+    for (const w of frage.knoepfe) { const x = knoten('button', 'glas', w); x.type = 'button'; x.dataset.antwort = frage.id; k.append(x); }
     teile.push(k);
   }
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) { const z = knoten('li', 'ch-schritt' + g, chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); teile.push(z); } }
@@ -6400,12 +6472,14 @@ function chZeigen() {
   chEl('.ch-plus').classList.toggle('an', gruppe && CH.erwaehnen); chEl('[data-plus="@"]').hidden = !gruppe; chEl('[data-plus="@"]').textContent = CH.erwaehnen ? 'Erwähnen schließen' : 'Erwähnen';
   const q = CH.nachrichten.find(m => m.id === CH.antwort), leiste = chEl('.ch-antwort'); leiste.hidden = !q || aus;
   if (q) { leiste.style.setProperty('--farbe', chAgent(q.von)?.farbe || 'var(--akzent)'); $(leiste, 'b').textContent = chAbsender(q); $(leiste, 'small').textContent = chAuszug(q); }
-  chTa.disabled = !CH.verbunden; chTa.placeholder = CH.verbunden ? 'Nachricht' : 'Nicht verbunden';
+  chTa.placeholder = CH.verbunden || !CH.fehler ? 'Nachricht' : 'Nicht verbunden';   // nie sperren, das risse die Tastatur weg; Gesendetes wartet im Ausgang
+  chEl('.ch-anruf').disabled = gruppe && !chDabei(c).length;
+  if (chApp && !gruppe) chEl('.ch-wer').setAttribute('role', 'button'); else chEl('.ch-wer').removeAttribute('role');
   chGewaehltZeigen();
   rolle.scrollTop = unten ? rolle.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
 }
 function chZeile(m, gruppe, erste, letzte) {
-  const ich = m.von === 'ich', entwurf = !!CH.entwuerfe[m.id];
+  const ich = m.von === 'ich', entwurf = !!CH.entwuerfe[m.id] || !!m.bekannt;
   const li = knoten('li', 'zeile' + (ich ? ' ich' : '') + (erste || m.antwort_auf ? ' erste' : '') + (letzte ? ' letzte' : '') + (entwurf ? ' entwurf' : ''));
   li.dataset.id = m.id;
   if (gruppe && erste && !ich) li.append(knoten('span', 'wer', chTitel(m.von)));
@@ -6427,7 +6501,8 @@ function chZeile(m, gruppe, erste, letzte) {
   tun.disabled = entwurf;   // ein Entwurf hat beim Dispatcher noch keine Nachricht, auf die man sich beziehen kann
   reihe.append(stapel, tun); li.append(reihe); return li;
 }
-function chOeffnen(c) {
+function chOeffnen(c, perGeste) {
+  if (schmal.matches && !perGeste && history.state?.chat !== c) history.pushState({ detail: true, chat: c }, '');   // die Zurück-Geste führt in den vorigen Chat oder die Liste
   if (c !== CH.offen) { CH.antwort = null; CH.erwaehnen = false; }
   CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
   if (!schmal.matches) chTa.focus();
@@ -6447,9 +6522,37 @@ function chMenueZeigen(id, x, y) {
 }
 chEl('.ch-verlauf').addEventListener('contextmenu', ev => {
   const li = ev.target.closest('.stapel')?.closest('[data-id]');
-  if (!li || CH.entwuerfe[li.dataset.id] || ev.target.closest('a') || String(getSelection())) return;   // Links und markierter Text behalten das Menü des Browsers
+  if (!li || !CH.nachrichten.some(m => m.id === li.dataset.id) || ev.target.closest('a') || String(getSelection())) return;   // Links und markierter Text behalten das Menü des Browsers
   ev.preventDefault(); chMenueZeigen(li.dataset.id, ev.clientX, ev.clientY);
 });
+// Finger: lang drücken öffnet dasselbe Menü (iOS meldet Webseiten kein contextmenu), nach rechts ziehen antwortet
+let chZug = null;
+const chZugEnde = () => { if (!chZug) return; clearTimeout(chZug.uhr); chZug.el.style.transform = ''; chZug = null; };
+chEl('.ch-verlauf').addEventListener('touchstart', ev => {
+  chZugEnde();
+  const el = ev.target.closest('.stapel'), id = el?.closest('[data-id]')?.dataset.id, { clientX: x, clientY: y } = ev.touches[0];
+  if (ev.touches.length > 1 || x < 30 || !CH.nachrichten.some(m => m.id === id)) return;   // am Rand bleibt „Zurück“
+  chZug = { el, id, x, y, dx: 0, uhr: setTimeout(() => { chZug.lang = true; chMenueZeigen(id, x, y); }, 450) };
+}, { passive: true });
+chEl('.ch-verlauf').addEventListener('touchmove', ev => {
+  if (!chZug) return;
+  const dx = ev.touches[0].clientX - chZug.x, dy = Math.abs(ev.touches[0].clientY - chZug.y);
+  if (!chZug.lang && !chZug.quer) {
+    if (Math.hypot(dx, dy) < 10) return;
+    clearTimeout(chZug.uhr);
+    if (dx < dy * 1.5) return chZugEnde();   // er scrollt
+    chZug.quer = true;
+  }
+  ev.preventDefault();
+  if (chZug.quer) { chZug.dx = dx; chZug.el.style.transform = `translateX(${Math.max(0, Math.min(dx, 80))}px)`; }
+}, { passive: false });
+chEl('.ch-verlauf').addEventListener('touchend', ev => {
+  if (!chZug) return;
+  const { id, lang, dx } = chZug; chZugEnde();
+  if (lang) ev.preventDefault();   // sonst öffnete das Loslassen noch den Link darunter
+  if (dx >= 60) { CH.antwort = id; chZeigen(); chTa.focus(); }
+});
+chEl('.ch-verlauf').addEventListener('touchcancel', chZugEnde);
 const chMenues = [...document.querySelectorAll('#a-chats details.mehr')], chAlleZu = () => { chMenue.hidden = true; for (const d of chMenues) d.open = false; };
 document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.ch-menue')) chMenue.hidden = true; for (const d of chMenues) if (!d.contains(ev.target)) d.open = false; });
 chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
@@ -6486,12 +6589,14 @@ chEl('.ch-verlauf').addEventListener('click', ev => {
     z.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     z.classList.add('markiert'); setTimeout(() => z.classList.remove('markiert'), 1200); return;
   }
-  const b = ev.target.closest('[data-antwort]'); if (!b || !CH.verbunden) return;
-  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text: b.textContent, antwort_auf: b.dataset.antwort }));
-  CH.runter = true; chZeigen(); CH.runter = false;
+  const nochmal = CH.aus.find(a => a.id === ev.target.closest('[data-nochmal]')?.dataset.nochmal);
+  if (nochmal) { nochmal.versuche = 0; if (CH.verbunden) chAb(nochmal); else chNeuVerbinden(); return chZeigen(); }
+  const b = ev.target.closest('[data-antwort]'); if (b) chSchicken(b.textContent, [], b.dataset.antwort);
 });
 setInterval(() => { if (Object.values(CH.fristen).some(Boolean)) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird
-chEl('.ch-zurueck').addEventListener('click', () => { CH.drin = false; chZeigen(); });
+chEl('.ch-zurueck').addEventListener('click', () => { if (schmal.matches && history.state?.chat) return history.back(); CH.drin = false; chZeigen(); });
+chEl('.ch-wer').addEventListener('click', () => { if (chApp && !chGruppe(CH.offen)) chApp.postMessage({ was: 'bot', chat: CH.offen }); });
+chEl('.ch-anruf').addEventListener('click', () => { chTa.blur(); chApp.postMessage({ was: 'anruf', chat: CH.offen }); });
 chEl('.ch-erwaehnen').addEventListener('click', ev => {
   const b = ev.target.closest('[data-name]'), ta = chEl('.ch-eingabe textarea'); if (!b) return;
   ta.value = ('@' + b.dataset.name + ' ' + ta.value.replace(/^\s+/, '')); ta.focus(); chZeigen();
@@ -6503,19 +6608,22 @@ chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey 
 const CH_BILD = /^image\/(jpeg|png|gif|webp|heic)$/;
 async function chHolen(a) {
   if (CH.urls[a.id]) return CH.urls[a.id];
-  const r = await fetch(chHttp() + '/api/anhang/' + encodeURIComponent(a.id), { headers: { 'X-Agenten-Token': localStorage.getItem('chats-token') || '' } });
+  const r = await fetch(chHttp() + '/api/anhang/' + encodeURIComponent(a.id), { headers: { 'X-Agenten-Token': chToken } });
   if (!r.ok) throw new Error('Anhang nicht geladen (' + r.status + ')');
   return CH.urls[a.id] = URL.createObjectURL(await r.blob());
 }
+const chDatei = a => chApp.postMessage({ was: 'datei', id: a.id, name: a.name, typ: a.typ, groesse: a.groesse });
 function chAnhang(a) {
   const el = knoten('span', 'ch-anhang');
   if (CH_BILD.test(a.typ)) {
     const img = knoten('img'); img.alt = a.name; el.append(img);
+    if (chApp) img.addEventListener('click', () => chDatei(a));
     chHolen(a).then(u => img.src = u, e => el.replaceChildren(a.name + ': ' + e.message));
   } else {
     const l = knoten('a', '', '📎 ' + a.name + ' (' + Math.ceil(a.groesse / 1024) + ' KB)'); l.href = '#';
     l.addEventListener('click', async ev => {
       ev.preventDefault();
+      if (chApp) return chDatei(a);   // WebKit in der App lädt nichts herunter
       try { const d = knoten('a'); d.href = await chHolen(a); d.download = a.name; d.click(); } catch (e) { l.textContent = a.name + ': ' + e.message; }
     });
     el.append(l);
@@ -6524,37 +6632,65 @@ function chAnhang(a) {
 }
 function chGewaehltZeigen() {
   chEl('.ch-gewaehlt').replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
-  chEl('.ch-eingabe button[type=submit]').disabled = !CH.verbunden || !(chTa.value.trim() || CH.gewaehlt.length);
+  chEl('.ch-eingabe button[type=submit]').disabled = !(chTa.value.trim() || CH.gewaehlt.length);
+  chEl('.ch-anruf').hidden = !chApp || !!(chTa.value.trim() || CH.gewaehlt.length);
 }
 chEl('input[type=file]').addEventListener('change', ev => {
   CH.gewaehlt = [...CH.gewaehlt, ...ev.target.files].slice(0, 4); ev.target.value = '';
-  const zusammen = CH.gewaehlt.reduce((s, f) => s + f.size, 0);
-  chEl('.ch-stand').textContent = zusammen > 10 * 1024 * 1024 ? 'Anhänge zusammen über 10 MB.' : '';
   chGewaehltZeigen();
 });
 chEl('.ch-gewaehlt').addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) { CH.gewaehlt.splice(+b.dataset.i, 1); chGewaehltZeigen(); } });
 const chBase64 = f => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(f); });
+// Fotos als JPEG, längste Seite höchstens 2048 Punkte: so passen vier in eine Nachricht. Was der Browser nicht lesen kann, geht unverändert
+async function chKlein(f) {
+  if (!CH_BILD.test(f.type) || f.type === 'image/gif' || f.size < 5e5) return f;
+  try {
+    const b = await createImageBitmap(f), k = Math.min(1, 2048 / Math.max(b.width, b.height)), c = knoten('canvas');
+    c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    const j = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+    return j && j.size < f.size ? new File([j], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f; }
+}
+chEl('.ch-eingabe button[type=submit]').addEventListener('pointerdown', ev => ev.preventDefault());   // die Tastatur bleibt offen
 chEl('.ch-eingabe').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const text = chTa.value.trim(), antwort = CH.antwort, dateien = CH.gewaehlt; if ((!text && !dateien.length) || !CH.verbunden) return;
-  const anhaenge = await Promise.all(dateien.map(async f => ({ name: f.name, typ: f.type || 'application/octet-stream', daten: await chBase64(f) })));
-  CH.sock.send(JSON.stringify({ typ: 'nachricht', chat: CH.offen, text, ...(anhaenge.length && { anhaenge }), ...(antwort && { antwort_auf: antwort }) }));
-  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false;
-  CH.runter = true; chZeigen(); CH.runter = false;   // nach dem Senden immer ans Ende
+  const text = chTa.value.trim(), antwort = CH.antwort, chat = CH.offen, gewaehlt = CH.gewaehlt; if (!text && !gewaehlt.length) return;
+  // gleich leeren: ein zweiter Tipp während des Einlesens schickte sonst alles doppelt
+  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chZeigen();
+  const zurueck = grund => { chTa.value = [text, chTa.value].filter(Boolean).join('\n'); CH.gewaehlt = gewaehlt; chZeigen(); chHinweis(grund); };
+  try {
+    const dateien = await Promise.all(gewaehlt.map(chKlein));
+    if (dateien.reduce((s, f) => s + f.size, 0) > 10 * 1024 * 1024) return zurueck('Anhänge zusammen über 10 MB.');
+    chSchicken(text, await Promise.all(dateien.map(async f => ({ name: f.name, typ: f.type || 'application/octet-stream', daten: await chBase64(f) }))), antwort, chat);
+  } catch { zurueck('Ein Anhang ließ sich nicht lesen.'); }
 });
-chEl('.ch-verbindung').addEventListener('click', () => { const f = chEl('.ch-einrichten'); f.hidden = !f.hidden; if (!f.hidden) chEl('.ch-token').focus(); });
+chEl('.ch-verbindung').addEventListener('click', () => { if (chApp) return chApp.postMessage({ was: 'verbindung' }); const f = chEl('.ch-einrichten'); f.hidden = !f.hidden; if (!f.hidden) chEl('.ch-token').focus(); });
 chEl('.ch-einrichten').addEventListener('submit', ev => {
   ev.preventDefault();
-  localStorage.setItem('chats-token', chEl('.ch-token').value.trim()); chEl('.ch-token').value = '';
+  localStorage.setItem('chats-token', chToken = chEl('.ch-token').value.trim()); chEl('.ch-token').value = '';
   ev.target.hidden = true; chTrennen(); Object.assign(CH, { abgelehnt: false, fehler: '', warte: 1000 }); chVerbinden();
 });
 chEl('.ch-trennen').addEventListener('click', () => {
-  localStorage.removeItem('chats-token'); chTrennen();
-  Object.assign(CH, { agenten: [], nachrichten: [], entwuerfe: {}, ungelesen: new Set(), abgelehnt: false, fehler: '', drin: false }); chZeigen();
+  localStorage.removeItem('chats-token'); chToken = ''; chTrennen();
+  Object.assign(CH, chLeer(), { abgelehnt: false, fehler: '' }); chZeigen();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ansicht === 'chats' && CH.ungelesen.delete(CH.offen)) chZeigen(); });
-if (inApp) $(tafel, '[data-ansicht="chats"]').hidden = true;   // die App hat ihre eigenen, nativen Chats
-else if (localStorage.getItem('chats-token')) chVerbinden();   // die Zahl am Menü auch, ohne dass der Reiter offen ist
+if (chApp) {
+  chEl('.ch-verbindung').textContent = 'Einstellungen';
+  try { CH.aus = JSON.parse(chLager.getItem('chats-aus')) || []; for (const a of CH.aus) a.geschickt = false; } catch { /* nichts gemerkt */ }
+  // iOS räumt Seiten im Hintergrund weg: danach steht derselbe Chat mit dem angefangenen Text wieder da
+  try { const s = JSON.parse(sessionStorage.getItem('chats-stand')); if (s && HEIM === 'chats') { chTa.value = s.text; CH.offen = s.offen; CH.drin = s.drin; } } catch { /* nichts gemerkt */ }
+  if (CH.drin && history.state?.chat !== CH.offen) history.pushState({ detail: true, chat: CH.offen }, '');
+  let weg = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { weg = Date.now(); sessionStorage.setItem('chats-stand', JSON.stringify({ offen: CH.offen, drin: CH.drin, text: chTa.value })); return; }
+    if (ansicht !== 'chats' || !chToken) return;
+    CH.warte = 1000;
+    if (Date.now() - weg > 10000 && !CH.aus.some(a => a.anhaenge.length)) chNeuVerbinden(); else chVerbinden();   // eine Leitung, die im Schlaf gestorben ist, meldet das nicht
+  });
+  chNeu();
+} else if (inApp) $(tafel, '[data-ansicht="chats"]').hidden = true;   // eine ältere App hat ihre eigenen, nativen Chats
+else if (chToken) chVerbinden();   // die Zahl am Menü auch, ohne dass der Reiter offen ist
 
 // /?app=1&tab=planung: je Reiter der App eine Adresse. Im Browser kommt man so von der Anmeldung zurück zu „Geheimnisse“
 const start = new URLSearchParams(location.search), startTab = start.get('tab');
