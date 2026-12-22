@@ -87,6 +87,16 @@ test('neu zeichnen blendet die Bots nicht wieder aus', () => {
   assert.deepEqual(gezeigt, ['da', 'da']);
 });
 
+test('Chats: eine wachsende Antwort zeichnet nur ihre Blase, nicht den ganzen Verlauf', () => {
+  const CH = { entwuerfe: {}, offen: 'a' }, blase = {}; let ganz = 0;
+  const empfangen = new Function('CH', 'chZeigen', 'chEl', 'chInhalt', 'chUnten', 'CSS', s.slice(s.indexOf('function chEmpfangen('), s.indexOf('// Fett, kursiv, Code und Links')) + 'return chEmpfangen;')(CH, () => ganz++, () => blase, t => t, () => {}, { escape: x => x });
+  const stueck = (id, chat, text) => empfangen({ typ: 'delta', id, agent: 'b', chat, text });
+  stueck('1', 'a', 'Hal'); stueck('1', 'a', 'lo');
+  assert.deepEqual([ganz, blase.innerHTML], [1, 'Hallo']);
+  stueck('2', 'zu', 'x'); stueck('2', 'zu', 'y');
+  assert.deepEqual([ganz, blase.innerHTML, CH.entwuerfe[2].text], [2, 'Hallo', 'xy']);
+});
+
 const lagerMit = daten => {   // der echte Code mit einem Lager im Speicher, ohne PC
   const l = new Map(Object.entries(daten).map(([k, w]) => [k, JSON.stringify(w)]));
   const lager = { lesen: k => JSON.parse(l.get(k) ?? 'null'), schreiben: (k, w) => l.set(k, JSON.stringify(w)) };

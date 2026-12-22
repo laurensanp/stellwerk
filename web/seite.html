@@ -6279,6 +6279,10 @@ function chEmpfangen(e) {
   } else if (e.typ === 'delta' && e.id) {
     const alt = CH.entwuerfe[e.id];
     CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
+    // wächst eine Antwort nur weiter, reicht ihre Blase: der ganze Verlauf neu kostet bei langen Chats rund 50 ms je Textstück
+    if (alt?.text && e.chat !== CH.offen) return;
+    const b = alt?.text && chEl(`.ch-verlauf [data-id="${CSS.escape(e.id)}"] .ch-blase`);
+    if (b) { b.innerHTML = chInhalt(CH.entwuerfe[e.id].text); return chUnten(); }
   } else if (e.typ === 'schritt' && e.agent) CH.schritte[e.agent + ':' + e.chat] = e.text || '';   // was der Bot gerade tut, nur der letzte Schritt
   else if (e.typ === 'tippt') { CH.tippt[e.an ? 'add' : 'delete'](e.agent + ':' + e.chat); if (!e.an) delete CH.schritte[e.agent + ':' + e.chat]; }
   else return;
