@@ -1730,7 +1730,7 @@
     <section class="tb" hidden aria-labelledby="h-bots">
       <div class="tk-kopf"><h3 id="h-bots">Bots heute</h3></div>
       <ul></ul>
-      <p class="leise">Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
+      <p class="leise">Tokens mit Cache, oben ohne. Dollar nach Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
     </section>
   </div>
 </section>
@@ -4028,14 +4028,14 @@ function tkBotsZeigen(bots) {
   $(el, 'ul').replaceChildren(...zeilen.map(z => {
     const li = knoten('li'), links = knoten('div'), rechts = knoten('div');
     li.dataset.u = z.urteil;
-    links.append(knoten('b', '', z.name), knoten('small', '', z.kosten ? `${zahl(z.tokens + z.cache)} Tokens` : 'Heute nichts'));
-    rechts.append(knoten('b', '', geld(z.kosten)), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
+    links.append(knoten('b', '', z.name));
+    rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens + z.cache)} Tokens · ${geld(z.kosten)}` : 'Heute nichts'), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
     li.append(links, rechts);
     return li;
   }));
 }
 function tkZeigen(d = tkDaten) {
-  if (d.stunden) { tkDaten = { stunden: d.stunden, tage: tkTage(d.stunden) }; tkBotsZeigen(d.bots); }
+  if (d.stunden) { tkDaten = { stunden: d.stunden, bots: d.bots, tage: tkTage(d.stunden) }; tkBotsZeigen(d.bots); }
   tkEl.hidden = !Object.keys(tkDaten.tage || {}).length;
   if (tkEl.hidden || !tkRaster.clientWidth) return;
   const wochen = Math.min(53, Math.floor((tkRaster.clientWidth - 24) / 17)), heute = tagIso(0), bild = [wochen, heute, tkTag, JSON.stringify(tkDaten.tage)].join();

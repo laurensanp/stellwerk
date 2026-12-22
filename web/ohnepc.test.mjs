@@ -81,6 +81,12 @@ test('Bots: heute gegen den üblichen Tag, erst ab drei Tagen ein Urteil', () =>
   assert.deepEqual([z[2].tokens, z[2].cache, tkBots(undefined, '2026-12-22')], [2, 10, []]);
 });
 
+test('neu zeichnen blendet die Bots nicht wieder aus', () => {
+  const gezeigt = [], zeigen = new Function('tkBotsZeigen', `let tkDaten = {}; const tkTage = () => ({}), tkEl = {};${s.slice(s.indexOf('function tkZeigen('), s.indexOf("tkRaster.addEventListener('click'"))} return tkZeigen;`)(b => gezeigt.push(b));
+  zeigen({ stunden: {}, bots: 'da' }); zeigen();
+  assert.deepEqual(gezeigt, ['da', 'da']);
+});
+
 const lagerMit = daten => {   // der echte Code mit einem Lager im Speicher, ohne PC
   const l = new Map(Object.entries(daten).map(([k, w]) => [k, JSON.stringify(w)]));
   const lager = { lesen: k => JSON.parse(l.get(k) ?? 'null'), schreiben: (k, w) => l.set(k, JSON.stringify(w)) };
