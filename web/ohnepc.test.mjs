@@ -78,7 +78,7 @@ test('Bots: heute gegen den üblichen Tag, erst ab drei Tagen ein Urteil', () =>
   const h = (tag, std) => new Date(2026, 11, tag, std).toISOString().slice(0, 13), st = o => Object.fromEntries(Object.entries(o).map(([t, k]) => [h(+t, 12), [1, 9, k]]));
   const z = tkBots({ a: { name: 'A', stunden: { ...st({ 1: 99, 18: 1, 19: 2, 20: 3, 22: 5 }), [h(22, 0)]: [1, 1, 1] } }, b: { name: 'B', stunden: st({ 18: 1, 19: 1, 20: 1, 22: 1 }) }, c: { name: 'C', stunden: st({ 21: 1, 22: 9 }) }, x: null }, '2026-12-22');
   assert.deepEqual(z.map(x => [x.name, x.kosten, x.urteil, x.mal]), [['Alle Bots', 16, 'sehr', 6.4], ['C', 9, 'offen', null], ['A', 6, 'sehr', 3], ['B', 1, 'normal', 1]]);
-  assert.deepEqual([z[2].tokens, z[2].cache, tkBots(undefined, '2026-12-22')], [2, 10, []]);
+  assert.deepEqual([z[2].tokens, tkBots(undefined, '2026-12-22')], [2, []]);
 });
 
 test('neu zeichnen blendet die Bots nicht wieder aus', () => {

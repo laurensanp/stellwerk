@@ -1730,7 +1730,7 @@
     <section class="tb" hidden aria-labelledby="h-bots">
       <div class="tk-kopf"><h3 id="h-bots">Bots heute</h3></div>
       <ul></ul>
-      <p class="leise">Tokens mit Cache, oben ohne. Dollar nach Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
+      <p class="leise">Tokens ohne Cache, wie oben. Dollar mit Cache, nach Preisliste der API, im Abo nicht extra berechnet. „Üblich“ ist der Schnitt der Tage mit Verbrauch in den letzten zwei Wochen.</p>
     </section>
   </div>
 </section>
@@ -4000,9 +4000,9 @@ function tkSerien(tage, heute) {
 function tkBots(bots, heute) {
   const ab = new Date(heute + 'T12:00'); ab.setDate(ab.getDate() - 14);
   const von = ab.toLocaleDateString('sv'), alle = {}, zeile = (name, tage) => {
-    const vorher = Object.keys(tage).filter(t => t < heute && t >= von), [tokens, cache, kosten] = tage[heute] || [0, 0, 0];
+    const vorher = Object.keys(tage).filter(t => t < heute && t >= von), [tokens, , kosten] = tage[heute] || [0, 0, 0];
     const schnitt = vorher.length > 2 ? vorher.reduce((a, t) => a + tage[t][2], 0) / vorher.length : 0, mal = schnitt ? kosten / schnitt : null;
-    return { name, tokens, cache, kosten, schnitt, mal, urteil: mal === null ? 'offen' : mal >= 2 ? 'sehr' : mal >= 1.25 ? 'hoch' : 'normal' };
+    return { name, tokens, kosten, schnitt, mal, urteil: mal === null ? 'offen' : mal >= 2 ? 'sehr' : mal >= 1.25 ? 'hoch' : 'normal' };
   };
   const zeilen = Object.values(bots || {}).filter(b => b?.stunden).map(b => {
     const tage = {};
@@ -4029,7 +4029,7 @@ function tkBotsZeigen(bots) {
     const li = knoten('li'), links = knoten('div'), rechts = knoten('div');
     li.dataset.u = z.urteil;
     links.append(knoten('b', '', z.name));
-    rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens + z.cache)} Tokens · ${geld(z.kosten)}` : 'Heute nichts'), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
+    rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens)} Tokens · ${geld(z.kosten)}` : 'Heute nichts'), knoten('small', '', z.urteil === 'offen' ? 'Noch kein Vergleich' : z.urteil === 'normal' ? `Im Rahmen, üblich ${geld(z.schnitt)}` : `${z.urteil === 'sehr' ? 'Sehr hoch' : 'Hoch'}, ${mal(z)}`));
     li.append(links, rechts);
     return li;
   }));
