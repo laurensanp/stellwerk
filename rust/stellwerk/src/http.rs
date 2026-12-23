@@ -270,7 +270,10 @@ impl Anfrage<'_> {
                 if s["quelle"] == "github" {
                     let n = self.l.anm.nutzer(s["nutzer"].as_str().unwrap_or("")).unwrap_or_default();
                     if !self.l.github_erlaubt().contains(&n["github_id"]) {
-                        self.l.anm.abmelden(self.keks(anm::COOKIE).as_deref());
+                        // unlesbare Einstellungen: jetzt nicht hinein, aber ein Tippfehler darin meldet nicht alle Geräte ab
+                        if self.l.einst().is_some() {
+                            self.l.anm.abmelden(self.keks(anm::COOKIE).as_deref());
+                        }
                         return false;
                     }
                 }
@@ -1090,6 +1093,15 @@ pub mod tests {
         assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"anmelden":true}"#), "fremdes Konto");
         l.projekte.z().gh_konto = Some(7);
         assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"nachrichten":[]}"#));
+        for kaputt in ["einstellungen.json", "nutzer.json"] {
+            let f = l.ordner.join(kaputt);
+            let gut = std::fs::read(&f).unwrap();
+            std::fs::write(&f, "{halb").unwrap();
+            let r = senden(port, &format!("GET /api/planung HTTP/1.1\r\nHost: localhost\r\nX-Forwarded-For: 5.5.5.5\r\nCookie: sw_sitzung={t}\r\n\r\n"));
+            assert!(r.starts_with("HTTP/1.1 401"), "{kaputt}: {r}");
+            std::fs::write(&f, gut).unwrap();
+            assert!(frage("GET", "/api/planung", &t, "", "").starts_with("HTTP/1.1 200"), "{kaputt} wieder heil: die Sitzung gilt noch");
+        }
         std::fs::write(l.ordner.join("einstellungen.json"), einst("8")).unwrap();
         assert!(frage("GET", "/api/planung", &t, "", "").starts_with("HTTP/1.1 401"));
         assert!(frage("GET", "/api/planung", &neu, "", "").starts_with("HTTP/1.1 200"), "Passwort-Sitzung bleibt");

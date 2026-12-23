@@ -376,9 +376,13 @@ impl Anmeldung {
             }
         };
         let nutzer = s.get("nutzer").and_then(Value::as_str).unwrap_or("");
-        if abgelaufen(&s, jetzt) || !self.nutzer_liste().iter().any(|n| n.get("id").and_then(Value::as_str) == Some(nutzer)) {
-            alle.remove(&k);
-            schreiben(&self.sitzungen_datei(), &Value::Object(alle));
+        let konten = self.nutzer_liste();
+        if abgelaufen(&s, jetzt) || !konten.iter().any(|n| n.get("id").and_then(Value::as_str) == Some(nutzer)) {
+            // leer heißt auch: nutzer.json ist gerade nicht lesbar, dann bleibt die Sitzung für später
+            if abgelaufen(&s, jetzt) || !konten.is_empty() {
+                alle.remove(&k);
+                schreiben(&self.sitzungen_datei(), &Value::Object(alle));
+            }
             return None;
         }
         let zahl = |s: &Value, f: &str| s.get(f).and_then(Value::as_f64).unwrap_or(0.0);
