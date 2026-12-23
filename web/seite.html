@@ -5810,12 +5810,12 @@ async function terminalOeffnen(p, fenster = 'Der Installer des Stellwerks läuft
 }
 async function terminalHolen() {
   clearTimeout(term.uhr);
-  const id = term.id;
+  const { id, ab } = term;
   if (!id) return;
   try {
-    const r = await fetch('/api/terminal?id=' + id + '&ab=' + term.ab), d = await r.json();
+    const r = await fetch('/api/terminal?id=' + id + '&ab=' + ab), d = await r.json();
     if (!r.ok) throw new Error(d.fehler || r.status);
-    if (id !== term.id) return;
+    if (id !== term.id || ab !== term.ab) return;   // eine zweite Abfrage war schneller
     term.versuche = 0;
     const pre = tEl('t-ausgabe'), unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
     if (d.text) { pre.append(d.text); if (unten) pre.scrollTop = pre.scrollHeight; }
