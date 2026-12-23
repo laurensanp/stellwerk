@@ -1449,11 +1449,11 @@
 
     /* Verlauf: Kopf und Eingabe schweben, der Text läuft darunter durch */
     & .ch-scroll { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-color: #5b6780 transparent; }
-    & .ch-kopf { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 6px 12px 10px; }
+    & .ch-kopf { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(max-content, 1fr); gap: 8px; align-items: center; padding: 6px 12px 10px; }   /* ein langer Name rückt nach links statt unter die Ringe */
     & .ch-kopf::before { content: ""; position: absolute; inset: 0 0 -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--grund) 60%, transparent); }
-    & .ch-wer { grid-column: 2; display: grid; justify-items: center; gap: 1px; }
+    & .ch-wer { grid-column: 2; min-width: 0; display: grid; grid-template-columns: minmax(0, auto); justify-items: center; gap: 1px; }
     & .ch-wer .ch-bild { --g: 26px; }
-    & .ch-titel { max-width: 40vw; padding: 2px 8px; border-radius: 11px; font-weight: 600; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .ch-titel { box-sizing: border-box; max-width: min(40vw, 100%); padding: 2px 8px; border-radius: 11px; font-weight: 600; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     & .ch-kopf .rechts { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
     & .ch-zurueck { display: none; grid-area: 1 / 1; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
     & .ch-zurueck .ico, & .mehr .ico { width: 20px; height: 20px; stroke-width: 2.2; }
@@ -1591,11 +1591,12 @@
     & .ch-aus { display: grid; justify-items: center; gap: 8px; padding: 6px 0; font-size: 15px; color: var(--zwei); }
     & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
     & :is(.ch-antwort, .ch-eingabe, .ch-aus, .ch-frage)[hidden] { display: none; }
-    & .ch-frage { --text-schrift: system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; font-family: var(--text-schrift); box-sizing: border-box; max-height: min(74dvh, 640px); margin: 0; border: 1px solid rgba(255,255,255,.17); border-radius: 34px; background: #191919; box-shadow: 0 12px 36px rgba(0,0,0,.4); color: #f2f2f2; overflow: hidden; }
+    & .ch-frage { --text-schrift: system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; font-family: var(--text-schrift); box-sizing: border-box; max-height: min(74dvh, 640px, var(--platz, 100dvh) - 90px); margin: 0; border: 1px solid rgba(255,255,255,.17); border-radius: 34px; background: #191919; box-shadow: 0 12px 36px rgba(0,0,0,.4); color: #f2f2f2; overflow: hidden; }
     & .ch-frage.geht { position: fixed; z-index: 4; max-height: none; margin: 0; pointer-events: none; }
     & .cf-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 15px 15px 0 18px; }
     & .cf-kopf { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; } & .cf-schloss { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; margin-top: 4px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; } & .cf-schloss .ico { width: 22px; height: 22px; }
     & .cf-titel { flex: 1; min-width: 0; padding: 6px 0; font: 600 20px/27px var(--text-schrift); white-space: pre-wrap; overflow-wrap: anywhere; } & .cf-titel small { display: block; font: 400 14px/20px var(--text-schrift); color: #9b9b9b; }
+    & .cf-titel.lang { font-size: 17px; line-height: 23px; }
     & .cf-zu { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: inherit; cursor: pointer; } & .cf-zu .ico { width: 26px; height: 26px; }
     & .cf-wozu { margin: 0 0 16px; font-size: 15px; line-height: 20px; color: #9b9b9b; white-space: pre-wrap; overflow-wrap: anywhere; }
     & .cf-feld { margin: 0 0 4px -4px; padding: 11px 12px; border-radius: 10px; background: #2b2b2b; font: 16px/1.6 Consolas, ui-monospace, "Cascadia Mono", monospace; } & .cf-feld small { display: block; font: inherit; line-height: 1.2; color: #9b9b9b; }
@@ -1642,7 +1643,7 @@
       & .ch-zurueck { display: grid; }
     }
     /* offener Chat über die ganze Höhe wie in der App, ohne Kopf und Reiter */
-    #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: 0; z-index: 40; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--grund); }
+    #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: var(--oben, 0px) 0 auto; height: var(--platz, 100%); box-sizing: border-box; z-index: 40; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--grund); }
     body:has(#a-chats:not([hidden]) .ch-rahmen.drin) :is(.reiter, .kopf) { display: none; }
   }
   /* Abhaken direkt in der Listenzeile */
@@ -6350,7 +6351,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 // In der App liegt das Token im Schlüsselbund. Anruf, Einstellungen der Bots und Dateivorschau sind dort nativ; ohne diese Brücke zeigt eine ältere App ihre eigenen Chats
 const chApp = inApp && window.webkit?.messageHandlers?.chats;
 let chToken = chApp ? '' : localStorage.getItem('chats-token') || '';
-const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, frageZu: new Set(), frageAuf: '', erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, frageZu: new Set(), frei: new Set(), frageAuf: '', erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6411,6 +6412,16 @@ function chOffen(aus, verlauf) {   // jede Nachricht im Verlauf bestätigt höch
   return aus.filter(a => { const m = a.versuche && verlauf.find(m => chIst(a, m) && !weg.has(m.id)); if (m) weg.add(m.id); return !m; });
 }
 // Rückfrage mit offenen Knöpfen. „Erlauben“ gilt nur als Knopf, darum bleibt er auch nach einer eigenen Nachricht stehen
+// Was nicht im Verlauf steht: entschiedene Freigaben samt Antwort (früher war sie eine Nachricht) und Fragen, die weiter unten neu gestellt sind
+function chErledigt(liste) {
+  const weg = new Set();
+  for (const m of liste) {
+    if (m.ersetzt) weg.add(m.ersetzt);
+    if (m.freigabe) weg.add(m.id).add(m.freigabe);
+    else if (m.von === 'ich' && m.antwort_auf && /^(Erlauben|Ablehnen)$/.test(m.text) && liste.some(f => f.id === m.antwort_auf && f.knoepfe?.includes('Erlauben'))) weg.add(m.id).add(m.antwort_auf);
+  }
+  return weg;
+}
 function chFrage(liste) {
   const i = liste.findLastIndex(m => m.art !== 'system' && m.von !== 'ich'), k = liste[i]?.knoepfe; if (!k?.length) return;
   const danach = liste.slice(i + 1).filter(m => m.von === 'ich');
@@ -6424,7 +6435,7 @@ function chKarte(m) {
     return { frei, ganz: true, titel: '', mehr: (i < 0 ? t : t.slice(0, i)) + (b?.[2] ? '\n' + b[2].trim() : ''), feld: b ? 'Befehl' : /^https?:\S+$/.test(rest) ? 'Adresse' : 'Anfrage', wert: b ? b[1] : rest };
   }
   const ganz = t.length <= 240 && !t.includes('```');
-  return { frei, ganz, titel: ganz ? t : t.split(/\n\s*\n/).at(-1).slice(-240), mehr: '' };
+  return { frei, ganz, titel: ganz ? t : t.split(/\n\s*\n/).at(-1), mehr: '' };
 }
 // @ende-chats-js
 const chLager = HEIM === 'chats' ? localStorage : sessionStorage;   // im Reiter der App übersteht der Ausgang auch einen Neustart
@@ -6436,6 +6447,10 @@ function chSchicken(text, anhaenge = [], antwort_auf = null, chat = CH.offen) {
   if (CH.verbunden) chAb(a); else { CH.warte = 1000; chVerbinden(); }
   chMerken(); if (chat === CH.offen) chAnsEnde(); else chZeigen();   // inzwischen in einen anderen Chat gewechselt: der bleibt, wo er steht
 }
+function chFreigeben(id, antwort) {   // eine Entscheidung, keine Nachricht; wird sie nicht bestätigt, kommt die Karte nach dem Neuverbinden wieder
+  const s = CH.sock; CH.frei.add(id); chSenden({ typ: 'freigabe', id, antwort }); chAnsEnde();
+  setTimeout(() => { if (CH.sock === s && !CH.nachrichten.some(m => m.freigabe === id)) chNeuVerbinden(); }, 12000);
+}
 function chAnsEnde() { CH.runter = true; chZeigen(); CH.runter = false; chHalten(); }   // nach dem Senden immer
 function chAb(a) {
   const s = CH.sock; a.versuche++; a.geschickt = true;
@@ -6445,7 +6460,7 @@ function chAb(a) {
 const chHinweis = text => { chApp ? alert(text) : chEl('.ch-stand').textContent = text; };   // die Zeile oben ist im offenen Chat verdeckt
 function chEmpfangen(e) {
   if (e.typ === 'willkommen') {
-    Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, ersetzen: new Set(), verbunden: true, fehler: '', warte: 1000 });
+    Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, ersetzen: new Set(), frei: new Set(), verbunden: true, fehler: '', warte: 1000 });
     for (const m of CH.nachrichten) if (CH.aus.some(a => a.versuche && chIst(a, m))) chBestaetigt.add(m.id);
     CH.aus = chOffen(CH.aus, CH.nachrichten);
     for (const a of CH.aus) if (a.versuche < CH_VERSUCHE) chAb(a); else a.geschickt = false;
@@ -6562,7 +6577,8 @@ function chZeigen() {
   if (!token) return;
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: oben alle Gruppen, dann die Bots
-  const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && chSichtbar(m));
+  const weg = chErledigt(CH.nachrichten); for (const id of CH.frei) weg.add(id);
+  const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && !weg.has(m.id) && chSichtbar(m));
   const bots = JSON.stringify([CH.gruppen, CH.agenten.map(a => [a.id, a.name, a.farbe, a.rolle, a.aktiv, a.gruppe, a.bots])]);
   const reihe = chReihe().filter(c => chTitel(c).toLowerCase().includes(CH.suche)), schreibt = c => [...CH.tippt].some(k => k.endsWith(':' + c));
   const listenStand = bots + JSON.stringify([CH.offen, reihe.map(c => { const m = letzte(c); return [c, CH.ungelesen.has(c), schreibt(c), m && [chKurz(m.zeit), chAuszug(m)]]; })]);
@@ -6581,9 +6597,9 @@ function chZeigen() {
   for (const b of rolle.querySelectorAll('[data-frist]')) { b.setAttribute('aria-checked', Number(b.dataset.frist) === frist); b.disabled = !CH.verbunden; }
   chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
   chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
-  const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
-  // Rückfrage eines Bots als Karte anstelle des Eingabefelds; wer gerade schreibt, wird nicht unterbrochen
-  const frage = chFrage(liste), schreibe = chTa.value.trim() || CH.gewaehlt.length || CH.antwort || schmal.matches && document.activeElement === chTa;
+  const liste = [...CH.nachrichten.filter(m => m.chat === c && !weg.has(m.id) && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
+  // Rückfrage eines Bots als Karte anstelle des Eingabefelds; wer gerade schreibt, wird nicht unterbrochen. Auch mitten in der Arbeit eines Bots: er wartet auf den Knopf
+  const frage = chFrage(liste.filter(m => !CH.entwuerfe[m.id])), schreibe = chTa.value.trim() || CH.gewaehlt.length || CH.antwort || schmal.matches && document.activeElement === chTa;
   const karte = frage && !aus && !CH.frageZu.has(frage.id) && (CH.frageAuf === frage.id || !schreibe) ? frage : null;
   const ende = liste.findLast(m => m.art !== 'system'), teile = [], neueZeilen = new Map(), neu = [];
   const zeig = (id, stand, bauen) => {   // gleicher Stand: dieselbe Zeile wie eben
@@ -6675,7 +6691,7 @@ function chKarteZeigen(m, gruppe) {
     const zeichen = (b, id, name) => { b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`; b.setAttribute('aria-label', name); return b; };
     el.seit = performance.now(); el.dataset.id = m.id; el.dataset.chat = m.chat; el.setAttribute('aria-label', 'Frage von ' + wer);
     if (frei) { const s = knoten('span', 'cf-schloss'); s.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="buegel" d="M8 10V7.500a4 4 0 0 1 8 0V10"/><path d="M6.500 10h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 14v2"/></svg>'; kopf.append(s); t.textContent = wer + ' bittet um Berechtigung'; }
-    else t.innerHTML = (gruppe ? `<small>${chEsc(wer)}</small>` : '') + chZeilenInhalt(titel);
+    else t.classList.toggle('lang', titel.length > 160), t.innerHTML = (gruppe ? `<small>${chEsc(wer)}</small>` : '') + chZeilenInhalt(titel);
     kopf.append(t, zeichen(knopf('cf-zu glas', '', { cf: 'zu' }), 'i-kreuz', 'Schließen')); inhalt.append(kopf);
     if (frei) {
       inhalt.append(knoten('p', 'cf-wozu', mehr));
@@ -6798,6 +6814,21 @@ function chUnten() {
   if (CH.kleben && r.scrollHeight - r.scrollTop - r.clientHeight > 1) r.scrollTop = r.scrollHeight;
   chMass = chMessen(r);
 }
+// Verkleinert die App die Seite nicht für die Tastatur (und Safari tut es nie), läge das Eingabefeld darunter: dann hier auf den sichtbaren Teil kürzen
+const chSicht = window.visualViewport;
+function chPlatz() {
+  const h = Math.round(chSicht.height * chSicht.scale), auf = ansicht === 'chats' && schmal.matches && CH.drin && innerHeight - h > 120, k = chEl('.ch-rahmen').style;
+  if (auf) { if (scrollY) scrollTo(0, 0); k.setProperty('--platz', h + 'px'); k.setProperty('--oben', chSicht.offsetTop + 'px'); k.paddingBottom = 0; }
+  else for (const e of ['--platz', '--oben', 'padding-bottom']) k.removeProperty(e);
+}
+if (chSicht) for (const t of ['resize', 'scroll']) chSicht.addEventListener(t, chPlatz);
+// Wie in iMessage: den Verlauf mit dem Finger bis ans Eingabefeld hinunterziehen schließt die Tastatur
+let chZieh = null;
+chEl('.ch-scroll').addEventListener('touchstart', ev => { chZieh = ev.touches?.length === 1 && !ev.target.closest('.ch-unten') && chTa === document.activeElement ? ev.touches[0].clientY : null; }, { passive: true });
+chEl('.ch-scroll').addEventListener('touchmove', ev => {
+  const y = ev.touches?.[0].clientY; if (chZieh === null || y - chZieh < 24 || y < chEl('.ch-unten').getBoundingClientRect().top) return;
+  chZieh = null; chTa.blur();
+}, { passive: true });
 if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
 chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
@@ -6837,7 +6868,10 @@ chEl('.ch-frage').addEventListener('click', ev => {   // ein Tipp auf die Antwor
   chOhr?.abort();
   if (b.dataset.cf) { chHaptik('auswahl'); chKarteWeg(); CH.frageZu.add(el.dataset.id); return chZeigen(); }
   if (performance.now() - el.seit < 500) return;   // die Karte kam gerade erst unter den Finger
+  const frei = chKarte(CH.nachrichten.find(m => m.id === el.dataset.id) || { knoepfe: [], text: '' }).frei;
+  if (frei && !CH.verbunden) { chHaptik('fehler'); return chHinweis('Gerade keine Verbindung. Die Freigabe ist nicht angekommen, bitte gleich noch einmal.'); }
   chHaptik({ Erlauben: 'erfolg', Ablehnen: 'mittel' }[b.dataset.wahl] || 'leicht'); chKarteWeg(b.dataset.wahl);
+  if (frei) return chFreigeben(el.dataset.id, b.dataset.wahl);
   chSchicken(b.dataset.wahl, [], el.dataset.id, el.dataset.chat);
 });
 chEl('.ch-frage').addEventListener('input', ev => { chEl('.ch-frage [type=submit]').disabled = !ev.target.value.trim(); });

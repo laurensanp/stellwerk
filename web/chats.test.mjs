@@ -35,4 +35,16 @@ test('Karte einer Rückfrage: Freigaben ganz, von langen Texten nur der letzte A
   assert.equal(chKarte({ knoepfe: ['Erlauben', 'Ablehnen'], text: 'Darf ich?\nerst das\n```\nrm x\n```\nzuletzt' }).wert.includes('erst das'), true);
   assert.deepEqual(chKarte({ knoepfe: ['A', 'B'], text: 'A oder B?' }), { frei: false, ganz: true, titel: 'A oder B?', mehr: '' });
   assert.deepEqual(chKarte({ knoepfe: ['A', 'B'], text: 'Bericht. '.repeat(40) + '\n\nWas nun?' }), { frei: false, ganz: false, titel: 'Was nun?', mehr: '' });
+  const lang = 'Ein kurzer Test trennt das. '.repeat(20) + 'Klappt es nicht, setz das Passwort zurück.';
+  assert.equal(chKarte({ knoepfe: ['A', 'B'], text: 'Stand.\n\n' + lang }).titel, lang, 'nie mitten im Satz abgeschnitten');
+});
+test('Erledigt: entschiedene Freigaben verschwinden samt Frage, alles andere bleibt', () => {
+  const { chErledigt } = new Function(s.slice(s.indexOf('// @chats-js'), s.indexOf('// @ende-chats-js')) + 'return { chErledigt };')();
+  const f = (id, k = ['Erlauben', 'Ablehnen'], mehr) => ({ id, chat: 'mila', von: 'bruno', text: '?', knoepfe: k, ...mehr }), weg = (...l) => [...chErledigt(l)].sort().join();
+  assert.equal(weg(f('f')), '');
+  assert.equal(weg(f('f'), { id: 'x', von: 'bruno', art: 'system', text: 'Erlaubt', freigabe: 'f' }), 'f,x');
+  assert.equal(weg(f('f'), m('1', 'Erlauben', { antwort_auf: 'f' })), '1,f', 'die alte Antwort als Nachricht');
+  assert.equal(weg(f('f'), m('1', 'warum?', { antwort_auf: 'f' }), m('2', 'Erlauben')), '');
+  assert.equal(weg(f('f', ['Ja', 'Erlaubt']), m('1', 'Erlauben', { antwort_auf: 'f' })), '', 'keine Freigabe');
+  assert.equal(weg(f('f'), f('g', undefined, { ersetzt: 'f' })), 'f', 'neu gestellt: nur die letzte');
 });
