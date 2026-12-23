@@ -69,13 +69,17 @@ fn neue_farbe(da: &[Kalender]) -> String {
     FARBEN.iter().find(|f| da.iter().all(|k| k.farbe != **f)).unwrap_or(&FARBEN[da.len() % FARBEN.len()]).to_string()
 }
 
-fn paare(l: &Stellwerk) -> Vec<Value> {
-    std::fs::read(l.ordner.join(PAARE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+/// None: nicht lesbar
+fn paare(l: &Stellwerk) -> Option<Vec<Value>> {
+    match std::fs::read(l.ordner.join(PAARE)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(vec![]),
+        b => serde_json::from_slice(&b.ok()?).ok(),
+    }
 }
 
 /// Gleiche Titel gelten jede Woche wieder als Paar. Das Zusammenlegen selbst macht die Seite, sie kennt die Zeitzonen
 fn paare_merken(l: &Stellwerk, neu: &[Value], zusammen: bool) -> Result<(), String> {
-    let mut alle = paare(l);
+    let mut alle = paare(l).ok_or_else(|| format!("{PAARE} ist nicht lesbar."))?;
     for p in neu {
         let mut t: Vec<&str> = p.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|t| !t.is_empty() && t.chars().count() <= 200).collect();
         if t.len() != 2 {
@@ -122,7 +126,7 @@ fn stand_aller(l: &Stellwerk, sekunden: u64) -> Value {
             t
         }));
     }
-    let mut d = json!({"an": true, "kalender": kalender, "termine": termine, "paare": paare(l)});
+    let mut d = json!({"an": true, "kalender": kalender, "termine": termine, "paare": paare(l).unwrap_or_default()});
     if !fehler.is_empty() {
         d["fehler"] = json!(fehler.join(" "));
     }
@@ -654,6 +658,9 @@ mod tests {
         setzen(&l, &json!({"paare": [["b", "a"], ["c", "d"]], "zusammen": true})).unwrap();
         assert_eq!(setzen(&l, &json!({"paare": [["a", "b"]], "zusammen": false})).unwrap()["paare"],
             json!([{"titel": ["c", "d"], "zusammen": true}, {"titel": ["a", "b"], "zusammen": false}]));
+        std::fs::write(l.ordner.join(PAARE), "[{halb").unwrap();
+        assert!(setzen(&l, &json!({"paare": [["a", "b"]], "zusammen": true})).is_err());
+        assert_eq!(std::fs::read_to_string(l.ordner.join(PAARE)).unwrap(), "[{halb", "Unlesbares wird nicht überschrieben");
         let d = setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap();
         assert_eq!((d["kalender"].as_array().unwrap().len(), &d["kalender"][0]["farbe"]), (1, &json!("#ab12ef")));
         assert_eq!(setzen(&l, &json!({"id": id(&d, 0), "weg": true})).unwrap(), json!({"an": false}));
