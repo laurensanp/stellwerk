@@ -5832,9 +5832,9 @@ async function terminalHolen() {
 }
 tEl('t-form').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const z = tEl('t-zeile');
-  try { await post('/api/terminal-eingabe', { id: term.id, text: z.value }); z.value = ''; terminalHolen(); }
-  catch (e) { terminalZustand('fehler', e.message); }
+  const z = tEl('t-zeile'), text = z.value; z.value = '';
+  try { await post('/api/terminal-eingabe', { id: term.id, text }); terminalHolen(); }
+  catch (e) { z.value ||= text; terminalZustand('fehler', e.message); }
 });
 tEl('t-stopp').addEventListener('click', async () => {
   if (!confirm('Installer von ' + term.p + ' abbrechen? Ein halbes Update kann das Projekt kaputt zurücklassen.')) return;
