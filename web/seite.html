@@ -943,6 +943,7 @@
     .zurueck .ico { width: 24px; height: 24px; color: inherit; }
     .kopf .suche { flex: 0 1 150px; min-width: 0; height: 38px; border-radius: 10px; }
     .kopf .last, html.tafel-offen .kopf .suche { display: none; }
+    html.weg body:not(:has(#a-chats:not([hidden]))) .kopf .uhr { display: block; order: 9; flex: 1 0 100%; padding: 2px 0 6px; color: var(--gelb); }   /* sonst sähe Altes aus wie Neues; die Chats haben ihre eigene Zeile */
     .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled) { position: relative; top: 0; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--flaeche-2); box-shadow: none; color: var(--text); font: 500 15px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
     .kopf .anpassen:active:not(:disabled) { background: var(--flaeche-3); }
     .kopf .anpassen::after { content: ""; position: absolute; inset: -5px -4px; }   /* 44 px zum Tippen */
@@ -968,7 +969,9 @@
     .tafel > section, .tafel > nav { padding: 8px 0; border: 0; }
     .tafel button { min-height: 52px; padding: 0 12px; gap: 14px; font-size: 16px; border-radius: 10px; }
     .tafel .wert { font-size: 14px; }
-    .tafel button:is([aria-current], [aria-pressed="true"]):not(:hover) { background: none; color: var(--text); }   /* hier ist noch nichts gewählt */
+    .tafel button:is([aria-current], [aria-pressed="true"]):not(:active) { background: none; color: var(--text-2); font-weight: 400; }   /* hier ist noch nichts gewählt */
+    :is(#n-programme, #n-autostart, #n-ports) { display: none; }   /* stünden erst nach dem ersten Besuch da */
+    .tafel button:is([aria-current], [aria-pressed="true"]) .ico { color: var(--text-3); }
     .tafel > nav { display: flex; flex-direction: column; } .tafel[data-teil="projekte"] .tafel-kopf { order: 1; } .tafel-kopf h2 { display: none; }
     .tafel .proj-neu, .tafel .proj-neu:hover { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; margin: 0; padding: 0 12px; gap: 14px; font-size: 16px; color: var(--text-3); }
     .proj-neu::after { content: "Projekt hinzufügen"; }
@@ -2687,7 +2690,7 @@ function seiteErneuern(neu) {
   if (!inApp) u.searchParams.set('tab', schmal.matches && leisteOffen() ? tafel.dataset.teil : ansicht);   // in der App sagt tab, welcher Reiter das ist
   location.replace(u);
 }
-let getrennt = false, wegSeit = 0, nachreichen = true;
+let getrennt = false, wegSeit = 0, nachreichen = true, zuletztDa = '';
 function projekteZeigen(liste) {
   const namen = new Set(liste.map(p => p.name));
   if (liste.length) document.querySelector('#liste > .leer')?.remove();
@@ -2711,7 +2714,7 @@ async function laden() {
   try {
     const antwort = await (await fetch('/api/projekte', MERKT ? { signal: AbortSignal.timeout(8000) } : {})).json(), liste = antwort.projekte;
     if (OHNE_PC) return seiteErneuern();   // der PC ist wieder da: die echte Seite holen, sie gleicht ab
-    pc = antwort.pc || {}; wegSeit = 0;
+    pc = antwort.pc || {}; wegSeit = 0; wurzel.classList.remove('weg');
     if (nachreichen) { nachreichen = false; lkNachreichen(); postNachreichen(); if (Object.keys(MERKT && lager.lesen('archiv-offen') || {}).length) planungHolen().catch(() => {}); }   // gerade verbunden: was ohne PC dazukam
     if (MERKT && Date.now() - lager.lesen('vorrat') > 6e5) {   // für die Zeit ohne PC, auch was hier noch nie offen war
       lager.schreiben('vorrat', Date.now()); lager.schreiben('/api/projekte', { projekte: liste });
@@ -2728,14 +2731,15 @@ async function laden() {
     ablesen(document.getElementById('l-p-ram'), speicher(summe('ram')), summe('ram') / ram * 100, 25);
     ablesen(document.getElementById('l-pc-cpu'), prozent(pc.cpu || 0), pc.cpu || 0, 80);
     ablesen(document.getElementById('l-pc-ram'), (speicher(pc.ram || 0) + ' / ' + speicher(ram)).replace(/ GB(?= .*GB)/, ''), (pc.ram || 0) / ram * 100, 85);
-    document.getElementById('stand').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE');
+    zuletztDa = new Date().toLocaleTimeString('de-DE'); document.getElementById('stand').textContent = 'Stand ' + zuletztDa;
     // die offene Ansicht nachholen; die Planung gleicht sich selbst ab, wenn sie schon da war
     if (getrennt) { getrennt = false; if (ansicht !== 'planung' || !planung) ansichtLaden(); }
     seiteErneuern(antwort.seite);
     if (!liste.length) document.getElementById('liste').innerHTML =
       '<p class="leer">Keine Projekte gefunden. Ein Projekt erscheint, sobald ein Autostart-Eintrag in einen Ordner unter %LOCALAPPDATA% zeigt oder dort ein install.ps1 liegt.</p>';
   } catch (e) {
-    document.getElementById('stand').textContent = OHNE_PC ? 'PC aus, Planung geht weiter' : 'Keine Verbindung, versuche es weiter …';
+    document.getElementById('stand').textContent = OHNE_PC ? 'PC aus, Planung geht weiter' : `Keine Verbindung${zuletztDa && ', Stand ' + zuletztDa}. Versuche es weiter …`;
+    if (!OHNE_PC && (getrennt || e.name === 'TimeoutError')) wurzel.classList.add('weg');   // am Handy sichtbar; ein einzelner Aussetzer, etwa beim Aufwachen, zählt nicht
     getrennt = nachreichen = true;
     wegSeit ||= Date.now();
     if (!OHNE_PC && Date.now() - wegSeit > 8000 && !beschaeftigt()) { wegSeit = 0; window.webkit?.messageHandlers?.ohnepc?.postMessage(1); }   // die App holt die gemerkte Seite
@@ -4180,7 +4184,7 @@ async function signaleHolen() {
   if (l) sgWocheZeigen(l.jetzt || l.basis, lager.lesen('/api/signale')?.ablauf);
   holen('/api/tokens').then(tkZeigen).catch(() => {});
   // GitHub und Updates dauern beim ersten Mal, der Rest steht sofort da
-  const langsam = [holen('/api/github').catch(e => ({ fehler: e.name === 'Error' ? e.message : 'Nicht erreichbar.' })), OHNE_PC ? {} : holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
+  const langsam = [holen('/api/github').catch(e => ({ ...lager.lesen('/api/github'), fehler: e.name === 'Error' ? e.message : e.name === 'TimeoutError' ? 'GitHub antwortet gerade nicht.' : 'Nicht erreichbar.' })), OHNE_PC ? {} : holen('/api/updates').catch(() => ({ projekte: [] })), ansicht === 'signale' ? holen('/api/kalender').catch(() => sgKalender) : sgKalender];
   const [s, prog, plan] = await Promise.all([holen('/api/signale'), holen('/api/programme'), planungHolen().catch(e => ({ karten: [], spalten: [], fehler: e.message }))]);
   sgWeg = s.weg || [];
   sgWocheZeigen(plan, s.ablauf);
@@ -4200,7 +4204,7 @@ async function signaleHolen() {
   sgSetzen(sgPost, [
     ...(plan.fehler ? [{ id: 'planung', name: 'Planung', text: plan.fehler }] : []),
     ...(k.fehler ? [{ id: 'kalender', name: 'Kalender', text: k.fehler }] : []),
-    ...(OHNE_PC && !g.nachrichten ? [{ id: 'fehler', text: 'Der PC ist aus. GitHub kommt mit ihm zurück.' }] : g.fehler ? [{ id: 'fehler', text: g.fehler }] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
+    ...(OHNE_PC && !g.nachrichten ? [{ id: 'fehler', text: 'Der PC ist aus. GitHub kommt mit ihm zurück.' }] : g.fehler ? [{ id: 'fehler', text: g.fehler + (n.length ? ' Das hier ist der letzte Stand.' : '') }, ...laut] : ohne ? [{ id: 'fehler', text: 'Offene Gespräche siehst du, wenn du dich mit GitHub anmeldest.' }] : laut),
     ...(alt.length ? [{ id: 'zuletzt' }, ...alt] : []), ...(folge.length ? [{ id: 'folge', liste: folge }] : []),
   ], sgFaden);
   for (const el of sgA.querySelectorAll('[data-zeit]')) { const t = el.dataset.davor + vorWann(el.dataset.zeit); if (el.textContent !== t) el.textContent = t; }
