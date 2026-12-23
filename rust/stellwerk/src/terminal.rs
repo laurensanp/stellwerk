@@ -64,7 +64,8 @@ fn erhoeht(befehl: &str, wahl: &str) -> String {
     let log = ps_text(&log.to_string_lossy());
     let innen = format!(
         "$ProgressPreference = 'SilentlyContinue'; '{wahl}' | powershell -NoProfile -ExecutionPolicy Bypass \
-         -Command '{befehl}' *> {log}; exit $LASTEXITCODE"
+         -Command {} *> {log}; exit $LASTEXITCODE",
+        ps_text(befehl)
     );
     let lesen = format!(
         "try {{ $s = [IO.File]::Open({log}, 'Open', 'Read', 'ReadWrite'); $t = [IO.StreamReader]::new($s, $true).ReadToEnd(); $s.Close(); \
@@ -248,6 +249,14 @@ mod tests {
         use crate::aktionen::powershell;
         let s = erhoeht("Write-Output ([string]7 + $input)", "1").replace("-Verb RunAs", "");
         assert!(powershell(&s, 60).unwrap().contains("71"));
+        // Installer aus dem Repo-Ordner, dessen Name ein Leerzeichen hat
+        let o = std::env::temp_dir().join(format!("stellwerk erhöht {}", std::process::id()));
+        std::fs::create_dir_all(&o).unwrap();
+        std::fs::write(o.join("install.ps1"), "\"da$input\"").unwrap();
+        let s = erhoeht(&format!("& {}", ps_text(&o.join("install.ps1").to_string_lossy())), "1").replace("-Verb RunAs", "");
+        let aus = powershell(&s, 60).unwrap();
+        assert!(aus.contains("da"), "{aus}");
+        let _ = std::fs::remove_dir_all(&o);
     }
 
     #[test]
