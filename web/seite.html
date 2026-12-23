@@ -3781,7 +3781,11 @@ function sgWocheZeigen(p, ablauf) {
   sgZuletzt = [p, ablauf];
   if (sgZug || wischt === sgPlan || sgWoche.stand === stand) return;
   sgWoche.stand = stand;
-  const fokus = sgWoche.contains(document.activeElement) && document.activeElement.closest('.sg-tag').dataset.tag;
+  const fokus = document.activeElement, wo = [sgWoche, sgPlan].find(w => w.contains(fokus)), tag = fokus?.closest('.sg-tag')?.dataset.tag;
+  sgWocheBauen(tage);
+  if (wo && !fokus.isConnected) [...wo.querySelectorAll('button')].find(b => b.firstChild?.textContent === fokus.firstChild?.textContent && b.closest('.sg-tag')?.dataset.tag === tag)?.focus({ preventScroll: true });
+}
+function sgWocheBauen(tage) {
   if (sgSchmal.matches) {
     sgWoche.replaceChildren(...tage.map(({ i, dinge }) => {
       const d = new Date(), li = knoten('li', 'sg-tag' + (dinge.length || !i ? ' voll' : '') + (i ? '' : ' heute') + ((new Date().getDay() + i) % 7 % 6 ? '' : ' we')), b = knoten('button', 'sg-wahl'); d.setDate(d.getDate() + i);
@@ -3791,7 +3795,6 @@ function sgWocheZeigen(p, ablauf) {
       b.addEventListener('click', () => sgTagFahren(i)); li.append(b);
       return li;
     }));
-    if (fokus) sgWoche.children[fokus].firstChild.focus({ preventScroll: true });
     return sgPlan.replaceChildren(...sgPlanBauen(tage, sgTagWahl));
   }
   sgWocheBreit(tage);
