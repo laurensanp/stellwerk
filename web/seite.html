@@ -2414,11 +2414,12 @@ function neueKarte(name) {
       if (f !== k.datei && (!k.geaendert || confirm(kurz(k.datei) + ' ist nicht gespeichert. Änderungen verwerfen?'))) dateiLaden(k, f);
     } else if (b.dataset.x === 'speichern' || b.dataset.x === 'speichern-neu') {
       const neu = b.dataset.x === 'speichern-neu';
+      const inhalt = $(mon, 'textarea').value;
       el.classList.add('arbeitet');
       try {
-        await post('/api/datei', { p: name, f: k.datei, inhalt: $(mon, 'textarea').value });
+        await post('/api/datei', { p: name, f: k.datei, inhalt });
         if (neu) await post('/api/aktion', { p: name, was: 'neustart' });
-        k.geaendert = false; kopf(k);
+        k.geaendert = $(mon, 'textarea').value !== inhalt; kopf(k);   // während des Speicherns weitergetippt
         melden(k, kurz(k.datei) + ' gespeichert' + (neu ? ', ' + name + ' neu gestartet' : ''), 'ok');
       } catch (e) { melden(k, e.message, 'fehler'); }
       el.classList.remove('arbeitet');
@@ -2453,10 +2454,20 @@ async function logLaden(k) {
   if (unten) pre.scrollTop = pre.scrollHeight;   // nur mitlaufen, wenn man nicht gerade hochgescrollt hat
 }
 
+// Text und Pfad wechseln zusammen: sonst speicherte man den Inhalt der einen Datei (oder eine Fehlermeldung) in die andere
+async function dateiLesen(p, f) {
+  const r = await fetch('/api/datei?p=' + encodeURIComponent(p) + '&f=' + encodeURIComponent(f)), text = await r.text();
+  if (!r.ok) { let grund = r.status; try { grund = JSON.parse(text).fehler || grund; } catch { /* kein JSON */ } throw new Error(kurz(f) + ' nicht geladen: ' + grund); }
+  return text;
+}
 async function dateiLaden(k, datei) {
+  if (!datei) return;
+  k.laedt = datei;
+  let text;
+  try { text = await dateiLesen(k.daten.name, datei); } catch (e) { return melden(k, e.message, 'fehler'); }
+  if (k.laedt !== datei || k.geaendert && k.datei === datei) return;   // inzwischen eine andere gewählt oder schon getippt
   k.datei = datei;
-  const r = await fetch('/api/datei?p=' + encodeURIComponent(k.daten.name) + '&f=' + encodeURIComponent(datei));
-  $(k.mon, 'textarea').value = await r.text();
+  $(k.mon, 'textarea').value = text;
   k.geaendert = false;
   kopf(k);
   zeichnen(k);
@@ -2499,7 +2510,7 @@ function zeichnen(k) {
   $(k.mon, 'button[data-x="speichern-neu"]').disabled = fest || !d.starter;
 
   const dateien = d.einstellungen.length > 1
-    ? d.einstellungen.map((f, i) => `<button data-f="${i}" title="${f}" aria-pressed="${f === k.datei}">${kurz(f)}</button>`).join('') : '';
+    ? d.einstellungen.map((f, i) => `<button data-f="${i}" title="${maskieren(f)}" aria-pressed="${f === k.datei}">${maskieren(kurz(f))}</button>`).join('') : '';
   const dz = $(k.mon, '.dateien');
   wennNeu(dz, dateien, () => { dz.innerHTML = dateien; });
   k.vcpu = (k.vcpu || []).concat(an ? d.cpu || 0 : 0).slice(-120);
@@ -2719,8 +2730,11 @@ function stellwerkZeigen(k) {
 }
 
 async function stellwerkDatei(f) {
+  if (stellwerkDatei.laeuft) return;
+  stellwerkDatei.laeuft = true;
+  let text;
+  try { text = await dateiLesen(SELBST(), f); } catch (e) { return lsMelden(e.message, 'fehler'); } finally { stellwerkDatei.laeuft = false; }
   lsDatei = f;
-  const text = await (await fetch('/api/datei?p=' + encodeURIComponent(SELBST()) + '&f=' + encodeURIComponent(f))).text();
   $(lsEl(), '.ls-pfad').textContent = f;
   $(lsEl(), '.ls-roh textarea').value = text;
   lsRohGeaendert = false;
