@@ -44,14 +44,21 @@ fn am_pc(l: &Stellwerk) -> (BTreeMap<String, u64>, Option<u64>) {
     let mut z = ZAEHLER.lock().unwrap_or_else(|e| e.into_inner());
     let z = z.get_or_insert_default();
     let datei = l.ordner.join("tokens.json");
-    let alt: BTreeMap<String, u64> = std::fs::read(&datei).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let alt: Option<BTreeMap<String, u64>> = match std::fs::read(&datei) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(BTreeMap::new()),
+        b => b.ok().and_then(|b| serde_json::from_slice(&b).ok()),
+    };
+    let lesbar = alt.is_some(); // sonst nicht überschreiben, darin stehen Stunden, deren Protokolle es nicht mehr gibt
+    let alt = alt.unwrap_or_default();
     if z.stand.is_some_and(|s| s.elapsed() < Duration::from_secs(60)) {
         return (alt, normal(z));
     }
     ordner_lesen(z, &l.projekte.git.with_file_name(".claude").join("projects"));
     z.stand = Some(Instant::now());
     let neu = summen(z, alt.clone());
-    if neu != alt && crate::pruefen::ersetzen(&datei, json!(neu).to_string().as_bytes()).is_err() {
+    if !lesbar {
+        crate::log("tokens.json ist nicht lesbar.");
+    } else if neu != alt && crate::pruefen::ersetzen(&datei, json!(neu).to_string().as_bytes()).is_err() {
         crate::log("tokens.json ist nicht schreibbar.");
     }
     (neu, normal(z))
@@ -156,6 +163,20 @@ mod tests {
         let alt = soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300)]);
         assert_eq!(summen(&s, alt), soll(&[("2026-10-06T09", 7), ("2026-12-14T18", 300), ("2026-12-14T19", 50)]));
         std::fs::remove_dir_all(o).unwrap();
+    }
+
+    /// Ohne das Gemerkte gingen beim Schreiben alle Stunden verloren, deren Protokolle schon gelöscht sind
+    #[test]
+    fn unlesbares_bleibt_liegen() {
+        let mut l = crate::http::tests::stellwerk("tokens", "{}");
+        l.projekte.git = l.ordner.join("git");
+        let p = l.ordner.join(r".claude\projects");
+        std::fs::create_dir_all(&p).unwrap();
+        std::fs::write(p.join("a.jsonl"), format!("{}\n", json!({"type": "assistant", "timestamp": "2026-12-14T18:00:00Z", "message": {"id": "1", "usage": {"output_tokens": 5}}}))).unwrap();
+        std::fs::write(l.ordner.join("tokens.json"), "{halb").unwrap();
+        assert_eq!(bericht(&l)["stunden"], json!({"2026-12-14T18": 5}));
+        assert_eq!(std::fs::read_to_string(l.ordner.join("tokens.json")).unwrap(), "{halb");
+        let _ = std::fs::remove_dir_all(&l.ordner);
     }
 
     #[test]
