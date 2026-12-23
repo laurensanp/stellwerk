@@ -5430,8 +5430,8 @@ async function archivZeichnen() {
     inhalt.append(knoten('h4', '', k), ul);
   }
 }
-// Dran, Woche und Archiv liegen über der Karte; ist sie ausgeblendet, zeigt die Planung sie selbst
-function uebersichtHeim() { for (const el of [archivEl, woche, dranPanel]) { const heim = flaeche.hidden ? planA : flaeche; if (el.parentElement !== heim) heim.append(el); } }
+// Hilfe, Dran, Woche und Archiv liegen über der Karte; ist sie ausgeblendet, zeigt die Planung sie selbst
+function uebersichtHeim() { for (const el of [hilfe, archivEl, woche, dranPanel]) { const heim = flaeche.hidden ? planA : flaeche; if (el.parentElement !== heim) heim.append(el); } }
 function archivZeigen(an) {
   archivEl.hidden = !an; archivKnopfKopf.setAttribute('aria-expanded', String(an));
   if (an) { archivZeichnen(); $(archivEl, 'button').focus(); }
