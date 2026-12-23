@@ -2834,7 +2834,6 @@ async function iphoneZeigen() {
   $(el, '.ls-ablauf').textContent = isNaN(tage) ? 'Ablauf unbekannt.' : tage < 0 ? 'Abgelaufen. Beim nächsten Mal im WLAN wird sie neu aufgespielt.'
     : 'Läuft bis ' + bis.toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.';
   $(el, '.ls-log').replaceChildren(...d.log.slice(-1).map(z => knoten('li', '', z)));
-  geaendert();
 }
 
 function pruefen() {
