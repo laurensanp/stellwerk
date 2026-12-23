@@ -74,6 +74,11 @@ test('Tokens: Stunden werden zu Tagen hier, Stufen nach Vierteln', () => {
   assert.deepEqual([tkSerien(m, '2026-12-04'), tkSerien(m, '2026-12-05'), tkSerien(m, '2026-12-06')], [{ jetzt: 4, laengste: 4 }, { jetzt: 4, laengste: 4 }, { jetzt: 0, laengste: 4 }]);
 });
 
+test('Tokens: Serien mit Lücke, über Monatsende und Zeitumstellung', () => {
+  const tage = {}; for (const t of ['2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26', '2026-10-28', '2026-10-31', '2026-11-01']) tage[t] = {};
+  assert.deepEqual([tkSerien(tage, '2026-11-01'), tkSerien(tage, '2026-10-29'), tkSerien({}, '2026-11-01')], [{ jetzt: 2, laengste: 4 }, { jetzt: 1, laengste: 4 }, { jetzt: 0, laengste: 0 }]);
+});
+
 test('Bots: heute, je Anfrage gegen eine normale Session', () => {
   const h = std => new Date(2026, 11, 22, std).toISOString().slice(0, 13), bot = (name, ...z) => ({ name, stunden: { [h(0)]: z, [h(-1)]: [99, 99, 99, 1] } });
   const z = tkBots({ a: { name: 'A', stunden: { [h(0)]: [1, 99, 1, 1], [h(23)]: [2, 98, 2, 1] } }, b: bot('B', 1, 249, 9, 1), c: bot('C', 5, 70, 1, 1), d: bot('D', 5, 5, 0.5), x: null }, '2026-12-22', 100);

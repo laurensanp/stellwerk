@@ -459,7 +459,7 @@
   .ablesung { position: relative; overflow: hidden; display: inline-flex; align-items: baseline; }
   .ablesung b { margin-left: auto; white-space: nowrap; }
   .ablesung::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; }   /* Skala: kleine Werte lesen sich als Anfang, nicht als Pixelfehler */
-  .ablesung::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--anteil, 0%); }
+  .ablesung::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; transform: scaleX(var(--anteil, 0)); transform-origin: left; }
   .kopf .last { display: flex; flex-wrap: wrap; }
 
   .tasten { display: flex; flex-wrap: wrap; margin-top: auto; }
@@ -883,7 +883,7 @@
   .mon-zeile span:last-child { color: var(--text); overflow-wrap: anywhere; }
   .mon-zeile.warn span:last-child { color: var(--gelb); }
   .mon-zeile.fehler span:last-child { color: var(--rot); }
-  .mon-zeile.dran span:first-child { color: var(--akzent-text); }
+  .mon-zeile.in-arbeit span:first-child { color: var(--akzent-text); }
   .mon-zeile a { color: var(--akzent-text); }
   .mon-leer { margin: 0; padding: 7px 0; color: var(--text-3); font-size: 13.5px; }
   .mon-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
@@ -1161,7 +1161,7 @@
   .ansicht:not(#_) .sicht-wahl { position: relative; }
   @media (prefers-reduced-motion: no-preference) {
     :where(button, summary, select, input, textarea, .p-zeile, .tabelle tr, .marke) { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
-    .ablesung::after { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+    .ablesung::after { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) .ansicht:not(#a-planung), html:not(.app) main#liste, html:not(.app) main#liste > .feld, .monitor { animation: auftauchen .24s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) #a-planung, #a-planung .rueck-angebot, html:not(.app).tafel-offen .tafel { animation: einblenden .2s ease-out; }
     .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
@@ -2140,14 +2140,16 @@ const setz = (el, text) => { text = String(text); if (el.textContent !== text) e
 const wennNeu = (el, stand, tun) => { if (el.gezeigt !== stand) { el.gezeigt = stand; tun(); } };
 
 let pc = {};   // Gesamtlast des PCs aus der letzten Abfrage
-const zahl = (x, st) => x.toLocaleString('de-DE', { minimumFractionDigits: st, maximumFractionDigits: st });
+// Formate einmal bauen: toLocaleString legt sie sonst bei jedem Aufruf neu an, und das hundertfach
+const zahlFormat = [0, 1].map(st => new Intl.NumberFormat('de-DE', { minimumFractionDigits: st, maximumFractionDigits: st }));
+const zahl = (x, st) => zahlFormat[st].format(x);
 const prozent = x => zahl(x, x < 10 ? 1 : 0) + ' %';
 const speicher = b => b >= 1024 ** 3 ? zahl(b / 1024 ** 3, 1) + ' GB' : zahl(b / 1024 ** 2, 0) + ' MB';
 
 // Ablesefenster füllen; anteil in % steuert den Balken, ab grenze wird es gelb
 function ablesen(fenster, text, anteil, grenze, titel) {
   setz($(fenster, 'b'), text);
-  fenster.style.setProperty('--anteil', Math.min(100, anteil) + '%');
+  fenster.style.setProperty('--anteil', Math.min(1, anteil / 100));
   fenster.classList.toggle('hoch', anteil >= grenze);
   if (titel !== undefined) fenster.title = titel;
 }
@@ -2346,7 +2348,7 @@ const GETAN = { start: 'gestartet', stop: 'gestoppt', neustart: 'neu gestartet',
 // Immer nur eine Ansicht im Monitor: 'log', 'einst' oder null (zu)
 function zeigen(k, was, still) {
   if (was) for (const x of Object.values(karten)) if (x !== k && x.offen) zeigen(x, null, true);   // immer nur ein Fenster offen
-  const el = k.el, mon = k.mon, war = k.offen, neu = !war && was;
+  const el = k.el, mon = k.mon, war = k.offen;
   k.offen = was;
   mon.hidden = !was;
   $(mon, '.logbox').hidden = was !== 'log';
@@ -2360,10 +2362,8 @@ function zeigen(k, was, still) {
   if (was === 'log') logLaden(k);
   else if (!k.geaendert) dateiLaden(k, k.datei || k.daten.einstellungen[0]);   // ungespeicherte Änderungen bleiben stehen
   else kopf(k);
-  if (neu) {
-    const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    requestAnimationFrame(() => mon.scrollIntoView({ block: 'nearest', behavior: ruhig ? 'auto' : 'smooth' }));
-  }
+  // nur wer es verlangt hat, wird hingerollt; das Log unter einem geöffneten Projekt zieht die Seite nicht von selbst nach unten
+  if (!still) requestAnimationFrame(() => mon.scrollIntoView({ block: 'nearest', behavior: wenigBewegung.matches ? 'auto' : 'smooth' }));
 }
 
 // Monitor hinter das letzte Feld derselben Reihe setzen; nur seine Zeile schiebt, was darunter liegt
@@ -2444,10 +2444,11 @@ function logSetzen(pre, text) {
 }
 async function logLaden(k) {
   const pre = $(k.mon, '.logbox pre');
-  const unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
   kopf(k);
-  const r = await fetch('/api/log?n=200&p=' + encodeURIComponent(k.daten.name));
-  logSetzen(pre, (await r.text()) || 'Das Log ist leer.');
+  const r = await fetch('/api/log?n=200&p=' + encodeURIComponent(k.daten.name)), text = (await r.text()) || 'Das Log ist leer.';
+  if (pre.textContent === text) return;   // messen kostet einen Umbruch, jede Sekunde
+  const unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
+  logSetzen(pre, text);
   if (unten) pre.scrollTop = pre.scrollHeight;   // nur mitlaufen, wenn man nicht gerade hochgescrollt hat
 }
 
@@ -2580,7 +2581,7 @@ function monitoringZeichnen(k, an) {
 
   const SP = ['Ideen', 'Geplant', 'Dran'];
   const planung = offen.length ? offen.sort((a, b) => b.spalte - a.spalte).slice(0, 8)
-    .map(z => monZeile(SP[z.spalte], maskieren(z.titel), z.spalte === 2 ? 'dran' : '')).join('') : leerText('Keine offenen Karten.');
+    .map(z => monZeile(SP[z.spalte], maskieren(z.titel), z.spalte === 2 ? 'in-arbeit' : '')).join('') : leerText('Keine offenen Karten.');
 
   const start = (d.aufgaben.length ? d.aufgaben.map(a => monZeile('Aufgabe', maskieren(a.name + ': ' + a.zustand))).join('') : '')
     + monZeile('Startweg', maskieren(d.starter ? kurz(d.starter.replace(/^aufgabe:/, '')) : 'keiner gefunden'))
@@ -2690,7 +2691,7 @@ function filtern() {
 function springen(k, teil) {
   if (hinueber('projekte', { projekt: k.daten.name, teil })) return;
   if (ansicht !== 'projekte') ansehen('projekte');
-  waehlen(k);
+  waehlen(k); document.querySelector('.inhalt').scrollTo(0, 0);
   k.el.focus({ preventScroll: true });
   if (teil) zeigen(k, teil);
 }
@@ -3218,8 +3219,8 @@ for (const g of document.querySelectorAll('.ansichten')) g.addEventListener('cli
   if (b) ansehen(b.dataset.ansicht);
 });
 
-const zeitpunkt = (iso, mitTag = true) => new Date(iso).toLocaleString('de-DE', mitTag
-  ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+const mitTagFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), uhrFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const zeitpunkt = (iso, mitTag = true) => { const d = new Date(iso); return isNaN(d) ? '–' : (mitTag ? mitTagFormat : uhrFormat).format(d); };
 function knoten(tag, klasse, text) {
   const n = document.createElement(tag);
   if (klasse) n.className = klasse;
@@ -3497,7 +3498,7 @@ function sgZusammen(liste, paare = []) {
 }
 // @ende-doppelt-js
 function sgTermine(V = 0) {
-  const uhr = d => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), mittag = d => new Date(d).setHours(12, 0, 0, 0), heute = mittag(Date.now());
+  const uhr = sgUhr, mittag = d => new Date(d).setHours(12, 0, 0, 0), heute = mittag(Date.now());
   const ab = new Date(heute); ab.setDate(ab.getDate() + V);
   const farben = Object.fromEntries((sgKalender.kalender || []).map(k => [k.id, k.farbe]));
   const alle = (sgKalender.termine || []).map(x => {
@@ -3555,7 +3556,7 @@ function sgTage(p, ablauf) {
 // @fahrplan-js: am Handy oben die Woche in einer Zeile, darunter der gewählte Tag als Fahrplan; breiter stehen alle Tage nebeneinander
 const sgSchmal = matchMedia('(max-width: 760px)'), sgPlan = $(sgA, '.sg-plan');
 let sgTagWahl = 0, sgZuletzt = null, sgVersatz = 0;   // sgVersatz: am PC um je 7 Tage geblättert, die i der Tage zählen dann ab heute weiter
-const sgUhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const sgUhr = t => uhrFormat.format(new Date(t));
 const sgDauer = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return [h && h + ' Std.', m % 60 && m % 60 + ' Min.'].filter(Boolean).join(' '); };
 const sgArt = x => x.frist ? ' frist' : x.karte ? ' eigen' : '';
 const sgMitZeit = x => x.zeit > 1 && !x.ganz;
@@ -3628,7 +3629,7 @@ function sgJetztSetzen(zeilen) {
   if (!p) { p = knoten('i', 'sg-jetzt'); p.setAttribute('aria-hidden', 'true'); p.append(knoten('b')); }
   if (p.parentElement !== li) { p.parentElement?.classList.remove('nun'); li.classList.add('nun'); li.prepend(p); }
   p.style.setProperty('--nun', frei ? '19px' : Math.max(0, Math.min(1, (jetzt - von) / (bis - von))) * 100 + '%');
-  p.firstChild.textContent = sgUhr(jetzt); if (frei) li.querySelector('.sg-uhr').firstChild.textContent = sgUhr(jetzt);
+  setz(p.firstChild, sgUhr(jetzt)); if (frei) setz(li.querySelector('.sg-uhr').firstChild, sgUhr(jetzt));
 }
 let sgMinute = 0;
 setInterval(() => {
@@ -4009,9 +4010,9 @@ function tkTage(stunden) {
 }
 // Tage in Folge: die laufende Serie (heute darf noch fehlen) und die längste
 function tkSerien(tage, heute) {
-  const vor = t => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() - 1); return d.toLocaleDateString('sv'); };
-  const bis = t => { let n = 0; for (; tage[t]; t = vor(t)) n++; return n; };
-  return { jetzt: bis(tage[heute] ? heute : vor(heute)), laengste: Math.max(0, ...Object.keys(tage).map(bis)) };
+  const vor = t => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() - 1); return d.toLocaleDateString('sv'); }, bis = {};
+  for (const t of Object.keys(tage).sort()) bis[t] = (bis[vor(t)] || 0) + 1;   // der Vortag ist schon gezählt
+  return { jetzt: bis[heute] || bis[vor(heute)] || 0, laengste: Math.max(0, ...Object.values(bis)) };
 }
 // Kosten je Bot heute. Hoch oder tief: Tokens je Anfrage samt Cache gegen eine normale Session am PC, denn Sessions sind verschieden lang
 function tkBots(bots, heute, normal) {
@@ -4030,24 +4031,25 @@ function tkBots(bots, heute, normal) {
 }
 // @ende-tokens-js
 const tkEl = $(sgA, '.tk'), tkRaster = $(tkEl, '.tk-raster');
+const tkTagFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }), tkMonatFormat = new Intl.DateTimeFormat('de-DE', { month: 'short' });
 let tkDaten = MERKT && lager.lesen('/api/tokens') || {}, tkTag = '', tkBild = '';
 const tkText = tag => {
   const n = tkDaten.tage[tag]?.n || 0;
-  return (tag === tagIso(0) ? 'Heute' : new Date(tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })) + ': ' + (n ? n.toLocaleString('de-DE') + ' Tokens' : 'nichts');
+  return (tag === tagIso(0) ? 'Heute' : tkTagFormat.format(new Date(tag + 'T12:00'))) + ': ' + (n ? n.toLocaleString('de-DE') + ' Tokens' : 'nichts');
 };
 function tkBotsZeigen({ bots, normal }) {
   const zeilen = tkBots(bots, tagIso(0), normal), el = $(sgA, '.tb'), zahl = n => n.toLocaleString('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
   const wort = { tief: 'Tief', normal: 'Normal', hoch: 'Hoch', sehr: 'Sehr hoch', offen: 'Kein Vergleich' };
   el.hidden = !zeilen.length;
-  $(el, 'ul').replaceChildren(...zeilen.map(z => {
+  wennNeu(el, JSON.stringify(zeilen), () => $(el, 'ul').replaceChildren(...zeilen.map(z => {
     const li = knoten('li'), rechts = knoten('div');
     li.dataset.u = z.urteil;
     rechts.append(knoten('b', '', z.kosten ? `${zahl(z.tokens)} Tokens · ${z.kosten.toLocaleString('de-DE', { style: 'currency', currency: 'USD' })}` : 'Heute nichts'));
     if (z.kosten) rechts.append(knoten('small', '', wort[z.urteil] + (z.mal === null ? '' : `, ${z.mal.toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal Claude-Session`)));
     li.append(knoten('b', '', z.name), rechts);
     return li;
-  }));
-  $(el, '.tb-normal').textContent = normal ? ` (${Math.round(normal / 1000)} Tsd.)` : '';
+  })));
+  setz($(el, '.tb-normal'), normal ? ` (${Math.round(normal / 1000)} Tsd.)` : '');
 }
 function tkZeigen(d = tkDaten) {
   if (d.stunden) { tkDaten = { stunden: d.stunden, bots: d.bots, normal: d.normal, tage: tkTage(d.stunden) }; tkBotsZeigen(tkDaten); }
@@ -4059,7 +4061,7 @@ function tkZeigen(d = tkDaten) {
   const tag = new Date(heute + 'T12:00'), neu = []; tag.setDate(tag.getDate() - tag.getDay() - (wochen - 1) * 7);   // die Woche beginnt sonntags, wie dort
   const schild = (text, zeile, spalte, art = '') => { const b = knoten('b', art, text); b.style.gridArea = `${zeile} / ${spalte} / auto / span ${art ? 1 : 2}`; neu.push(b); };
   schild('Mo', 3, 1, 'tk-tag'); schild('Mi', 5, 1, 'tk-tag'); schild('Fr', 7, 1, 'tk-tag');
-  const monat = d => d.toLocaleDateString('de-DE', { month: 'short' }).slice(0, 3);
+  const monat = d => tkMonatFormat.format(d).slice(0, 3);
   for (let w = 0, m = ''; w < wochen; w++) {
     const spaeter = new Date(tag); spaeter.setDate(spaeter.getDate() + 14);
     if (monat(tag) !== m) { m = monat(tag); if (w < wochen - 1 && (w || monat(spaeter) === m)) schild(m, 1, w + 2); }
@@ -4964,12 +4966,13 @@ function baumKnoten(k) {
 }
 
 // Fälligkeit kurz auf Deutsch („bis Fr 12.12.“); art: 'vorbei' (überschritten), 'bald' (heute oder morgen), '' sonst
+const bisFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 function bisEtikett(z) {
   if (!z.bis) return null;
   const [j, m, t] = z.bis.split('-').map(Number), tag = new Date(j, m - 1, t), heute = new Date();
   heute.setHours(0, 0, 0, 0);
   const tage = Math.round((tag - heute) / 864e5);
-  const text = 'bis ' + tag.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('., ', ' ') + (z.uhr ? ', ' + z.uhr : '');
+  const text = 'bis ' + bisFormat.format(tag).replace('., ', ' ') + (z.uhr ? ', ' + z.uhr : '');
   return { text, kurz: `${String(t).padStart(2, '0')}.${String(m).padStart(2, '0')}.`,
            art: z.spalte === FERTIG ? '' : tage < 0 ? 'vorbei' : tage <= 1 ? 'bald' : '' };
 }
@@ -5788,11 +5791,13 @@ tEl('t-zu').addEventListener('click', () => {
 // Seitenleiste: breit per Knopf ein- und ausklappen (gemerkt), schmal immer zu und offen als Overlay
 const wurzel = document.documentElement, leisteKnopf = document.getElementById('leiste-knopf');
 const leisteOffen = () => schmal.matches ? wurzel.classList.contains('tafel-offen') : !wurzel.classList.contains('tafel-zu');
+const kopfMessen = () => wurzel.style.setProperty('--kopf', document.querySelector('.kopf').offsetHeight + 'px');
 function leisteSetzen(offen) {
   if (schmal.matches) wurzel.classList.toggle('tafel-offen', offen);
   else { wurzel.classList.toggle('tafel-zu', !offen); offen ? localStorage.removeItem('leiste-zu') : localStorage.setItem('leiste-zu', '1'); }
   leisteKnopf.setAttribute('aria-expanded', String(leisteOffen()));
   ortZeigen();
+  if (schmal.matches) kopfMessen();   // gleich: der Beobachter käme ein Bild später, und der Inhalt ruckte nach
 }
 leisteKnopf.addEventListener('click', () => leisteSetzen(!leisteOffen()));
 
@@ -5813,7 +5818,7 @@ const leisteMelden = window.webkit?.messageHandlers?.leiste, leisteAnpassen = do
 if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEventListener('click', () => leisteMelden.postMessage('')); }
 const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
 // am Handy schwebt der Kopf über dem Inhalt, der oben so viel Platz lässt; border-box, weil die App ihren oberen Rand erst nach dem Laden meldet
-new ResizeObserver(([k]) => wurzel.style.setProperty('--kopf', k.target.offsetHeight + 'px')).observe(document.querySelector('.kopf'), { box: 'border-box' });
+new ResizeObserver(kopfMessen).observe(document.querySelector('.kopf'), { box: 'border-box' });
 // Jeder Reiter der App ist eine eigene Seite. Über Suche oder Signale kommt man darin woandershin, der Pfeil führt immer zurück
 const HEIM = inApp && new URLSearchParams(location.search).get('tab');
 // In der App ist jeder Reiter eine eigene Seite: was in einem anderen zu Hause ist, geht dort auf, damit die Leiste unten stimmt. Eine ältere App kann das nicht, dort bleibt es im selben
