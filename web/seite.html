@@ -1590,12 +1590,27 @@
     & .ch-senden .ico { width: 18px; height: 18px; stroke-width: 2.8; }
     & .ch-aus { display: grid; justify-items: center; gap: 8px; padding: 6px 0; font-size: 15px; color: var(--zwei); }
     & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
-    & :is(.ch-antwort, .ch-eingabe, .ch-aus)[hidden] { display: none; }
+    & :is(.ch-antwort, .ch-eingabe, .ch-aus, .ch-frage)[hidden] { display: none; }
+    & .ch-frage { --text-schrift: system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; font-family: var(--text-schrift); box-sizing: border-box; max-height: min(74dvh, 640px); margin: 0; border: 1px solid rgba(255,255,255,.17); border-radius: 34px; background: #191919; box-shadow: 0 12px 36px rgba(0,0,0,.4); color: #f2f2f2; overflow: hidden; }
+    & .cf-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 15px 15px 0 18px; }
+    & .cf-kopf { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; } & .cf-schloss { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; margin-top: 4px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; } & .cf-schloss .ico { width: 22px; height: 22px; }
+    & .cf-titel { flex: 1; min-width: 0; padding: 6px 0; font: 600 20px/27px var(--text-schrift); white-space: pre-wrap; overflow-wrap: anywhere; } & .cf-titel small { display: block; font: 400 14px/20px var(--text-schrift); color: #9b9b9b; }
+    & .cf-zu { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: inherit; cursor: pointer; } & .cf-zu .ico { width: 26px; height: 26px; }
+    & .cf-wozu { margin: 0 0 16px; font-size: 15px; line-height: 20px; color: #9b9b9b; white-space: pre-wrap; overflow-wrap: anywhere; }
+    & .cf-feld { margin: 0 0 4px -4px; padding: 11px 12px; border-radius: 10px; background: #2b2b2b; font: 16px/1.6 Consolas, ui-monospace, "Cascadia Mono", monospace; } & .cf-feld small { display: block; font: inherit; line-height: 1.2; color: #9b9b9b; }
+    & .cf-feld code { display: block; margin-left: -10px; padding: 0 0 0 8px; border-left: 2px solid #9b9b9b; border-radius: 0; background: none; font: inherit; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    & .cf-wahl { display: block; width: 100%; min-height: 58px; padding: 14px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.12); border-radius: 0; background: none; color: inherit; font: 600 17px/24px var(--text-schrift); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+    & .cf-wahl:active { background: rgba(255,255,255,.06); } @media (hover: hover) { & .cf-wahl:hover { background: rgba(255,255,255,.04); } }
+    & .cf-zeile { display: flex; align-items: center; gap: 10px; min-height: 58px; } & .cf-eigen { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; outline: 0 !important; background: none; box-shadow: none; color: inherit; font: 400 17px/24px var(--text-schrift); } & .cf-eigen::placeholder { color: #9b9b9b; opacity: 1; }
+    & .cf-mikro { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #2b2b2b; color: inherit; cursor: pointer; } & .cf-mikro .ico { width: 22px; height: 22px; } & .cf-mikro.an { background: var(--rot); color: #fff; }
+    & .cf-fuss { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px 15px 15px; } & .cf-fuss button { min-width: 0; height: 44px; padding: 0 10px; border: 1px solid rgba(255,255,255,.17); border-radius: 22px; background: none; color: inherit; font: 600 17px/1 var(--text-schrift); cursor: pointer; }
+    & .cf-fuss .cf-ja { border-color: transparent; background: #efefef; color: #111; } & .cf-fuss .cf-ja:disabled { background: #262626; color: #7d7d7d; cursor: default; opacity: 1; }
+    & .ch-frage button:focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: -2px; }
   }
   @keyframes ch-tippen { 0%, 50%, 100% { opacity: .35; } 25% { opacity: 1; } }
   @media (prefers-reduced-motion: no-preference) {
     #a-chats .punkte i { animation: ch-tippen .84s linear infinite; }
-    #a-chats .ch-antwort { animation: auftauchen .2s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats :is(.ch-antwort, .ch-frage) { animation: auftauchen .2s cubic-bezier(.2, .8, .2, 1); }
     #a-chats .ch-senden { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); }
     #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary) { transition: transform .15s, background-color .15s; }
     #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary):active { transform: scale(.92); }
@@ -1648,6 +1663,7 @@
   <symbol id="i-leiste" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></symbol>
   <symbol id="i-mischen" viewBox="0 0 24 24"><path d="M3.5 17.5H6c5 0 6.500-11 11.500-11h3M17.500 3.500l3 3-3 3M3.500 6.500H6c1.800 0 3.100 1.400 4.100 3.100M13.800 14.400c1 1.700 2.100 3.100 3.700 3.100h3M17.500 14.500l3 3-3 3"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-mikro" viewBox="0 0 24 24"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
   <symbol id="i-kreuz" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
   <symbol id="i-senden" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-griff" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/></symbol>
@@ -1929,6 +1945,7 @@
         <div class="ch-gewaehlt"></div>
         <div class="ch-antwort glas" hidden><span><b></b><small></small></span><button type="button" aria-label="Antwort abbrechen"><svg class="ico" aria-hidden="true"><use href="#i-kreuz"/></svg></button></div>
         <div class="ch-aus" hidden><span></span><button type="button">Einschalten</button></div>
+        <form class="ch-frage" hidden></form>
         <form class="ch-eingabe">
           <details class="mehr ch-plus"><summary class="glas" aria-label="Anhängen" title="Anhängen: höchstens 4 Dateien, zusammen 10 MB"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></summary><div class="mehr-menue"><button type="button" data-plus="image/*">Fotos</button><button type="button" data-plus="">Datei</button><button type="button" data-plus="@">Erwähnen</button></div></details>
           <input type="file" multiple hidden>
@@ -6298,7 +6315,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 // In der App liegt das Token im Schlüsselbund. Anruf, Einstellungen der Bots und Dateivorschau sind dort nativ; ohne diese Brücke zeigt eine ältere App ihre eigenen Chats
 const chApp = inApp && window.webkit?.messageHandlers?.chats;
 let chToken = chApp ? '' : localStorage.getItem('chats-token') || '';
-const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, frageZu: new Set(), frageAuf: '', erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6363,6 +6380,16 @@ function chFrage(liste) {
   const i = liste.findLastIndex(m => m.art !== 'system' && m.von !== 'ich'), k = liste[i]?.knoepfe; if (!k?.length) return;
   const danach = liste.slice(i + 1).filter(m => m.von === 'ich');
   return !danach.length || k.includes('Erlauben') && !danach.some(m => k.includes(m.text)) ? liste[i] : undefined;
+}
+// Was auf der Karte steht: bei einer Freigabe alles, sonst nur eine kurze Frage ganz, von einer langen der letzte Absatz (der Rest bleibt im Verlauf)
+function chKarte(m) {
+  const frei = m.knoepfe.includes('Erlauben'), t = m.text.trim(), i = t.indexOf('\n');
+  if (frei) {   // Frage, Befehl oder Adresse, dann „Wozu: …“
+    const rest = i < 0 ? '' : t.slice(i + 1), b = rest.match(/^```.*\n([^]*?)\n```[ \t]*(?:\n([^]*))?$/);
+    return { frei, ganz: true, titel: '', mehr: (i < 0 ? t : t.slice(0, i)) + (b?.[2] ? '\n' + b[2].trim() : ''), feld: b ? 'Befehl' : /^https?:\S+$/.test(rest) ? 'Adresse' : 'Anfrage', wert: b ? b[1] : rest };
+  }
+  const ganz = t.length <= 240 && !t.includes('```');
+  return { frei, ganz, titel: ganz ? t : t.split(/\n\s*\n/).at(-1).slice(-240), mehr: '' };
 }
 // @ende-chats-js
 const chLager = HEIM === 'chats' ? localStorage : sessionStorage;   // im Reiter der App übersteht der Ausgang auch einen Neustart
@@ -6519,6 +6546,9 @@ function chZeigen() {
   chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
   chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
   const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
+  // Rückfrage eines Bots als Karte anstelle des Eingabefelds; wer gerade schreibt, wird nicht unterbrochen
+  const frage = chFrage(liste), schreibe = chTa.value.trim() || CH.gewaehlt.length || CH.antwort || schmal.matches && document.activeElement === chTa;
+  const karte = frage && !aus && !CH.frageZu.has(frage.id) && (CH.frageAuf === frage.id || !schreibe) ? frage : null;
   const ende = liste.findLast(m => m.art !== 'system'), teile = [], neueZeilen = new Map(), neu = [];
   const zeig = (id, stand, bauen) => {   // gleicher Stand: dieselbe Zeile wie eben
     stand = bots + c + JSON.stringify(stand);
@@ -6530,6 +6560,7 @@ function chZeigen() {
   const text = (id, klasse, t) => zeig(id, [klasse, t], () => knoten('li', klasse, t));
   if (frist) text('frist', 'ch-hinweis', `⏱ Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus dieser Ansicht. Die Bots vergessen nichts.`);
   liste.forEach((m, i) => {
+    if (m === karte && chKarte(m).ganz) return;   // steht schon ganz auf der Karte
     const vor = liste[i - 1], d = new Date(m.zeit * 1000);
     if (!vor || m.zeit - vor.zeit > 3600) zeig('tag ' + m.id, [chTag(d), m.zeit], () => { const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + chUhr(d)); return t; });
     if (m.art === 'system') return text(m.id, 'ch-system', (gruppe ? chTitel(m.von) + ': ' : '') + m.text);   // Stand, keine Nachricht
@@ -6540,12 +6571,8 @@ function chZeigen() {
     }); else if (m.bekannt) text('unter ' + m.id, 'unter', 'Wird gesendet …');
     else if (m === ende && m.von === 'ich') text('unter ' + m.id, 'unter', 'Zugestellt');
   });
-  // Rückfrage eines Bots: die Antwort geht an den, der gefragt hat
-  const frage = chFrage(liste);
-  if (frage) zeig('knoepfe', [frage.id, frage.knoepfe], () => {
-    const k = knoten('li', 'ch-knoepfe' + g);
-    for (const w of frage.knoepfe) { const x = knoten('button', 'glas', w); x.type = 'button'; x.dataset.antwort = frage.id; k.append(x); }
-    return k;
+  if (frage && !karte && !aus) zeig('knoepfe', frage.id, () => {
+    const k = knoten('li', 'ch-knoepfe' + g), x = knoten('button', 'glas', 'Frage beantworten'); x.type = 'button'; x.dataset.frage = frage.id; k.append(x); return k;
   });
   for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) zeig('schritt ' + a, CH.schritte[k], () => { const z = knoten('li', 'ch-schritt' + g, chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); return z; }); }
   for (const k of CH.tippt) {
@@ -6566,7 +6593,8 @@ function chZeigen() {
   }
   chGezeichnet = c;
   // Eingabe
-  chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
+  chKarteZeigen(karte, gruppe);
+  chEl('.ch-eingabe').hidden = aus || !!karte; chEl('.ch-aus').hidden = !aus;
   if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
   const namen = gruppe && CH.erwaehnen ? [...chDabei(c).map(a => a.name), 'alle'] : [], leisteAt = chEl('.ch-erwaehnen');
   wennNeu(leisteAt, namen.join('\n'), () => { leisteAt.replaceChildren(...namen.map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; })); for (const b of leisteAt.children) hereingleiten(b, 0, 8); });
@@ -6601,6 +6629,42 @@ function chZeile(m, gruppe, erste, letzte) {
   const tun = knoten('button', 'ch-tun', '⋯'); tun.type = 'button'; tun.title = 'Reagieren, antworten, kopieren (auch Rechtsklick)'; tun.setAttribute('aria-label', 'Aktionen zur Nachricht');
   tun.disabled = entwurf;   // ein Entwurf hat beim Dispatcher noch keine Nachricht, auf die man sich beziehen kann
   reihe.append(stapel, tun); li.append(reihe); return li;
+}
+function chKarteZeigen(m, gruppe) {
+  const el = chEl('.ch-frage'); if (el.hidden && m) el.seit = performance.now(); el.hidden = !m; if (!m) return;
+  wennNeu(el, JSON.stringify([m.id, m.text, m.knoepfe, gruppe, chTitel(m.von)]), () => {
+    const { frei, titel, mehr, feld, wert } = chKarte(m), wer = chTitel(m.von), inhalt = knoten('div', 'cf-inhalt'), kopf = knoten('div', 'cf-kopf'), fuss = knoten('div', 'cf-fuss'), t = knoten('div', 'cf-titel');
+    const knopf = (klasse, text, daten) => { const b = knoten('button', klasse, text); b.type = 'button'; Object.assign(b.dataset, daten); return b; };
+    const zeichen = (b, id, name) => { b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`; b.setAttribute('aria-label', name); return b; };
+    el.seit = performance.now(); el.dataset.id = m.id; el.dataset.chat = m.chat; el.setAttribute('aria-label', 'Frage von ' + wer);
+    if (frei) { const s = knoten('span', 'cf-schloss'); s.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10V7.500a4 4 0 0 1 8 0V10M6.500 10h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 14v2"/></svg>'; kopf.append(s); t.textContent = wer + ' bittet um Berechtigung'; }
+    else t.innerHTML = (gruppe ? `<small>${chEsc(wer)}</small>` : '') + chZeilenInhalt(titel);
+    kopf.append(t, zeichen(knopf('cf-zu glas', '', { cf: 'zu' }), 'i-kreuz', 'Schließen')); inhalt.append(kopf);
+    if (frei) {
+      inhalt.append(knoten('p', 'cf-wozu', mehr));
+      if (wert) { const f = knoten('div', 'cf-feld'); f.append(knoten('small', '', feld), knoten('code', '', wert)); inhalt.append(f); }
+      for (const w of m.knoepfe) fuss.append(knopf(w === 'Erlauben' ? 'cf-ja' : '', w === 'Erlauben' ? 'Einmal erlauben' : w, { wahl: w }));
+      fuss.append(...[...fuss.children].filter(b => b.className));   // Erlauben steht rechts
+    } else {
+      const eigen = knoten('input', 'cf-eigen'), zeile = knoten('div', 'cf-zeile'), los = knoten('button', 'cf-ja', 'Übermitteln'), hoeren = window.SpeechRecognition || window.webkitSpeechRecognition;
+      for (const w of m.knoepfe) inhalt.append(knopf('cf-wahl', w, { wahl: w }));
+      eigen.placeholder = 'Eigene Antwort eingeben'; eigen.setAttribute('aria-label', 'Eigene Antwort'); eigen.enterKeyHint = 'send'; los.type = 'submit'; los.disabled = true;
+      zeile.append(eigen); if (hoeren) zeile.append(zeichen(knopf('cf-mikro', '', { cf: 'mikro' }), 'i-mikro', 'Diktieren'));
+      inhalt.append(zeile); fuss.append(knopf('', 'Überspringen', { cf: 'zu' }), los);
+    }
+    el.replaceChildren(inhalt, fuss);
+  });
+}
+let chOhr = null;
+function chDiktieren(el) {   // schreibt mit, geschickt wird erst mit „Übermitteln“
+  if (chOhr) return chOhr.stop();
+  const feld = $(el, '.cf-eigen'), knopf = $(el, '.cf-mikro'), vorher = feld.value && feld.value.trim() + ' ', ohr = chOhr = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  const aus = () => { if (chOhr === ohr) chOhr = null; knopf.classList.remove('an'); };
+  ohr.lang = 'de-DE'; ohr.interimResults = true;
+  ohr.onresult = ev => { feld.value = vorher + [...ev.results].map(x => x[0].transcript).join(''); feld.dispatchEvent(new Event('input', { bubbles: true })); };
+  ohr.onend = aus; ohr.onerror = () => { aus(); if (feld.isConnected) feld.focus(); };   // geht es nicht, bleibt das Mikrofon der Tastatur
+  knopf.classList.add('an');
+  try { ohr.start(); } catch { ohr.onerror(); }
 }
 function chZurListe() {   // per Taste gleitet die Liste herein, die Wischgeste bewegt schon das System
   const taste = CH.perTaste; CH.perTaste = false; CH.drin = false; chZeigen();
@@ -6715,7 +6779,22 @@ chEl('.ch-verlauf').addEventListener('click', ev => {
   }
   const nochmal = CH.aus.find(a => a.id === ev.target.closest('[data-nochmal]')?.dataset.nochmal);
   if (nochmal) { nochmal.versuche = 0; if (CH.verbunden) chAb(nochmal); else chNeuVerbinden(); return chZeigen(); }
-  const b = ev.target.closest('[data-antwort]'); if (b) chSchicken(b.textContent, [], b.dataset.antwort);
+  const b = ev.target.closest('[data-frage]'); if (b) { CH.frageZu.delete(b.dataset.frage); CH.frageAuf = b.dataset.frage; chTa.blur(); chZeigen(); }
+});
+chEl('.ch-frage').addEventListener('click', ev => {   // ein Tipp auf die Antwort genügt
+  const el = ev.currentTarget, b = ev.target.closest('[data-wahl], [data-cf]'); if (!b) return;
+  if (b.dataset.cf === 'mikro') return chDiktieren(el);
+  chOhr?.abort();
+  if (b.dataset.cf) { CH.frageZu.add(el.dataset.id); return chZeigen(); }
+  if (performance.now() - el.seit < 500) return;   // die Karte kam gerade erst unter den Finger
+  chSchicken(b.dataset.wahl, [], el.dataset.id, el.dataset.chat);
+});
+chEl('.ch-frage').addEventListener('input', ev => { chEl('.ch-frage [type=submit]').disabled = !ev.target.value.trim(); });
+chEl('.ch-frage').addEventListener('submit', ev => {
+  ev.preventDefault(); const el = ev.currentTarget, t = $(el, '.cf-eigen')?.value.trim(); if (!t) return;
+  chOhr?.abort();
+  $(el, '.cf-eigen').value = ''; $(el, '[type=submit]').disabled = true; CH.frageZu.add(el.dataset.id);   // eine Freigabe bleibt offen, aber eingeklappt
+  chSchicken(t, [], el.dataset.id, el.dataset.chat);
 });
 setInterval(() => { if (ansicht === 'chats' && !document.hidden) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird, und „Heute“ nach Mitternacht
 chEl('.ch-zurueck').addEventListener('click', () => { CH.perTaste = true; if (schmal.matches && history.state?.chat) return history.back(); chZurListe(); });

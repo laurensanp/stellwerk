@@ -26,3 +26,13 @@ test('Rückfrage: Knöpfe bis zur Antwort, „Erlauben“ bis zum Knopfdruck', (
   assert.equal(id([f(['A']), { id: 'n', von: 'bruno', text: 'egal' }]), undefined);
   assert.equal(id([]), undefined);
 });
+test('Karte einer Rückfrage: Freigaben ganz, von langen Texten nur der letzte Absatz', () => {
+  const { chKarte } = new Function(s.slice(s.indexOf('// @chats-js'), s.indexOf('// @ende-chats-js')) + 'return { chKarte };')();
+  const befehl = 'Darf ich das?\n```\nrm x\n```\nWozu: ' + 'lang '.repeat(80), frei = { frei: true, ganz: true, titel: '' };
+  assert.deepEqual(chKarte({ knoepfe: ['Erlauben', 'Ablehnen'], text: befehl }), { ...frei, mehr: 'Darf ich das?\nWozu: ' + 'lang '.repeat(80).trim(), feld: 'Befehl', wert: 'rm x' });
+  assert.deepEqual(chKarte({ knoepfe: ['Erlauben', 'Ablehnen'], text: 'Darf ich nachsehen?\nhttps://x.de' }), { ...frei, mehr: 'Darf ich nachsehen?', feld: 'Adresse', wert: 'https://x.de' });
+  // Was nicht ins Muster passt, steht trotzdem vollständig da
+  assert.equal(chKarte({ knoepfe: ['Erlauben', 'Ablehnen'], text: 'Darf ich?\nerst das\n```\nrm x\n```\nzuletzt' }).wert.includes('erst das'), true);
+  assert.deepEqual(chKarte({ knoepfe: ['A', 'B'], text: 'A oder B?' }), { frei: false, ganz: true, titel: 'A oder B?', mehr: '' });
+  assert.deepEqual(chKarte({ knoepfe: ['A', 'B'], text: 'Bericht. '.repeat(40) + '\n\nWas nun?' }), { frei: false, ganz: false, titel: 'Was nun?', mehr: '' });
+});
