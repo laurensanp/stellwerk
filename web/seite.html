@@ -2427,7 +2427,7 @@ function neueKarte(name) {
   document.getElementById('tafel-liste').append(eintrag);
   const klick = async ev => {
     const b = ev.target.closest('button');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || (b.dataset.a || b.dataset.x?.startsWith('speichern')) && el.classList.contains('arbeitet')) return;
     if (b.dataset.a) {
       const a = b.dataset.a;
       if (a === 'stop' && !confirm(name + ' stoppen?')) return;
@@ -4939,7 +4939,9 @@ function baumKnoten(k) {
   if (d && !d.selbst && d.starter) {
     const start = knoten('button', 'wurzel-knopf starten', 'Start'); start.type = 'button'; start.title = `${k} starten`;
     start.addEventListener('click', async () => {
+      start.disabled = true;
       try { await post('/api/aktion', { p: k, was: 'start' }); pMeldung(k + ' startet.'); } catch (e) { pMeldung(k + ': ' + e.message); }
+      start.disabled = false;
     });
     w.append(start);
   }
