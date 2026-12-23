@@ -4844,6 +4844,7 @@ const zuBaum = k => fliegen(() => baumHolen(k));
 function baumHolen(k) {
   const lage = planung.baeume[k], el = welt.querySelector(`.baum[data-k="${CSS.escape(k)}"]`);
   if (!lage || !el) return;
+  filterFuer(k);
   const z = blick.z;
   blickSetzen(Math.max(24, (flaeche.clientWidth - el.offsetWidth * z) / 2) - lage.x * z, Math.max(24, (flaeche.clientHeight - el.offsetHeight * z) / 2) - lage.y * z);
 }
@@ -4858,11 +4859,15 @@ function baumEinpassen() {
 }
 
 // Karte mit dieser id in die Mitte holen, bei mindestens 100 % Zoom, und auswählen (für Dran-Liste und Suche)
+const filterFuer = k => { if (projektFilter.value && projektFilter.value !== 'p' + k) { projektFilter.value = ''; sichtZeichnen(); } };
 const zuKarte = id => fliegen(() => karteHolen(id));
 function karteHolen(id) {
   for (const a of welt.getAnimations({ subtree: true })) a.cancel();   // unten wird gemessen
+  const z = planung?.karten.find(z => z.id === id);
+  if (!z) return;
+  filterFuer(z.projekt || '');
   if (flaeche.hidden) {   // Liste oder Zeitleiste: zur Zeile, ein Filter darf sie nicht verstecken
-    if (projektFilter.value) { projektFilter.value = ''; sichtZeichnen(); }
+    if (etikettFilter && !etiketten(z.titel).includes(etikettFilter)) etikettFiltern(null);
     const row = planA.querySelector(`.plan-sicht:not([hidden]) [data-id="${CSS.escape(id)}"]`);
     if (!row) return;
     for (let d = row.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
