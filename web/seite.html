@@ -2387,7 +2387,7 @@ function zeigen(k, was, still) {
   $(mon, '.einstbox').hidden = was !== 'einst';
   $(el, 'button[data-x="einst"]').setAttribute('aria-pressed', String(was === 'einst'));   // Log hat keinen Knopf mehr, kommt aus „Verlauf und Logs“
   el.classList.toggle('offen', !!was);
-  if (!was) { mon.remove(); if (war && !still) $(el, `button[data-x="${war}"]`).focus(); return; }
+  if (!was) { mon.remove(); if (war && !still) ($(el, `button[data-x="${war}"]`) || el).focus({ preventScroll: true }); return; }
   $(mon, 'h3').textContent = was === 'log' ? 'Log' : 'Einstellungen';
   mon.setAttribute('aria-label', $(mon, 'h3').textContent + ' von ' + k.daten.name);
   platzieren(k);
