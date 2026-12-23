@@ -6485,6 +6485,7 @@ function chEmpfangen(e) {
     const n = e.nachricht, k = n.von + ':' + n.chat; delete CH.entwuerfe[n.id]; CH.ersetzen.delete(n.id); delete CH.schritte[k];
     if (CH.endet[k]) { clearTimeout(CH.endet[k]); delete CH.endet[k]; CH.tippt.delete(k); }   // die Punkte gehen im selben Zug, sonst spränge der Verlauf
     const i = CH.aus.findIndex(a => a.geschickt && chIst(a, n)); if (i >= 0) { CH.aus.splice(i, 1); chMerken(); chBestaetigt.add(n.id); }
+    if (CH.nachrichten.some(m => m.id === n.id)) return chZeigen();   // genau beim Neuverbinden kommt sie doppelt: im Verlauf und noch einmal einzeln
     CH.nachrichten.push(n);
     if (n.von !== 'ich' && n.art !== 'system') CH.ungelesen.add(n.chat);   // chZeigen nimmt den Chat gleich wieder heraus, wenn er zu sehen ist
   } else if (e.typ === 'delta' && e.id) {
