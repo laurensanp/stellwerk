@@ -1517,6 +1517,7 @@
     & .entwurf .ch-blase { opacity: .85; }
     & .ch-blase a { color: inherit; }
     & .ch-blase code { padding: 0 2px; border-radius: 3px; background: rgba(255,255,255,.1); font: 15px/1 Consolas, "Cascadia Mono", monospace; }
+    & .ch-tab { margin: 6px 0; overflow-x: auto; } & .ch-tab table { border-collapse: collapse; font-size: 15px; } & .ch-tab :is(th, td) { padding: 5px 10px 5px 0; border-bottom: 1px solid rgba(255,255,255,.14); text-align: left; vertical-align: top; overflow-wrap: normal; } & .ch-tab tr:last-child td { border: 0; }
     & .ch-blase pre { min-height: 0; max-height: none; border: 0; color: inherit; margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.28); font: 14px/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; } & .ch-blase pre:last-child { margin-bottom: 2px; }
     & .ch-at { display: inline; padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 18%, transparent); color: var(--akzent); font-weight: 600; }
     & .ich .ch-at { background: rgba(255,255,255,.22); color: #fff; }
@@ -6422,7 +6423,16 @@ function chEmpfangen(e) {
 const chEsc = t => t.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
 function chInhalt(text) {   // ``` in eigener Zeile umschließt einen Block; beim Schreiben fehlt das Ende noch
   return text.split(/^```.*\n([^]*?)(?:^```[ \t]*(?:\n|(?![^]))|(?![^]))/m).map((t, i, alle) => i % 2 ? `<pre>${chEsc(t.trimEnd())}</pre>`
-    : chZeilenInhalt(t.slice(i ? t.search(/[^\n]|$/) : 0).replace(i < alle.length - 1 ? /\n+$/ : /(?!)/, ''))).join('');
+    : chTabellen(t.slice(i ? t.search(/[^\n]|$/) : 0).replace(i < alle.length - 1 ? /\n+$/ : /(?!)/, ''))).join('');
+}
+// | a | b | mit einer Zeile |---|---| darunter wird eine Tabelle
+function chTabellen(text) {
+  const teile = text.split(/^(\|.*\|[ \t]*\n\|[-:| \t]*-[-:| \t]*\|[ \t]*(?:\n\|.*\|[ \t]*)*)$/m);
+  return teile.map((t, i) => {
+    if (i % 2) return '<div class="ch-tab"><table>' + t.split('\n').filter((z, n) => n !== 1).map((z, n) => '<tr>' + z.trim().slice(1, -1).split('|').map(f => n ? `<td>${chZeilenInhalt(f.trim())}</td>` : `<th>${chZeilenInhalt(f.trim())}</th>`).join('') + '</tr>').join('') + '</table></div>';
+    if (i) t = t.replace(/^\n+/, '');
+    return chZeilenInhalt(i < teile.length - 1 ? t.replace(/\n+$/, '') : t);
+  }).join('');
 }
 function chZeilenInhalt(text) {
   const code = [];   // was in `…` steht, bleibt, wie es ist

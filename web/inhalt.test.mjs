@@ -17,3 +17,7 @@ test('Code in der Zeile bleibt, wie er ist, der Rest wie bisher', () => {
   assert.equal(chInhalt('a\n\nb ``` c <img>\n'), 'a\n\nb ``` c &lt;img&gt;\n');
   assert.match(chInhalt('hey @Mila'), /data-zu="mila"/);
 });
+test('Tabelle, und einzelne Striche bleiben Text', () => {
+  assert.equal(chInhalt('Preise:\n| A | B |\n|---|:-:|\n| **1** | <2> |\n\nEnde'), 'Preise:<div class="ch-tab"><table><tr><th>A</th><th>B</th></tr><tr><td><b>1</b></td><td>&lt;2&gt;</td></tr></table></div>Ende');
+  assert.equal(chInhalt('| kein | Kopf |\nx'), '| kein | Kopf |\nx');
+});
