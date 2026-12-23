@@ -3125,7 +3125,7 @@ async function neustarten() {
 
 async function stellwerkSpeichern() {
   let inhalt, portNeu = false;
-  if (lsRohGeaendert) inhalt = $(lsEl(), '.ls-roh textarea').value;
+  if (lsRohGeaendert || !lsStand) inhalt = $(lsEl(), '.ls-roh textarea').value;
   else {
     if (!pruefen()) return $(lsEl(), '.ls-port').focus();
     const w = formularWerte();
