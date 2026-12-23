@@ -4486,9 +4486,14 @@ function autostartZeigen(liste) {
     s.addEventListener('click', async () => {
       const an = s.getAttribute('aria-checked') !== 'true';   // sofort umlegen, bei Fehler zurück
       s.setAttribute('aria-checked', String(an)); s.lastChild.textContent = an ? 'an' : 'aus';
+      const schalter = () => [...document.querySelectorAll('#a-autostart .schalter')], i = schalter().indexOf(s);
+      let fehler = '';
       try { await post('/api/autostart', { id: e.id }); }
-      catch (x) { s.title = x.message; }
-      ansichtLaden();
+      catch (x) { fehler = x.message; s.setAttribute('aria-checked', String(!an)); s.lastChild.textContent = an ? 'aus' : 'an'; }
+      const hatte = document.activeElement === s;
+      await ansichtLaden();
+      if (hatte && !s.isConnected) schalter()[i]?.focus({ preventScroll: true });   // die Tabelle ist neu gebaut
+      if (fehler) standSetzen('autostart', e.name + ' nicht umgeschaltet: ' + fehler);
     });
     const befehl = knoten('span', 'klein befehl', e.befehl); befehl.title = e.befehl;
     zeile(e.projekt ? tb : rest, [[e.name, befehl], e.quelle, e.projekt || '–', s]);
