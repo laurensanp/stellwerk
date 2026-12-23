@@ -6845,7 +6845,7 @@ chEl('.ch-scroll').addEventListener('touchmove', ev => {
   const y = ev.touches?.[0].clientY; if (chZieh === null || y - chZieh < 24 || y < chEl('.ch-unten').getBoundingClientRect().top) return;
   chZieh = null; chTa.blur();
 }, { passive: true });
-if (window.ResizeObserver) { const ro = new ResizeObserver(() => { chHoehe(); chUnten(); }); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
 chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
@@ -6907,6 +6907,7 @@ chEl('.ch-erwaehnen').addEventListener('click', ev => {
 });
 const chTa = chEl('.ch-eingabe textarea');
 chTa.addEventListener('input', () => { chGewaehltZeigen(); chUnten(); });
+addEventListener('resize', chHoehe);
 chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); chEl('.ch-eingabe').requestSubmit(); } });
 
 const CH_BILD = /^image\/(jpeg|png|gif|webp|heic)$/;
