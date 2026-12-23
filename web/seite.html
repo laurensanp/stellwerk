@@ -2478,7 +2478,8 @@ function logSetzen(pre, text) {
 async function logLaden(k) {
   const pre = $(k.mon, '.logbox pre');
   kopf(k);
-  const r = await fetch('/api/log?n=200&p=' + encodeURIComponent(k.daten.name)), text = (await r.text()) || 'Das Log ist leer.';
+  let text;
+  try { const r = await fetch('/api/log?n=200&p=' + encodeURIComponent(k.daten.name)); text = r.ok ? await r.text() || 'Das Log ist leer.' : (await r.json()).fehler; } catch { return; }   // kein Netz: der Kopf meldet es, das Log bleibt stehen
   if (pre.textContent === text) return;   // messen kostet einen Umbruch, jede Sekunde
   const unten = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
   logSetzen(pre, text);
