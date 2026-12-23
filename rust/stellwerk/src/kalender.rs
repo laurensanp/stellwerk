@@ -494,7 +494,7 @@ fn termine(t: &str, heute: &str, ort: fn(SystemTime) -> String) -> Vec<Value> {
         }
     }
     aus.sort_by(|a, b| text(a, "von").cmp(text(b, "von")));
-    aus.truncate(200);
+    aus.truncate(800); // 28 Tage voll mit Schulstunden passen hinein
     aus
 }
 
@@ -563,6 +563,13 @@ mod tests {
         assert_eq!(d.iter().map(|e| text(e, "ort")).filter(|o| !o.is_empty()).collect::<Vec<_>>(), ["Halle 2, Nord"]);
         assert_eq!((text(&d[0], "bis"), &d[0]["ganz"], text(&d[4], "bis")), ("2026-12-16T00:00:00", &json!(true), "2026-12-14T18:30:00"));
         assert_eq!(name(t), "Privat");
+    }
+
+    /// 8 Schulstunden am Tag sind in vier Wochen mehr als 200 Termine
+    #[test]
+    fn voller_kalender_reicht_vier_wochen() {
+        let t: String = (8..16).map(|h| format!("BEGIN:VEVENT\nUID:{h}\nDTSTART:20261201T{h:02}0000\nRRULE:FREQ=DAILY\nEND:VEVENT\n")).collect();
+        assert_eq!(text(termine(&t, "2026-12-14", crate::utc).last().unwrap(), "von"), "2027-01-11T15:00:00");
     }
 
     #[test]
