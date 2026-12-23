@@ -8,7 +8,7 @@ use crate::verlauf::{letzte_zeilen, log_ende};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex, TryLockError};
 use std::time::{Duration, Instant, SystemTime};
 
 /// für `/api/signale`
@@ -27,7 +27,7 @@ fn weg(l: &Stellwerk) -> Vec<String> {
 
 /// für `POST /api/signale`: `{"weg": "..."}`, die letzten 50 bleiben gemerkt
 pub fn ausblenden(l: &Stellwerk, id: &str) -> Result<(), String> {
-    static SPERRE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    static SPERRE: Mutex<()> = Mutex::new(());
     let _s = SPERRE.lock();
     if id.is_empty() || id.chars().count() > 300 {
         return Err("Ungültige Angabe.".into());
@@ -106,7 +106,7 @@ pub fn konto(l: &Stellwerk) -> Option<u64> {
     k
 }
 
-fn meldung(l: &Stellwerk, n: &Value, konto: u64) -> Value {
+fn meldung(l: &Stellwerk, n: &Value, konto: u64, bis: Instant) -> Value {
     let (s, r) = (&n["subject"], &n["repository"]);
     let repo = text(r, "full_name");
     // fremde Repos, denen man nur folgt: eine Zeile genügt, der Kommentar wird nicht geholt
@@ -120,7 +120,7 @@ fn meldung(l: &Stellwerk, n: &Value, konto: u64) -> Value {
         e["nr"] = json!(nr);
         e["url"] = json!(format!("https://github.com/{repo}/{}/{nr}", if art == "pulls" { "pull" } else { art }));
     }
-    if folge {
+    if folge || Instant::now() > bis {
         return e;
     }
     if n["reason"] == "state_change" {
@@ -147,6 +147,14 @@ pub fn posteingang(l: &Stellwerk) -> Result<Value, String> {
     {
         return Ok(json!({"nachrichten": d}));
     }
+    // Jeder Reiter der App fragt für sich: einer holt neu, die anderen bekommen solange den letzten Stand
+    static HOLT: Mutex<()> = Mutex::new(());
+    let holt = HOLT.try_lock();
+    if let (Err(TryLockError::WouldBlock), Some((_, d))) = (&holt, &alt) {
+        return Ok(json!({"nachrichten": d}));
+    }
+    // die Seite wartet 30 s: nach 12 s kommen keine Einzelheiten mehr dazu (eine Runde dauert bis 16 s), beim nächsten Mal wieder
+    let bis = Instant::now() + Duration::from_secs(12);
     let konto = konto(l).ok_or("GitHub nicht erreichbar.")?;
     let mut neu = match holen(l, "notifications?per_page=50") {
         Ok(Value::Array(a)) => a,
@@ -165,7 +173,7 @@ pub fn posteingang(l: &Stellwerk) -> Result<Value, String> {
     let mut d: Vec<Value> = vec![];
     for teil in neu.chunks(8) {
         d.extend(std::thread::scope(|s| {
-            let f: Vec<_> = teil.iter().map(|n| s.spawn(move || meldung(l, n, konto))).collect();
+            let f: Vec<_> = teil.iter().map(|n| s.spawn(move || meldung(l, n, konto, bis))).collect();
             f.into_iter().filter_map(|f| f.join().ok()).collect::<Vec<_>>()
         }));
     }
@@ -211,7 +219,6 @@ pub fn erledigen(l: &Stellwerk, d: &Value) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
 
     #[test]
     fn ausgefallen() {
@@ -260,6 +267,8 @@ mod tests {
         let mut l = crate::http::tests::stellwerk("signale", "{}");
         l.curl = attrappe;
         let d = posteingang(&l).unwrap();
+        let spaet = meldung(&l, &json!({"reason": "mention", "subject": {"title": "T", "url": "https://api.github.com/repos/o/r/pulls/5"}, "repository": {"full_name": "o/r"}}), 7, Instant::now() - Duration::from_secs(1));
+        assert_eq!((&spaet["url"], &spaet["text"]), (&json!("https://github.com/o/r/pull/5"), &Value::Null), "Zeit um: ohne Einzelheiten");
         let n = &d["nachrichten"];
         assert_eq!((&n[0]["wer"], &n[0]["text"], &n[0]["url"], &n[0]["folge"]), (&json!("wer"), &json!("Hallo"), &json!("https://github.com/o/r/pull/5#c9"), &json!(false)));
         assert_eq!((&n[1]["folge"], &n[1]["text"], &n[1]["url"]), (&json!(true), &Value::Null, &json!("https://github.com/o/r/pull/5")));

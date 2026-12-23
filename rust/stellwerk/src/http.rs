@@ -536,6 +536,10 @@ impl Anfrage<'_> {
         }
         if pfad == "/api/github" {
             if !self.posteingang_frei() {
+                // ohne Antwort von GitHub weiß niemand, wessen Posteingang es ist: das ist eine Störung, keine fehlende Anmeldung
+                if self.sitzung.as_ref().is_some_and(|s| s["quelle"] == "github") && self.l.projekte.z().gh_konto.is_none() {
+                    return self.json(400, json!({"fehler": "GitHub nicht erreichbar."}));
+                }
                 return self.json(200, json!({"anmelden": true}));
             }
             return match crate::signale::posteingang(self.l) {
@@ -1030,7 +1034,7 @@ pub mod tests {
     #[test]
     fn sitzungen_im_netz() {
         let einst = |ids: &str| format!(r#"{{"oeffentlich": true, "hosts": ["ls.example.de"], "github_erlaubt": [{ids}]}}"#);
-        let l = Arc::new(stellwerk("netz", &einst("7")));
+        let l = Arc::new(Stellwerk { curl: |_| None, ..stellwerk("netz", &einst("7")) });
         let port = server(&l);
         let frage = |methode: &str, pfad: &str, t: &str, csrf: &str, body: &str| {
             senden(port, &format!("{methode} {pfad} HTTP/1.1\r\nHost: ls.example.de\r\nX-Forwarded-For: 5.5.5.5\r\nCookie: sw_sitzung={t}\r\n\
@@ -1089,6 +1093,7 @@ pub mod tests {
         assert!(frage("GET", "/api/planung", &t, "", "").starts_with("HTTP/1.1 200"));
         // GitHub-Sitzung: nur das Konto der gh-Anmeldung
         l.projekte.z().post = Some((std::time::Instant::now(), vec![]));
+        assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"fehler":"GitHub nicht erreichbar."}"#), "Konto unbekannt");
         l.projekte.z().gh_konto = Some(8);
         assert!(frage("GET", "/api/github", &t, "", "").ends_with(r#"{"anmelden":true}"#), "fremdes Konto");
         l.projekte.z().gh_konto = Some(7);
