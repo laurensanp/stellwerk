@@ -2092,7 +2092,7 @@
       <p class="ls-fehler" id="pn-fehler" role="alert"></p>
     </div>
     <footer class="pn-fuss">
-      <button value="abbrechen" formnovalidate>Abbrechen</button>
+      <button type="button" data-pn="zu">Abbrechen</button>
       <button value="ok" class="pn-los">Projekt hinzufügen</button>
     </footer>
   </form>
@@ -4434,6 +4434,7 @@ document.querySelector('.proj-neu').addEventListener('click', () => {
 pnF.name.addEventListener('input', () => { pnF.ordner.value = pnF.ordner.value.replace(/[^\\/]*$/, pnF.name.value.trim()); });
 pnForm.addEventListener('input', () => pnMelden(''));   // alte Meldung passt nach jeder Änderung nicht mehr
 pnF.ordner.addEventListener('input', () => { pnF.name.value = pnF.ordner.value.trim().replace(/[\\/]+$/, '').split(/[\\/]/).pop(); });
+$(pnDialog, '[data-pn="zu"]').addEventListener('click', () => pnDialog.close());   // kein submit: Enter nähme sonst den ersten Knopf
 $(pnDialog, '[data-pn="waehlen"]').addEventListener('click', async ev => {
   const b = ev.currentTarget; b.disabled = true; b.textContent = 'Dialog offen …';
   try {
@@ -4443,12 +4444,11 @@ $(pnDialog, '[data-pn="waehlen"]').addEventListener('click', async ev => {
   b.disabled = false; b.textContent = 'Durchsuchen …';
 });
 pnForm.addEventListener('submit', async ev => {
-  if (ev.submitter?.value !== 'ok') return;   // Abbrechen schließt über method="dialog"
   ev.preventDefault();
   const name = pnF.name.value.trim();
   if (!name) return pnMelden('Bitte einen Namen eingeben.', pnF.name);
   if (!/^[\p{L}\p{N}_.\- ]{1,60}$/u.test(name)) return pnMelden('Der Name darf nur Buchstaben, Ziffern, Leerzeichen, Punkt, Binde- und Unterstrich enthalten.', pnF.name);
-  const los = ev.submitter; los.disabled = true; los.textContent = 'Wird angelegt …';
+  const los = $(pnForm, '.pn-los'); los.disabled = true; los.textContent = 'Wird angelegt …';
   try {
     const r = await post('/api/projekt-neu', { ordner: pnF.ordner.value.trim(), anlegen: pnF.anlegen.checked, git: pnF.git.checked });
     const aufgabe = pnF.aufgabe.value.trim();
