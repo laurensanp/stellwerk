@@ -66,6 +66,13 @@ pub fn ersetzen(datei: &Path, inhalt: &[u8]) -> std::io::Result<()> {
         f.write_all(inhalt)?;
         f.sync_all()?;
         drop(f);
+        // ein fremder Leser (Python, PowerShell) sperrt das Umbenennen, meist nur für einen Augenblick
+        for _ in 0..10 {
+            match std::fs::rename(&neu, datei) {
+                Err(e) if matches!(e.raw_os_error(), Some(5 | 32)) => std::thread::sleep(std::time::Duration::from_millis(50)),
+                r => return r,
+            }
+        }
         std::fs::rename(&neu, datei)
     };
     schreiben().inspect_err(|_| drop(std::fs::remove_file(&neu)))
@@ -83,6 +90,24 @@ pub fn json_ersetzen(datei: &Path, d: &Value) -> std::io::Result<()> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// Python und PowerShell öffnen ohne FILE_SHARE_DELETE, solange geht kein Umbenennen
+    #[test]
+    fn fremder_leser_stoert_nur_kurz() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let f = std::env::temp_dir().join(format!("stellwerk-leser-{}", std::process::id()));
+        std::fs::write(&f, "alt").unwrap();
+        let leser = std::fs::OpenOptions::new().read(true).share_mode(3).open(&f).unwrap();
+        std::thread::scope(|s| {
+            s.spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(150));
+                drop(leser);
+            });
+            ersetzen(&f, b"neu").unwrap();
+        });
+        assert_eq!(std::fs::read(&f).unwrap(), b"neu");
+        let _ = std::fs::remove_file(&f);
+    }
 
     #[test]
     fn ordner_und_maske() {
