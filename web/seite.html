@@ -3233,7 +3233,7 @@ suche.addEventListener('keydown', ev => {
   else return;
   ev.preventDefault(); ev.stopImmediatePropagation();
 });
-suche.addEventListener('keydown', ev => { if (ev.key === 'Escape' && suche.value) { suche.value = ''; suchen(); ev.stopPropagation(); } });
+suche.addEventListener('keydown', ev => { if (ev.key === 'Escape' && suche.value) { suche.value = ''; suche.dispatchEvent(new Event('input')); ev.stopPropagation(); } });
 new MutationObserver(() => { if (suche.value.trim()) suchen(); }).observe(document.querySelector('.inhalt'), { childList: true, subtree: true });
 document.addEventListener('keydown', ev => {
   const strgK = (ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'k';
