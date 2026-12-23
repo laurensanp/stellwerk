@@ -3508,7 +3508,7 @@ function sgNext(p) {   // offen: Ideen und Geplantes ohne Tag, gleiche Aufgabe i
   if (!k) return [];
   sgIdee = k.id;
   const karte = k => ({ karte: { id: k.id, titel: k.titel, projekt: k.projekt, bis: k.bis, uhr: k.uhr, spalte: k.spalte },
-    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).map(z => /\[[xX]\]/.test(z)) });
+    teile: (k.notiz || '').split('\n').filter(z => TEIL.test(z)).map(z => TEIL_DA.test(z)) });
   return [{ art: 'next', id: 'next', ...karte(k), andere: offen.filter(x => x !== k).map(karte) }];
 }
 // Uhrzeit eines Termins in seiner eigenen Zone -> Date; unbekannte Zonen (Outlook) gelten als hiesige
@@ -4707,6 +4707,7 @@ function planungZahl() {
 const zettelNummer = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const DRAN = 2, FERTIG = 3, DRAN_GRENZE = 3;   // mehr als 3 gleichzeitig in Arbeit: Spaltenkopf wird rot
 const TEIL = /^\s*[-*]\s*\[[ xX]\]/;           // Teilaufgabe in der Notiz
+const TEIL_DA = /^\s*[-*]\s*\[[xX]\]/;           // und erledigt
 const aufgeklappt = new Set();                 // Bäume, deren alte Fertig-Karten gerade offen sind
 let schnell = null;                            // offene Schnell-Eingabe {k, s}
 
@@ -5059,7 +5060,7 @@ function zettelKnoten(z) {
   const rest = zeilen.filter(t => !TEIL.test(t)).join('\n').trim();
   if (rest) li.append(knoten('p', 'notiz', rest));
   if (teile.length) {
-    const erledigt = teile.filter(t => /\[x\]/i.test(t)).length, balken = knoten('div', 'teile');
+    const erledigt = teile.filter(t => TEIL_DA.test(t)).length, balken = knoten('div', 'teile');
     const spur = knoten('span', 'spur'), voll = knoten('span', 'voll');
     voll.style.width = (100 * erledigt / teile.length) + '%'; spur.append(voll);
     balken.title = teile.map(t => t.trim()).join('\n');
@@ -5713,7 +5714,7 @@ function teilAuf(id, fokusNr = 0) {
   const ul = knoten('ul', 'teil-liste'); ul.setAttribute('aria-label', 'Teilaufgaben');
   nrn.forEach((nr, j) => {
     const lab = knoten('label'), box = knoten('input'); box.type = 'checkbox';
-    box.checked = /\[x\]/i.test(zeilen[nr]);
+    box.checked = TEIL_DA.test(zeilen[nr]);
     box.addEventListener('change', () => {
       const zl = (z.notiz || '').split('\n');   // frisch lesen, nur genau diese Zeile umschalten
       zl[nr] = zl[nr].replace(/\[[ xX]\]/, box.checked ? '[x]' : '[ ]');
@@ -5979,7 +5980,7 @@ function angelegtAm(z) {   // eigener Name: angelegt(id) gehört zur Woche
 }
 function teilStand(z) {
   const teile = (z.notiz || '').split('\n').filter(t => TEIL.test(t));
-  return { alle: teile.length, fertig: teile.filter(t => /\[x\]/i.test(t)).length, text: teile.map(t => t.trim()).join('\n') };
+  return { alle: teile.length, fertig: teile.filter(t => TEIL_DA.test(t)).length, text: teile.map(t => t.trim()).join('\n') };
 }
 function gefiltert() {
   const p = projektFilter.value;
@@ -6166,7 +6167,7 @@ function teileAufklappen(row, z) {
   const ul = knoten('ul', 'p-teile'), zeilen = (z.notiz || '').split('\n');
   zeilen.forEach((t, i) => {
     if (!TEIL.test(t)) return;
-    const lab = knoten('label'), cb = knoten('input'); cb.type = 'checkbox'; cb.checked = /\[x\]/i.test(t);
+    const lab = knoten('label'), cb = knoten('input'); cb.type = 'checkbox'; cb.checked = TEIL_DA.test(t);
     cb.addEventListener('change', () => { zeilen[i] = t.replace(/\[[ xX]?\]/, cb.checked ? '[x]' : '[ ]'); z.notiz = zeilen.join('\n'); sichtAendern(z); });
     lab.append(cb, ' ' + t.replace(TEIL, '').replace(/^\s*[-*]?\s*\[[ xX]?\]\s*/, '')); ul.append(knoten('li', '', '')); ul.lastChild.append(lab);
   });
