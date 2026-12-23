@@ -155,6 +155,9 @@ impl Projekte {
                     return genehmigt_setzen("StartupFolder", n, true).map(|()| true); // der Task-Manager hatte ihn abgeschaltet
                 }
                 if ein.exists() {
+                    if ab.exists() {
+                        return Err(format!("{n} liegt schon in {}.", aus.display())); // Umbenennen überschriebe ihn
+                    }
                     std::fs::create_dir_all(&aus).map_err(|_| "Der Eintrag ließ sich nicht verschieben.")?;
                     return umbenennen(&ein, &ab).map(|()| false);
                 }
@@ -287,6 +290,11 @@ mod tests {
         assert!(!lnk.exists() && basis.join(r"autostart-aus\stellwerk test 7f3.lnk").exists());
         assert_eq!(pr.autostart_schalten(&p, "ordner:stellwerk test 7f3.lnk"), Ok(true));
         assert!(lnk.exists());
+        // unter demselben Namen liegt schon einer in autostart-aus: beide bleiben
+        let weggelegt = basis.join(r"autostart-aus\stellwerk test 7f3.lnk");
+        std::fs::write(&weggelegt, "anderer").unwrap();
+        assert!(pr.autostart_schalten(&p, "ordner:stellwerk test 7f3.lnk").is_err());
+        assert_eq!((std::fs::read(&lnk).unwrap(), std::fs::read(&weggelegt).unwrap()), (b"x".to_vec(), b"anderer".to_vec()));
         for falsch in ["ordner:", "ordner:..", r"ordner:..\a\pet.txt", r"ordner:C:\x", "ordner:fehlt.lnk", "hkcu:fehlt 7f3", "hklm:x", "dienst:x", ""] {
             assert!(pr.autostart_schalten(&p, falsch).is_err(), "{falsch}");
         }
