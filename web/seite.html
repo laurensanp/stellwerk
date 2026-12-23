@@ -278,9 +278,9 @@
   .faellig { display: inline-block; margin-top: 6px; padding: 1px 7px; border-radius: 9px;
     font: 500 12px/1.4 var(--schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dran-liste .faellig { margin: 0 0 0 4px; }
-  .bis-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .bis-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
   .zettel-form input[type="time"] { font: inherit; flex: none; width: 104px; min-width: 0; -webkit-appearance: none; appearance: none; }
-  .zettel-form input[type="date"] { font: inherit; flex: 1; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
+  .zettel-form input[type="date"] { font: inherit; flex: 1 0 96px; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
   .p-zeile:has(> .zettel-form) { background: none !important; box-shadow: none !important; }
 
   /* @export-css: Planung als Markdown kopieren; der Knopf nutzt den Stil der Kopfknöpfe */
@@ -941,7 +941,7 @@
     .ort { display: block; flex: 1; min-width: 0; font: 600 20px/44px var(--schrift); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .zurueck, .zurueck:hover:not(:disabled), .zurueck:active:not(:disabled) { display: grid; place-items: center; flex: none; top: 0; width: 44px; height: 44px; margin: 0 -12px 0 -14px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); }
     .zurueck .ico { width: 24px; height: 24px; color: inherit; }
-    .kopf .suche { flex: 0 1 150px; min-width: 0; height: 38px; border-radius: 10px; }
+    .kopf .suche { flex: 0 1 clamp(112px, 100vw - 208px, 150px); min-width: 0; height: 38px; border-radius: 10px; }
     .kopf .last, html.tafel-offen .kopf .suche { display: none; }
     html.weg .kopf .uhr { display: block; order: 9; flex: 1 0 100%; padding: 2px 0 6px; color: var(--gelb); }   /* sonst sähe Altes aus wie Neues */
     .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled) { position: relative; top: 0; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--flaeche-2); box-shadow: none; color: var(--text); font: 500 15px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
@@ -1183,7 +1183,7 @@
   .ansicht:not(#_) .sicht-wahl.kuppe.kuppe button[aria-pressed="true"] { background: none; box-shadow: none; }
 
   /* @sprung: Treffer unter der Suche, lenkt überallhin; darunter filtert die Ansicht weiter */
-  .sprung { position: fixed; z-index: 40; margin: 0; padding: 5px; list-style: none; border-radius: 14px;
+  .sprung { position: fixed; z-index: 40; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 5px; list-style: none; border-radius: 14px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .sprung li { display: flex; align-items: baseline; gap: 14px; min-height: 36px; padding: 8px 11px; border-radius: 9px; font: 400 14px/1.4 var(--text-schrift); color: var(--text); cursor: pointer; }
   .sprung li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2032,8 +2032,9 @@ function tafelMischen(basis, hier, dort) {
 function tafelMerken(basis, hier) {
   const l = lager.lesen('planung');
   if (!l) ohneNetz();
-  const jetzt = { ...tafelMischen(basis, hier, l.jetzt || l.basis), stand: 'ohnepc' + Date.now() };
-  if (!lager.schreiben('planung', { basis: l.basis, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+  // Ab hier zählt, was die Seite schon beim PC weiß: gegen den älteren gemerkten Stand ginge „erledigt, dann doch nicht“ verloren
+  const von = OHNE_PC || l.jetzt ? l.basis : basis, jetzt = { ...tafelMischen(basis, hier, l.jetzt || von), stand: 'ohnepc' + Date.now() };
+  if (!lager.schreiben('planung', { basis: von, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
 }
 // Lesen: ohne PC der letzte Stand. Programme, Ports, Einstellungsdateien und Geheimnisse laufen nie hierüber
 async function abrufen(pfad) {
@@ -2940,7 +2941,7 @@ function sprungSuchen() {
     return li;
   }));
   const r = suche.getBoundingClientRect(), breit = schmal.matches ? innerWidth - 24 : Math.max(r.width, 380);
-  Object.assign(sprung.style, { top: r.bottom + 6 + 'px', left: (schmal.matches ? 12 : r.left) + 'px', width: breit + 'px' });
+  Object.assign(sprung.style, { top: r.bottom + 6 + 'px', left: (schmal.matches ? 12 : r.left) + 'px', width: breit + 'px', maxHeight: Math.max(100, (visualViewport?.height ?? innerHeight) - r.bottom - 14) + 'px' });   // über der Tastatur
   sprung.hidden = false; suche.setAttribute('aria-expanded', 'true');
   sprungMarkieren(ansicht === 'planung' ? -1 : 0);
 }
@@ -4356,16 +4357,20 @@ let speicherZeit, speichert = null;   // speichert: Promise des laufenden oder w
 function planungSenden() {
   const p = (speichert || Promise.resolve()).catch(() => {}).then(async () => {
     const hier = structuredClone(planung), senden = t => post('/api/planung', { karten: t.karten, baeume: t.baeume, stand: t.stand });
+    const merken = () => { tafelMerken(planBasis, hier); planBasis = hier; };   // gemerkt ist gemerkt: sonst ginge „erledigt, dann doch nicht“ verloren
     if (OHNE_PC || MERKT && lager.lesen('planung')?.jetzt) {
-      tafelMerken(planBasis, hier);
+      merken();
       if (!OHNE_PC) {
         await planungHolen();   // schickt es mit
         if (lager.lesen('planung')?.jetzt) throw Object.assign(new Error('Auf dem iPhone gespeichert, der PC hat es noch nicht.'), { gemerkt: true });
       }
     } else try { planung.stand = (await senden(hier)).stand; } catch (e) {
-      if (e.ohneNetz && MERKT) tafelMerken(planBasis, hier);
-      if (e.status !== 409) throw e;
-      await senden(tafelMischen(planBasis, hier, await planungLesen()));   // stand bleibt alt: der nächste Abgleich zeichnet das Ergebnis
+      let f = e;
+      for (let i = 0; f?.status === 409 && i < 5; i++) try {   // öfter, falls dazwischen schon wieder jemand schreibt
+        f = await senden(tafelMischen(planBasis, hier, await planungLesen())) && null;   // stand bleibt alt: der nächste Abgleich zeichnet das Ergebnis
+      } catch (g) { f = g; }
+      if (f?.ohneNetz && MERKT) merken();
+      if (f) throw f;
     }
     planBasis = hier;
   }).finally(() => { if (speichert === p) speichert = null; });
@@ -4409,6 +4414,7 @@ async function planungHolen(nochmal) {   // in der App vorher nachreichen, was o
   await archivNachreichen('raus');
   const d = await planungLesen();
   if (!l?.jetzt && await archivNachreichen('rein')) return planungHolen(nochmal);
+  if (!l?.jetzt && MERKT && lager.lesen('planung')?.jetzt) return planungHolen(nochmal);   // während des Lesens ohne Verbindung geändert: nicht überschreiben
   if (!l?.jetzt) { if (MERKT && l?.basis.stand !== d.stand) lager.schreiben('planung', { basis: d }); return d; }
   const neu = tafelMischen(l.basis, l.jetzt, d);
   try { await post('/api/planung', { karten: neu.karten, baeume: neu.baeume, stand: d.stand }); } catch (e) {
@@ -4424,8 +4430,8 @@ async function planungAbgleichen(immer) {
   const sperre = () => speicherZeit || speichert || zieht || wischt || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
     || planA.querySelector('.schnell input')?.value.trim();   // angetippter Titel ohne Fokus ginge beim Neuzeichnen verloren
   if (!immer && sperre()) return;
-  const neu = await planungHolen();
-  if (!immer && (sperre() || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
+  const vorher = planBasis, neu = await planungHolen();
+  if (!immer && (sperre() || planBasis !== vorher || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
   const fokus = document.activeElement?.closest?.('.zettel')?.dataset.id;
   planungSetzen(neu);
   brettZeichnen(fokus);
@@ -5576,12 +5582,12 @@ async function terminalHolen() {
 tEl('t-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const z = tEl('t-zeile'), text = z.value; z.value = '';
-  try { await post('/api/terminal-eingabe', { id: term.id, text }); terminalHolen(); }
-  catch (e) { z.value ||= text; terminalZustand('fehler', e.message); }
+  try { await post('/api/terminal-eingabe', { id: term.id, text }); terminalZustand('arbeitet', 'Läuft.'); terminalHolen(); }
+  catch (e) { z.value ||= text; terminalZustand('arbeitet', 'Eingabe nicht angekommen: ' + e.message); terminalHolen(); }   // er läuft weiter und wartet darauf; ist er schon zu Ende, sagt das die nächste Abfrage
 });
 tEl('t-stopp').addEventListener('click', async () => {
   if (!confirm('Installer von ' + term.p + ' abbrechen? Ein halbes Update kann das Projekt kaputt zurücklassen.')) return;
-  try { await post('/api/terminal-stopp', { id: term.id }); } catch (e) { terminalZustand('fehler', e.message); }
+  try { await post('/api/terminal-stopp', { id: term.id }); } catch (e) { terminalZustand('arbeitet', 'Nicht abgebrochen: ' + e.message); terminalHolen(); }
 });
 tEl('t-zu').addEventListener('click', () => {
   tEl('terminal').hidden = true; document.body.classList.remove('mit-terminal');
