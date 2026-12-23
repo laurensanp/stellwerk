@@ -4844,6 +4844,8 @@ function allesEinpassen() {
 // Baum k in die Mitte des sichtbaren Bereichs holen (oben bündig, wenn er höher ist)
 const zuBaum = k => fliegen(() => baumHolen(k));
 function baumHolen(k) {
+  if (!planung) return;
+  if (sicht === 'liste') { listeMerken('p' + k); listeZeichnen(); return sichtEl.liste.querySelector('.p-projekt[open]')?.scrollIntoView({ block: 'nearest' }); }
   const lage = planung.baeume[k], el = welt.querySelector(`.baum[data-k="${CSS.escape(k)}"]`);
   if (!lage || !el) return;
   filterFuer(k);
@@ -5339,8 +5341,7 @@ function planungZeile(k) {
     z.title = 'Zur Planung von ' + name;
     z.addEventListener('click', () => {
       if (hinueber('planung', { baum: name })) return;
-      planA.addEventListener('karte-neu', () => zuBaum(name), { once: true });   // erst nach dem Laden ist der Baum da
-      ansehen('planung');
+      ansehen('planung').then(() => zuBaum(name));   // erst nach dem Laden ist der Baum da
     });
     $(k.el, '.tasten').before(z);
   }
@@ -5907,8 +5908,8 @@ const zurKarte = async id => { if (hinueber('planung', { karte: id })) return; a
 async function hierher(z) {
   if (schmal.matches) leisteSetzen(false);
   if (z.projekt) return karten[z.projekt] && springen(karten[z.projekt], z.teil);
-  if (z.baum) planA.addEventListener('karte-neu', () => zuBaum(z.baum), { once: true });
   await ansehen(z.was);
+  if (z.baum) zuBaum(z.baum);
   if (z.karte) karteHolen(z.karte);
   if (z.kalender) lkEl().scrollIntoView({ block: 'center' });
 }
