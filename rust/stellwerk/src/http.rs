@@ -249,8 +249,9 @@ impl Anfrage<'_> {
             && !PROXY_KOEPFE.iter().any(|h| self.kopf(h).is_some())
     }
 
+    /// übers Netz immer: ob das überhaupt offen ist, hat `erlaubt` geprüft, und die Einstellung kann sich seitdem geändert haben
     fn braucht_anmeldung(&self) -> bool {
-        if self.lokal() { self.l.lokal_anmelden() && !self.mit_schluessel() } else { self.l.oeffentlich() }
+        !self.lokal() || self.l.lokal_anmelden() && !self.mit_schluessel()
     }
 
     fn mit_schluessel(&self) -> bool {
@@ -813,6 +814,8 @@ pub mod tests {
         // auch ein leerer Proxy-Kopf ist einer, und der letzte zählt
         let a = anfrage(&an, "127.0.0.1", &[("Host", "localhost"), ("X-Forwarded-For", ""), ("X-Forwarded-For", "6.6.6.6, 1.2.3.4")]);
         assert!(a.braucht_anmeldung() && a.echte_ip() == "1.2.3.4");
+        // zwischen erlaubt() und hier abgeschaltet: trotzdem nicht ohne Anmeldung hinein
+        assert!(anfrage(&aus, "127.0.0.1", &[("Host", "ls.example.de"), ("X-Forwarded-For", "1.2.3.4")]).braucht_anmeldung());
         // XFF nur vom vertrauten Proxy
         assert_eq!(anfrage(&an, "10.0.0.5", &[("Host", "ls.example.de"), ("X-Forwarded-For", "6.6.6.6")]).echte_ip(), "10.0.0.5");
     }
