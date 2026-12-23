@@ -2654,7 +2654,7 @@ function waehlen(k) {
 
 // Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
 let seitenStand = null;
-const beschaeftigt = () => speicherZeit || speichert || zieht || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
+const beschaeftigt = () => speicherZeit || speichert || zieht || lsOffen || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
     || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea, .ch-eingabe textarea')].some(t => t.value.trim()) || CH.gewaehlt.length || CH.aus.length;
 function seiteErneuern(neu) {
   seitenStand ??= neu;
@@ -2750,7 +2750,7 @@ document.querySelector('[aria-labelledby="t-stellwerk"]').addEventListener('clic
 // Eigene Ansicht des Stellwerks: Typenschild, Formular für einstellungen.json, Neustart. Nur es, keine anderen Projekte.
 const lsEl = () => document.getElementById('a-stellwerk');
 const SELBST = () => Object.values(karten).find(x => x.daten.selbst).daten.name;
-let lsDatei = null, lsStand = null, lsRohGeaendert = false;   // lsStand: zuletzt geladene Einstellungen als Objekt
+let lsDatei = null, lsStand = null, lsRohGeaendert = false, lsOffen = false;   // lsStand: zuletzt geladene Einstellungen als Objekt
 
 function stellwerkZeigen(k) {
   const d = k.daten, el = lsEl(), port = d.ports[0];
@@ -2770,7 +2770,7 @@ async function stellwerkDatei(f) {
   lsDatei = f;
   $(lsEl(), '.ls-pfad').textContent = f;
   $(lsEl(), '.ls-roh textarea').value = text;
-  lsRohGeaendert = false;
+  lsRohGeaendert = lsOffen = false;
   try { lsStand = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { lsStand = null; }
   formularFuellen();
   iphoneZeigen();
@@ -2850,7 +2850,8 @@ function geaendert() {
   const w = formularWerte(), s = lsStand || {};
   const anders = w.port !== (s.port ?? 8090) || (w.iphone && JSON.stringify(w.iphone) !== JSON.stringify({ ...IPHONE, ...s.iphone }))
     || ['oeffentlich', 'lokal_anmelden'].some(k => w[k] !== (s[k] === true)) || ['hosts', 'projekte'].some(k => JSON.stringify(w[k]) !== JSON.stringify(Array.isArray(s[k]) ? s[k] : []));
-  lsMelden(anders || lsRohGeaendert ? 'Nicht gespeichert.' : '');
+  lsOffen = anders || lsRohGeaendert;
+  lsMelden(lsOffen ? 'Nicht gespeichert.' : '');
 }
 
 const lkEl = () => $(lsEl(), '.ls-kalender');
