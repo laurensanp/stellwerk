@@ -6480,7 +6480,7 @@ function chEmpfangen(e) {
     const i = CH.aus.findIndex(a => a.geschickt && a.anhaenge.length); if (i >= 0) CH.aus.splice(i, 1);   // abgelehnter Anhang: nicht bei jedem Verbinden noch einmal
     chZeigen(); return chHinweis(e.text || '');
   }
-  else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + '. Unter „Verbindung“ ein neues Token eintragen.' });
+  else if (e.typ === 'fehler') Object.assign(CH, { abgelehnt: true, fehler: (e.text || 'Abgelehnt') + `. Unter „${chApp ? 'Einstellungen' : 'Verbindung'}“ ein neues Token eintragen.` });
   else if (e.typ === 'nachricht' && e.nachricht) {
     const n = e.nachricht, k = n.von + ':' + n.chat; delete CH.entwuerfe[n.id]; CH.ersetzen.delete(n.id); delete CH.schritte[k];
     if (CH.endet[k]) { clearTimeout(CH.endet[k]); delete CH.endet[k]; CH.tippt.delete(k); }   // die Punkte gehen im selben Zug, sonst spränge der Verlauf
