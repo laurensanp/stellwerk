@@ -6463,7 +6463,9 @@ function chAb(a) {
 const chHinweis = text => { chApp ? alert(text) : chEl('.ch-stand').textContent = text; };   // die Zeile oben ist im offenen Chat verdeckt
 function chEmpfangen(e) {
   if (e.typ === 'willkommen') {
-    Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, ersetzen: new Set(), frei: new Set(), verbunden: true, fehler: '', warte: 1000 });
+    const bis = CH.nachrichten.at(-1)?.zeit;   // was seither kam, während die Leitung weg war, ist genauso ungelesen
+    if (bis) for (const m of e.verlauf || []) if (m.zeit > bis && m.von !== 'ich' && m.art !== 'system') CH.ungelesen.add(m.chat);
+    Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, schritte: {}, ersetzen: new Set(), frei: new Set(), verbunden: true, fehler: '', warte: 1000 });
     for (const m of CH.nachrichten) if (CH.aus.some(a => a.versuche && chIst(a, m))) chBestaetigt.add(m.id);
     CH.aus = chOffen(CH.aus, CH.nachrichten);
     for (const a of CH.aus) if (a.versuche < CH_VERSUCHE) chAb(a); else a.geschickt = false;
@@ -6482,7 +6484,7 @@ function chEmpfangen(e) {
     if (CH.endet[k]) { clearTimeout(CH.endet[k]); delete CH.endet[k]; CH.tippt.delete(k); }   // die Punkte gehen im selben Zug, sonst spränge der Verlauf
     const i = CH.aus.findIndex(a => a.geschickt && chIst(a, n)); if (i >= 0) { CH.aus.splice(i, 1); chMerken(); chBestaetigt.add(n.id); }
     CH.nachrichten.push(n);
-    if (n.von !== 'ich' && n.art !== 'system' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
+    if (n.von !== 'ich' && n.art !== 'system') CH.ungelesen.add(n.chat);   // chZeigen nimmt den Chat gleich wieder heraus, wenn er zu sehen ist
   } else if (e.typ === 'delta' && e.id) {
     const alt = CH.entwuerfe[e.id];
     CH.entwuerfe[e.id] = { id: e.id, chat: e.chat, von: e.agent, text: (CH.ersetzen.delete(e.id) ? '' : alt?.text || '') + e.text, zeit: alt?.zeit || Date.now() / 1000 };
@@ -6573,6 +6575,7 @@ function chZeigen() {
   const token = !!chToken, form = chEl('.ch-einrichten');
   if (!token) form.hidden = !!chApp;
   chMelden();
+  if (ansicht === 'chats' && !document.hidden && (CH.drin || !schmal.matches)) CH.ungelesen.delete(CH.offen);   // am Handy steht in der Liste keiner offen
   chEl('.ch-trennen').hidden = !token;
   chEl('.ch-rahmen').hidden = !token;
   chEl('.ch-stand').textContent = !token ? (chApp ? 'Noch nicht verbunden.' : '') : CH.verbunden ? '' : CH.fehler || 'Verbindet …';
@@ -6977,7 +6980,7 @@ chEl('.ch-trennen').addEventListener('click', () => {
   localStorage.removeItem('chats-token'); chToken = ''; chTrennen();
   Object.assign(CH, chLeer(), { abgelehnt: false, fehler: '' }); chZeigen();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ansicht === 'chats' && CH.ungelesen.delete(CH.offen)) chZeigen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ansicht === 'chats') chZeigen(); });
 if (chApp) {
   chEl('.ch-verbindung').textContent = 'Einstellungen';
   try { CH.aus = JSON.parse(chLager.getItem('chats-aus')) || []; for (const a of CH.aus) a.geschickt = false; } catch { /* nichts gemerkt */ }
