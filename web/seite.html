@@ -1592,6 +1592,7 @@
     & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
     & :is(.ch-antwort, .ch-eingabe, .ch-aus, .ch-frage)[hidden] { display: none; }
     & .ch-frage { --text-schrift: system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; font-family: var(--text-schrift); box-sizing: border-box; max-height: min(74dvh, 640px); margin: 0; border: 1px solid rgba(255,255,255,.17); border-radius: 34px; background: #191919; box-shadow: 0 12px 36px rgba(0,0,0,.4); color: #f2f2f2; overflow: hidden; }
+    & .ch-frage.geht { position: fixed; z-index: 4; max-height: none; margin: 0; pointer-events: none; }
     & .cf-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 15px 15px 0 18px; }
     & .cf-kopf { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; } & .cf-schloss { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; margin-top: 4px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; } & .cf-schloss .ico { width: 22px; height: 22px; }
     & .cf-titel { flex: 1; min-width: 0; padding: 6px 0; font: 600 20px/27px var(--text-schrift); white-space: pre-wrap; overflow-wrap: anywhere; } & .cf-titel small { display: block; font: 400 14px/20px var(--text-schrift); color: #9b9b9b; }
@@ -1608,9 +1609,21 @@
     & .ch-frage button:focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: -2px; }
   }
   @keyframes ch-tippen { 0%, 50%, 100% { opacity: .35; } 25% { opacity: 1; } }
+  @keyframes cf-auf { from { opacity: 0; transform: translateY(46px) scale(.95); } 65% { opacity: 1; transform: translateY(-4px) scale(1.004); } }
+  @keyframes cf-schloss { 0% { opacity: 0; transform: scale(.5); } 45% { opacity: 1; transform: scale(1.12) rotate(-7deg); } 70% { transform: rotate(5deg); } }
+  @keyframes cf-buegel { to { transform: translateY(-2.5px) rotate(14deg); } } @keyframes cf-druck { 45% { transform: scale(.94); } }
+  @keyframes cf-welle { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rot) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
   @media (prefers-reduced-motion: no-preference) {
     #a-chats .punkte i { animation: ch-tippen .84s linear infinite; }
-    #a-chats :is(.ch-antwort, .ch-frage) { animation: auftauchen .2s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats .ch-antwort { animation: auftauchen .2s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats .ch-frage:not(.geht) { transform-origin: 50% 100%; animation: cf-auf .42s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats .ch-frage:not(.geht) :is(.cf-wozu, .cf-feld, .cf-wahl, .cf-zeile, .cf-fuss) { animation: auftauchen .3s .09s cubic-bezier(.2, .8, .2, 1) backwards; }
+    #a-chats .ch-frage:not(.geht) :is(.cf-feld, .cf-wahl + .cf-wahl) { animation-delay: .13s; } #a-chats .ch-frage:not(.geht) :is(.cf-zeile, .cf-fuss) { animation-delay: .17s; }
+    #a-chats .ch-frage:not(.geht) .cf-schloss { animation: cf-schloss .5s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
+    #a-chats .buegel { transform-origin: 16px 8px; } #a-chats .offen .buegel { animation: cf-buegel .2s cubic-bezier(.2, .8, .2, 1) forwards; }
+    #a-chats .ch-frage button { transition: transform .15s, background-color .15s; } #a-chats .ch-frage button:not(.cf-wahl, :disabled):active { transform: scale(.95); }
+    #a-chats .geht .cf-wahl.gewaehlt { background: rgba(255,255,255,.1); } #a-chats .geht .cf-fuss .gewaehlt { animation: cf-druck .22s ease-out; }
+    #a-chats .cf-mikro.an { animation: cf-welle 1.2s ease-out infinite; }
     #a-chats .ch-senden { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); }
     #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary) { transition: transform .15s, background-color .15s; }
     #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary):active { transform: scale(.92); }
@@ -6416,6 +6429,7 @@ function chKarte(m) {
 // @ende-chats-js
 const chLager = HEIM === 'chats' ? localStorage : sessionStorage;   // im Reiter der App übersteht der Ausgang auch einen Neustart
 function chMerken() { if (chApp) try { chLager.setItem('chats-aus', JSON.stringify(CH.aus.filter(a => !a.anhaenge.length))); } catch { /* voll: dann nur im Speicher */ } }   // Anhänge wären dafür zu groß
+const chHaptik = art => { if (chApp) chApp.postMessage({ was: 'haptik', art }).catch(() => {}); };   // ältere Apps kennen es nicht und bleiben still
 function chSchicken(text, anhaenge = [], antwort_auf = null, chat = CH.offen) {
   const a = { id: 'aus-' + Date.now() + Math.random(), chat, text, anhaenge, antwort_auf, zeit: Date.now() / 1000, versuche: 0, bekannt: CH.nachrichten.filter(m => m.von === 'ich').map(m => m.id) };
   CH.aus.push(a);
@@ -6654,12 +6668,13 @@ function chZeile(m, gruppe, erste, letzte) {
 }
 function chKarteZeigen(m, gruppe) {
   const el = chEl('.ch-frage'); if (el.hidden && m) el.seit = performance.now(); el.hidden = !m; if (!m) return;
+  if (el.gemeldet !== m.id && ansicht === 'chats' && !document.hidden) { el.gemeldet = m.id; chHaptik('mittel'); }
   wennNeu(el, JSON.stringify([m.id, m.text, m.knoepfe, gruppe, chTitel(m.von)]), () => {
     const { frei, titel, mehr, feld, wert } = chKarte(m), wer = chTitel(m.von), inhalt = knoten('div', 'cf-inhalt'), kopf = knoten('div', 'cf-kopf'), fuss = knoten('div', 'cf-fuss'), t = knoten('div', 'cf-titel');
     const knopf = (klasse, text, daten) => { const b = knoten('button', klasse, text); b.type = 'button'; Object.assign(b.dataset, daten); return b; };
     const zeichen = (b, id, name) => { b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`; b.setAttribute('aria-label', name); return b; };
     el.seit = performance.now(); el.dataset.id = m.id; el.dataset.chat = m.chat; el.setAttribute('aria-label', 'Frage von ' + wer);
-    if (frei) { const s = knoten('span', 'cf-schloss'); s.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10V7.500a4 4 0 0 1 8 0V10M6.500 10h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 14v2"/></svg>'; kopf.append(s); t.textContent = wer + ' bittet um Berechtigung'; }
+    if (frei) { const s = knoten('span', 'cf-schloss'); s.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="buegel" d="M8 10V7.500a4 4 0 0 1 8 0V10"/><path d="M6.500 10h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 14v2"/></svg>'; kopf.append(s); t.textContent = wer + ' bittet um Berechtigung'; }
     else t.innerHTML = (gruppe ? `<small>${chEsc(wer)}</small>` : '') + chZeilenInhalt(titel);
     kopf.append(t, zeichen(knopf('cf-zu glas', '', { cf: 'zu' }), 'i-kreuz', 'Schließen')); inhalt.append(kopf);
     if (frei) {
@@ -6677,6 +6692,16 @@ function chKarteZeigen(m, gruppe) {
     el.replaceChildren(inhalt, fuss);
   });
 }
+// Beim Antworten gleitet ein Abbild der Karte hinaus: die echte ist sofort weg und nimmt keinen zweiten Tipp mehr an
+function chKarteWeg(wahl) {
+  const el = chEl('.ch-frage'); if (wenigBewegung.matches || el.hidden) return;
+  const r = el.getBoundingClientRect(), bild = el.cloneNode(true), knopf = wahl && [...bild.querySelectorAll('[data-wahl]')].find(b => b.dataset.wahl === wahl);
+  bild.classList.add('geht'); bild.inert = true; bild.setAttribute('aria-hidden', 'true');
+  Object.assign(bild.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  if (knopf) { knopf.classList.add('gewaehlt'); if (wahl === 'Erlauben') bild.classList.add('offen'); }
+  el.closest('#a-chats').append(bild); $(bild, '.cf-inhalt').scrollTop = $(el, '.cf-inhalt').scrollTop;
+  bild.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px) scale(.94)' }], { duration: 260, delay: knopf ? 220 : 0, easing: 'cubic-bezier(.4, 0, .8, .4)', fill: 'forwards' }).finished.catch(() => {}).then(() => bild.remove());
+}
 let chOhr = null;
 function chDiktieren(el) {   // schreibt mit, geschickt wird erst mit „Übermitteln“
   if (chOhr) return chOhr.stop();
@@ -6685,7 +6710,7 @@ function chDiktieren(el) {   // schreibt mit, geschickt wird erst mit „Übermi
   ohr.lang = 'de-DE'; ohr.interimResults = true;
   ohr.onresult = ev => { feld.value = vorher + [...ev.results].map(x => x[0].transcript).join(''); feld.dispatchEvent(new Event('input', { bubbles: true })); };
   ohr.onend = aus; ohr.onerror = () => { aus(); if (feld.isConnected) feld.focus(); };   // geht es nicht, bleibt das Mikrofon der Tastatur
-  knopf.classList.add('an');
+  knopf.classList.add('an'); chHaptik('leicht');
   try { ohr.start(); } catch { ohr.onerror(); }
 }
 function chZurListe() {   // per Taste gleitet die Liste herein, die Wischgeste bewegt schon das System
@@ -6707,7 +6732,7 @@ const CH_TAPBACKS = ['❤️', '👍', '👎', '😂', '‼️', '❓'], chMenue
 function chMenueZeigen(id, x, y) {
   const m = CH.nachrichten.find(n => n.id === id); if (!m) return;
   const zeile = knoten('div', 'emojis'), tun = (text, f) => { const b = knoten('button', '', text); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { chMenue.hidden = true; f(); }); return b; };
-  zeile.append(...CH_TAPBACKS.map(e => { const b = tun(e, () => chSenden({ typ: 'reaktion', id, emoji: e })); b.setAttribute('aria-pressed', m.reaktionen?.ich === e); b.setAttribute('aria-label', 'Mit ' + e + ' reagieren'); b.disabled = !CH.verbunden; return b; }));
+  zeile.append(...CH_TAPBACKS.map(e => { const b = tun(e, () => { chHaptik('auswahl'); chSenden({ typ: 'reaktion', id, emoji: e }); }); b.setAttribute('aria-pressed', m.reaktionen?.ich === e); b.setAttribute('aria-label', 'Mit ' + e + ' reagieren'); b.disabled = !CH.verbunden; return b; }));
   chMenue.replaceChildren(zeile, tun('Antworten', () => { CH.antwort = id; chZeigen(); chTa.focus(); }), ...(m.text ? [tun('Kopieren', () => navigator.clipboard?.writeText(m.text))] : []));
   chMenue.hidden = false;
   Object.assign(chMenue.style, { right: 'auto', left: Math.max(8, Math.min(x, innerWidth - chMenue.offsetWidth - 8)) + 'px', top: Math.max(8, Math.min(y, innerHeight - chMenue.offsetHeight - 8)) + 'px' });
@@ -6725,7 +6750,7 @@ chEl('.ch-verlauf').addEventListener('touchstart', ev => {
   chZugEnde();
   const el = ev.target.closest('.stapel'), id = el?.closest('[data-id]')?.dataset.id, { clientX: x, clientY: y } = ev.touches[0];
   if (ev.touches.length > 1 || x < 30 || !CH.nachrichten.some(m => m.id === id)) return;   // am Rand bleibt „Zurück“
-  chZug = { el, id, x, y, dx: 0, uhr: setTimeout(() => { chZug.lang = true; chMenueZeigen(id, x, y); }, 450) };
+  chZug = { el, id, x, y, dx: 0, uhr: setTimeout(() => { chZug.lang = true; chHaptik('mittel'); chMenueZeigen(id, x, y); }, 450) };
 }, { passive: true });
 chEl('.ch-verlauf').addEventListener('touchmove', ev => {
   if (!chZug) return;
@@ -6737,7 +6762,10 @@ chEl('.ch-verlauf').addEventListener('touchmove', ev => {
     chZug.quer = true;
   }
   ev.preventDefault();
-  if (chZug.quer) { chZug.dx = dx; chZug.el.style.transform = `translateX(${Math.max(0, Math.min(dx, 80))}px)`; }
+  if (chZug.quer) {
+    if (dx >= 60 && chZug.dx < 60) chHaptik('leicht');   // ab hier wird daraus eine Antwort
+    chZug.dx = dx; chZug.el.style.transform = `translateX(${Math.max(0, Math.min(dx, 80))}px)`;
+  }
 }, { passive: false });
 chEl('.ch-verlauf').addEventListener('touchend', ev => {
   if (!chZug) return;
@@ -6807,14 +6835,15 @@ chEl('.ch-frage').addEventListener('click', ev => {   // ein Tipp auf die Antwor
   const el = ev.currentTarget, b = ev.target.closest('[data-wahl], [data-cf]'); if (!b) return;
   if (b.dataset.cf === 'mikro') return chDiktieren(el);
   chOhr?.abort();
-  if (b.dataset.cf) { CH.frageZu.add(el.dataset.id); return chZeigen(); }
+  if (b.dataset.cf) { chHaptik('auswahl'); chKarteWeg(); CH.frageZu.add(el.dataset.id); return chZeigen(); }
   if (performance.now() - el.seit < 500) return;   // die Karte kam gerade erst unter den Finger
+  chHaptik({ Erlauben: 'erfolg', Ablehnen: 'mittel' }[b.dataset.wahl] || 'leicht'); chKarteWeg(b.dataset.wahl);
   chSchicken(b.dataset.wahl, [], el.dataset.id, el.dataset.chat);
 });
 chEl('.ch-frage').addEventListener('input', ev => { chEl('.ch-frage [type=submit]').disabled = !ev.target.value.trim(); });
 chEl('.ch-frage').addEventListener('submit', ev => {
   ev.preventDefault(); const el = ev.currentTarget, t = $(el, '.cf-eigen')?.value.trim(); if (!t) return;
-  chOhr?.abort();
+  chOhr?.abort(); chHaptik('leicht'); chKarteWeg();
   $(el, '.cf-eigen').value = ''; $(el, '[type=submit]').disabled = true; CH.frageZu.add(el.dataset.id);   // eine Freigabe bleibt offen, aber eingeklappt
   chSchicken(t, [], el.dataset.id, el.dataset.chat);
 });
@@ -6886,7 +6915,7 @@ async function chKlein(f) {
 chEl('.ch-eingabe button[type=submit]').addEventListener('pointerdown', ev => ev.preventDefault());   // die Tastatur bleibt offen
 chEl('.ch-eingabe').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const text = chTa.value.trim(), antwort = CH.antwort, chat = CH.offen, gewaehlt = CH.gewaehlt; if (!text && !gewaehlt.length) return;
+  const text = chTa.value.trim(), antwort = CH.antwort, chat = CH.offen, gewaehlt = CH.gewaehlt; if (!text && !gewaehlt.length) return; chHaptik('leicht');
   // gleich leeren: ein zweiter Tipp während des Einlesens schickte sonst alles doppelt
   chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chAnsEnde();   // schon jetzt: Anhänge einzulesen dauert
   const zurueck = grund => { chTa.value = [text, chTa.value].filter(Boolean).join('\n'); CH.gewaehlt = gewaehlt; chZeigen(); chHinweis(grund); };
