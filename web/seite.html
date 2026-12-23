@@ -2672,7 +2672,7 @@ function waehlen(k) {
 // Nach einem Update lädt sich eine offene Seite selbst neu; die App hält sie sonst tagelang. Nie mitten in einer Eingabe
 let seitenStand = null;
 const beschaeftigt = () => speicherZeit || speichert || zieht || lsOffen || document.querySelector('.zettel-form, dialog[open], #terminal:not([hidden])')
-    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea, .ch-eingabe textarea')].some(t => t.value.trim()) || CH.gewaehlt.length || CH.aus.length;
+    || document.activeElement?.matches('input, textarea, select') || planA.querySelector('.schnell input')?.value.trim() || Object.values(karten).some(k => k.geaendert) || [...document.querySelectorAll('.sg-antwort textarea, .ch-eingabe textarea')].some(t => t.value.trim()) || CH.gewaehlt.length || Object.values(CH.halb).some(([t, g]) => t.trim() || g.length) || CH.aus.length;
 function seiteErneuern(neu) {
   seitenStand ??= neu;
   if (!OHNE_PC && neu === seitenStand || beschaeftigt()) return;
@@ -6354,7 +6354,7 @@ for (const el of popups.keys()) new MutationObserver(() => { if (popupOffen(el))
 // In der App liegt das Token im Schlüsselbund. Anruf, Einstellungen der Bots und Dateivorschau sind dort nativ; ohne diese Brücke zeigt eine ältere App ihre eigenen Chats
 const chApp = inApp && window.webkit?.messageHandlers?.chats;
 let chToken = chApp ? '' : localStorage.getItem('chats-token') || '';
-const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, frageZu: new Set(), frei: new Set(), frageAuf: '', erwaehnen: false, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
+const CH = { aus: [], ersetzen: new Set(), endet: {}, schritte: {}, nutzung: null, fristen: {}, gewaehlt: [], urls: {}, sock: null, agenten: [], nachrichten: [], entwuerfe: {}, tippt: new Set(), ungelesen: new Set(), offen: 'gruppe', drin: false, suche: '', antwort: null, frageZu: new Set(), frei: new Set(), frageAuf: '', erwaehnen: false, halb: {}, verbunden: false, abgelehnt: false, warte: 1000, fehler: '' };
 const chEl = s => document.querySelector('#a-chats ' + s);
 const chAdresse = () => location.hostname.endsWith('.ts.net') ? `wss://${location.hostname}:8443/ws` : 'ws://127.0.0.1:8765/ws';
 const chHttp = () => chAdresse().replace(/^ws/, 'http').replace(/\/ws$/, '');
@@ -6742,7 +6742,10 @@ function chZurListe() {   // per Taste gleitet die Liste herein, die Wischgeste 
 function chOeffnen(c, perGeste) {
   const gleiten = !perGeste && !wenigBewegung.matches && (c !== CH.offen || !CH.drin);   // die Geste bewegt schon das System
   if (schmal.matches && !perGeste && history.state?.chat !== c) history.pushState({ detail: true, chat: c }, '');   // die Zurück-Geste führt in den vorigen Chat oder die Liste
-  if (c !== CH.offen) { CH.antwort = null; CH.erwaehnen = false; }
+  if (c !== CH.offen) {   // Angefangenes bleibt bei seinem Chat
+    CH.antwort = null; CH.erwaehnen = false;
+    CH.halb[CH.offen] = [chTa.value, CH.gewaehlt]; [chTa.value, CH.gewaehlt] = CH.halb[c] || ['', []]; delete CH.halb[c];
+  }
   CH.offen = c; CH.drin = true; CH.perTaste = false; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
   if (gleiten) chEl('.ch-scroll').animate([{ opacity: 0, transform: `translateX(${schmal.matches ? 40 : 0}px)` }, { opacity: 1, transform: 'none' }], WEICH);
   if (!schmal.matches) chTa.focus();
@@ -6839,7 +6842,7 @@ chEl('.ch-scroll').addEventListener('touchmove', ev => {
   const y = ev.touches?.[0].clientY; if (chZieh === null || y - chZieh < 24 || y < chEl('.ch-unten').getBoundingClientRect().top) return;
   chZieh = null; chTa.blur();
 }, { passive: true });
-if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => { chHoehe(); chUnten(); }); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
 chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
@@ -6900,7 +6903,7 @@ chEl('.ch-erwaehnen').addEventListener('click', ev => {
   ta.value = ('@' + b.dataset.name + ' ' + ta.value.replace(/^\s+/, '')); ta.focus(); chZeigen();
 });
 const chTa = chEl('.ch-eingabe textarea');
-chTa.addEventListener('input', () => { chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chGewaehltZeigen(); chUnten(); });
+chTa.addEventListener('input', () => { chGewaehltZeigen(); chUnten(); });
 chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); chEl('.ch-eingabe').requestSubmit(); } });
 
 const CH_BILD = /^image\/(jpeg|png|gif|webp|heic)$/;
@@ -6931,7 +6934,13 @@ function chAnhang(a) {
   }
   return el;
 }
+// Das Feld wächst mit seinem Text, auch wenn der nicht getippt ist, und nach dem Drehen
+function chHoehe() {
+  const stand = chTa.clientWidth + chTa.value; if (!chTa.offsetParent || chTa.stand === stand) return;
+  chTa.stand = stand; chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px';
+}
 function chGewaehltZeigen() {
+  chHoehe();
   const wahl = chEl('.ch-gewaehlt'), waren = wahl.children.length;
   wennNeu(wahl, JSON.stringify(CH.gewaehlt.map(f => f.name)), () => {
     wahl.replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas'); b.append(knoten('span', '', f.name), ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
@@ -6961,8 +6970,12 @@ chEl('.ch-eingabe').addEventListener('submit', async ev => {
   ev.preventDefault();
   const text = chTa.value.trim(), antwort = CH.antwort, chat = CH.offen, gewaehlt = CH.gewaehlt; if (!text && !gewaehlt.length) return; chHaptik('leicht');
   // gleich leeren: ein zweiter Tipp während des Einlesens schickte sonst alles doppelt
-  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chAnsEnde();   // schon jetzt: Anhänge einzulesen dauert
-  const zurueck = grund => { chTa.value = [text, chTa.value].filter(Boolean).join('\n'); CH.gewaehlt = gewaehlt; chZeigen(); chHinweis(grund); };
+  chTa.value = ''; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chAnsEnde();   // schon jetzt: Anhänge einzulesen dauert
+  const zurueck = grund => {
+    if (chat === CH.offen) { chTa.value = [text, chTa.value].filter(Boolean).join('\n'); CH.gewaehlt = gewaehlt; }
+    else CH.halb[chat] = [[text, CH.halb[chat]?.[0]].filter(Boolean).join('\n'), gewaehlt];   // inzwischen in einem anderen Chat
+    chZeigen(); chHinweis(grund);
+  };
   try {
     const dateien = await Promise.all(gewaehlt.map(chKlein));
     if (dateien.reduce((s, f) => s + f.size, 0) > 10 * 1024 * 1024) return zurueck('Anhänge zusammen über 10 MB.');
@@ -6985,11 +6998,11 @@ if (chApp) {
   chEl('.ch-verbindung').textContent = 'Einstellungen';
   try { CH.aus = JSON.parse(chLager.getItem('chats-aus')) || []; for (const a of CH.aus) a.geschickt = false; } catch { /* nichts gemerkt */ }
   // iOS räumt Seiten im Hintergrund weg: danach steht derselbe Chat mit dem angefangenen Text wieder da
-  try { const s = JSON.parse(sessionStorage.getItem('chats-stand')); if (s && HEIM === 'chats') { chTa.value = s.text; CH.offen = s.offen; CH.drin = s.drin; } } catch { /* nichts gemerkt */ }
+  try { const s = JSON.parse(sessionStorage.getItem('chats-stand')); if (s && HEIM === 'chats') { chTa.value = s.text; CH.offen = s.offen; CH.drin = s.drin; CH.halb = s.halb || {}; } } catch { /* nichts gemerkt */ }
   if (CH.drin && history.state?.chat !== CH.offen) history.pushState({ detail: true, chat: CH.offen }, '');
   let weg = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { weg = Date.now(); sessionStorage.setItem('chats-stand', JSON.stringify({ offen: CH.offen, drin: CH.drin, text: chTa.value })); return; }
+    if (document.hidden) { weg = Date.now(); sessionStorage.setItem('chats-stand', JSON.stringify({ offen: CH.offen, drin: CH.drin, text: chTa.value, halb: Object.fromEntries(Object.entries(CH.halb).map(([c, [t]]) => [c, [t, []]])) })); return; }
     if (ansicht !== 'chats' || !chToken) return;
     CH.warte = 1000;
     if (Date.now() - weg > 10000 && !CH.aus.some(a => a.anhaenge.length)) chNeuVerbinden(); else chVerbinden();   // eine Leitung, die im Schlaf gestorben ist, meldet das nicht
