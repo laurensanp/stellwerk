@@ -2667,6 +2667,7 @@ function seiteErneuern(neu) {
 let getrennt = false, wegSeit = 0, nachreichen = true;
 function projekteZeigen(liste) {
   const namen = new Set(liste.map(p => p.name));
+  if (liste.length) document.querySelector('#liste > .leer')?.remove();
   for (const n in karten) if (!namen.has(n)) { karten[n].el.remove(); karten[n].mon.remove(); karten[n].eintrag.remove(); delete karten[n]; }
   for (const d of liste) {
     const k = karten[d.name] || neueKarte(d.name);
