@@ -278,9 +278,9 @@
   .faellig { display: inline-block; margin-top: 6px; padding: 1px 7px; border-radius: 9px;
     font: 500 12px/1.4 var(--schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dran-liste .faellig { margin: 0 0 0 4px; }
-  .bis-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+  .bis-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
   .zettel-form input[type="time"] { font: inherit; flex: none; width: 104px; min-width: 0; -webkit-appearance: none; appearance: none; }
-  .zettel-form input[type="date"] { font: inherit; flex: 1; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
+  .zettel-form input[type="date"] { font: inherit; flex: 1 0 96px; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
   .p-zeile:has(> .zettel-form) { background: none !important; box-shadow: none !important; }
 
   /* @export-css: Planung als Markdown kopieren; der Knopf nutzt den Stil der Kopfknöpfe */
@@ -941,7 +941,7 @@
     .ort { display: block; flex: 1; min-width: 0; font: 600 20px/44px var(--schrift); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .zurueck, .zurueck:hover:not(:disabled), .zurueck:active:not(:disabled) { display: grid; place-items: center; flex: none; top: 0; width: 44px; height: 44px; margin: 0 -12px 0 -14px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); }
     .zurueck .ico { width: 24px; height: 24px; color: inherit; }
-    .kopf .suche { flex: 0 1 clamp(96px, 100vw - 224px, 150px); min-width: 0; height: 38px; border-radius: 10px; }
+    .kopf .suche { flex: 0 1 clamp(112px, 100vw - 208px, 150px); min-width: 0; height: 38px; border-radius: 10px; }
     .kopf .last, html.tafel-offen .kopf .suche { display: none; }
     html.weg body:not(:has(#a-chats:not([hidden]))) .kopf .uhr { display: block; order: 9; flex: 1 0 100%; padding: 2px 0 6px; color: var(--gelb); }   /* sonst sähe Altes aus wie Neues; die Chats haben ihre eigene Zeile */
     .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled) { position: relative; top: 0; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--flaeche-2); box-shadow: none; color: var(--text); font: 500 15px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
@@ -1183,7 +1183,7 @@
   .ansicht:not(#_) .sicht-wahl.kuppe.kuppe button[aria-pressed="true"] { background: none; box-shadow: none; }
 
   /* @sprung: Treffer unter der Suche, lenkt überallhin; darunter filtert die Ansicht weiter */
-  .sprung { position: fixed; z-index: 40; margin: 0; padding: 5px; list-style: none; border-radius: 14px;
+  .sprung { position: fixed; z-index: 40; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 5px; list-style: none; border-radius: 14px;
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .sprung li { display: flex; align-items: baseline; gap: 14px; min-height: 36px; padding: 8px 11px; border-radius: 9px; font: 400 14px/1.4 var(--text-schrift); color: var(--text); cursor: pointer; }
   .sprung li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3237,7 +3237,7 @@ function sprungSuchen() {
     return li;
   }));
   const r = suche.getBoundingClientRect(), breit = schmal.matches ? innerWidth - 24 : Math.max(r.width, 380);
-  Object.assign(sprung.style, { top: r.bottom + 6 + 'px', left: (schmal.matches ? 12 : r.left) + 'px', width: breit + 'px' });
+  Object.assign(sprung.style, { top: r.bottom + 6 + 'px', left: (schmal.matches ? 12 : r.left) + 'px', width: breit + 'px', maxHeight: Math.max(100, (visualViewport?.height ?? innerHeight) - r.bottom - 14) + 'px' });   // über der Tastatur
   sprung.hidden = false; suche.setAttribute('aria-expanded', 'true');
   sprungMarkieren(ansicht === 'planung' ? -1 : 0);
 }
