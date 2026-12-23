@@ -941,7 +941,7 @@
     .ort { display: block; flex: 1; min-width: 0; font: 600 20px/44px var(--schrift); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .zurueck, .zurueck:hover:not(:disabled), .zurueck:active:not(:disabled) { display: grid; place-items: center; flex: none; top: 0; width: 44px; height: 44px; margin: 0 -12px 0 -14px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); }
     .zurueck .ico { width: 24px; height: 24px; color: inherit; }
-    .kopf .suche { flex: 0 1 150px; min-width: 0; height: 38px; border-radius: 10px; }
+    .kopf .suche { flex: 0 1 clamp(96px, 100vw - 224px, 150px); min-width: 0; height: 38px; border-radius: 10px; }
     .kopf .last, html.tafel-offen .kopf .suche { display: none; }
     html.weg body:not(:has(#a-chats:not([hidden]))) .kopf .uhr { display: block; order: 9; flex: 1 0 100%; padding: 2px 0 6px; color: var(--gelb); }   /* sonst sähe Altes aus wie Neues; die Chats haben ihre eigene Zeile */
     .kopf .anpassen, .kopf .anpassen:hover:not(:disabled), .kopf .anpassen:active:not(:disabled) { position: relative; top: 0; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--flaeche-2); box-shadow: none; color: var(--text); font: 500 15px/1 var(--text-schrift); -webkit-tap-highlight-color: transparent; }
