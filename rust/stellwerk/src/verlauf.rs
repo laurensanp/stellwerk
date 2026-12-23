@@ -77,7 +77,9 @@ impl Projekte {
         f.write_all(format!("{zeile}\n").as_bytes())?;
         if f.metadata()?.len() > 256_000 {
             // klein halten: die letzten 500 Einträge bleiben
-            std::fs::write(&datei, letzte_zeilen(&std::fs::read_to_string(&datei)?, 500).join("\n") + "\n")?;
+            drop(f);
+            let t = std::fs::read(&datei)?;
+            crate::pruefen::ersetzen(&datei, (letzte_zeilen(&String::from_utf8_lossy(&t), 500).join("\n") + "\n").as_bytes())?;
         }
         Ok(())
     }
@@ -109,6 +111,26 @@ mod tests {
         assert_eq!(letzte_zeilen("a\r\nb\n\nc\n", 9), ["a", "b", "", "c"]);
         assert_eq!(letzte_zeilen("10%\r20%\r\nfertig", 2), ["20%", "fertig"]);
         assert!(letzte_zeilen("", 5).is_empty());
+    }
+
+    /// Wer beim Kürzen gerade liest oder abstürzt, behält den ganzen alten Verlauf
+    #[test]
+    fn kuerzen_am_stueck() {
+        let o = std::env::temp_dir().join(format!("stellwerk-verlauf-{}", std::process::id()));
+        std::fs::create_dir_all(&o).unwrap();
+        let datei = o.join("verlauf.jsonl");
+        let mut alt = b"halb \xff\n".to_vec(); // ein Absturz mitten in einem Umlaut
+        alt.extend("{\"p\": \"x\"}\n".repeat(30_000).bytes());
+        std::fs::write(&datei, &alt).unwrap();
+        let mut leser = std::fs::File::open(&datei).unwrap();
+        Projekte::neu(&o).eintragen("neu", "t", "info").unwrap();
+        let mut b = vec![];
+        leser.read_to_end(&mut b).unwrap();
+        assert!(b.len() >= alt.len(), "{} von {}", b.len(), alt.len());
+        let t = std::fs::read_to_string(&datei).unwrap();
+        assert!(t.lines().count() == 500 && t.lines().last().unwrap().contains("neu"));
+        drop(leser);
+        let _ = std::fs::remove_dir_all(&o);
     }
 
     #[test]
