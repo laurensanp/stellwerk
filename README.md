@@ -91,12 +91,6 @@ Die Startseite zeigt, was gerade zählt, und lässt es dort erledigen:
 
 Den Posteingang liest die `gh`-Anmeldung des PCs (`gh auth login`, Recht `repo` oder `notifications`). Sehen kann ihn nur, wer im Stellwerk mit demselben GitHub-Konto angemeldet ist.
 
-## Chats
-
-Die vier Agenten aus dem Repo `agenten`, einzeln oder als Gruppe, wie im Reiter „Chats“ der iPhone-App. Unter „Verbindung“ einmal das Zugangs-Token eintragen, das `install.ps1` der Agenten am Ende zeigt. Es bleibt nur in diesem Browser. Der Reiter „Chats“ der iPhone-App zeigt dieselbe Ansicht und gibt ihr das Token aus dem Schlüsselbund; Anrufe, Einstellungen der Bots und Dateivorschau bleiben in der App. Ohne Verbindung wartet eine Nachricht und geht von selbst raus. Am PC verbindet sich die Seite mit `127.0.0.1:8765`, über die Tailscale-Adresse mit Port 8443 desselben Namens. Enter schickt, Umschalt + Enter macht eine neue Zeile. Mit „+“ gehen bis zu 4 Dateien oder Bilder mit, zusammen höchstens 10 MB. Bilder stehen in der Blase, andere Dateien lassen sich herunterladen.
-
-`@Bruno Banani` (kurz `@Bruno`), `@Mila`, `@Ida`, `@Kai`, `@Laurens` und `@alle` sind in den Nachrichten hervorgehoben; ein Klick auf einen Bot öffnet seinen Chat. Über „⏱“ im Chat-Kopf werden Nachrichten selbstlöschend wie bei WhatsApp (24 Stunden, 7 Tage, 90 Tage): Ältere verschwinden nur aus der Ansicht, die Bots behalten alles. Die Frist gilt im Browser und in der iPhone-App.
-
 ## Programme
 
 Die Seite „Programme“ zeigt, was auf dem PC gerade offen ist, etwa Browser und Spotify, mit Symbol, Fenstertitel, CPU und RAM.
