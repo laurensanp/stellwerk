@@ -211,6 +211,9 @@ pub fn speichern(l: &Stellwerk, projekt: &str, datei: &str, inhalt: &str, lokal:
     } else if !lokal {
         return Err("Diese Datei geht nur direkt am PC.".into()); // wie beim Lesen: da lässt sich nichts maskieren
     }
+    if std::fs::read(pfad).is_ok_and(|b| String::from_utf8(b).is_err()) {
+        return Err("Die Datei ist nicht in UTF-8 gespeichert, hier gingen ihre Umlaute verloren. Bitte in einem Editor ändern.".into());
+    }
     let inhalt = inhalt.replace("\r\n", "\n").replace('\n', "\r\n"); // die Seite bekommt und schickt \n
     crate::pruefen::ersetzen(pfad, inhalt.as_bytes()).map_err(|e| match e.kind() {
         std::io::ErrorKind::PermissionDenied => {
@@ -422,6 +425,10 @@ mod tests {
         s(&i, "a=***\r\nb=2", true).unwrap();
         assert_eq!(std::fs::read_to_string(&i).unwrap(), "a=***\r\nb=2");
         assert!(!app.join("settings.json.neu").exists());
+        // ANSI aus einem alten Editor: die Seite zeigt statt der Umlaute nur Ersatzzeichen und schickte die zurück
+        std::fs::write(&i, b"ort=K\xf6ln").unwrap();
+        assert!(s(&i, "ort=K\u{fffd}ln\nb=2", true).is_err());
+        assert_eq!(std::fs::read(&i).unwrap(), b"ort=K\xf6ln");
         let eigene = l.ordner.join("einstellungen.json");
         std::fs::write(&eigene, "{}").unwrap();
         let s = |t: &str| speichern(&l, "stellwerk", eigene.to_str().unwrap(), t, true);
