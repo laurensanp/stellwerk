@@ -2328,8 +2328,9 @@ function tafelMischen(basis, hier, dort) {
 function tafelMerken(basis, hier) {
   const l = lager.lesen('planung');
   if (!l) ohneNetz();
-  const jetzt = { ...tafelMischen(basis, hier, l.jetzt || l.basis), stand: 'ohnepc' + Date.now() };
-  if (!lager.schreiben('planung', { basis: l.basis, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
+  // Ab hier zählt, was die Seite schon beim PC weiß: gegen den älteren gemerkten Stand ginge „erledigt, dann doch nicht“ verloren
+  const von = OHNE_PC || l.jetzt ? l.basis : basis, jetzt = { ...tafelMischen(basis, hier, l.jetzt || von), stand: 'ohnepc' + Date.now() };
+  if (!lager.schreiben('planung', { basis: von, jetzt })) throw new Error('Auf dem iPhone ist kein Platz mehr.');
 }
 // Lesen: ohne PC der letzte Stand. Programme, Ports, Einstellungsdateien und Geheimnisse laufen nie hierüber
 async function abrufen(pfad) {
@@ -4653,16 +4654,20 @@ let speicherZeit, speichert = null;   // speichert: Promise des laufenden oder w
 function planungSenden() {
   const p = (speichert || Promise.resolve()).catch(() => {}).then(async () => {
     const hier = structuredClone(planung), senden = t => post('/api/planung', { karten: t.karten, baeume: t.baeume, stand: t.stand });
+    const merken = () => { tafelMerken(planBasis, hier); planBasis = hier; };   // gemerkt ist gemerkt: sonst ginge „erledigt, dann doch nicht“ verloren
     if (OHNE_PC || MERKT && lager.lesen('planung')?.jetzt) {
-      tafelMerken(planBasis, hier);
+      merken();
       if (!OHNE_PC) {
         await planungHolen();   // schickt es mit
         if (lager.lesen('planung')?.jetzt) throw Object.assign(new Error('Auf dem iPhone gespeichert, der PC hat es noch nicht.'), { gemerkt: true });
       }
     } else try { planung.stand = (await senden(hier)).stand; } catch (e) {
-      if (e.ohneNetz && MERKT) tafelMerken(planBasis, hier);
-      if (e.status !== 409) throw e;
-      await senden(tafelMischen(planBasis, hier, await planungLesen()));   // stand bleibt alt: der nächste Abgleich zeichnet das Ergebnis
+      let f = e;
+      for (let i = 0; f?.status === 409 && i < 5; i++) try {   // öfter, falls dazwischen schon wieder jemand schreibt
+        f = await senden(tafelMischen(planBasis, hier, await planungLesen())) && null;   // stand bleibt alt: der nächste Abgleich zeichnet das Ergebnis
+      } catch (g) { f = g; }
+      if (f?.ohneNetz && MERKT) merken();
+      if (f) throw f;
     }
     planBasis = hier;
   }).finally(() => { if (speichert === p) speichert = null; });
@@ -4706,6 +4711,7 @@ async function planungHolen(nochmal) {   // in der App vorher nachreichen, was o
   await archivNachreichen('raus');
   const d = await planungLesen();
   if (!l?.jetzt && await archivNachreichen('rein')) return planungHolen(nochmal);
+  if (!l?.jetzt && MERKT && lager.lesen('planung')?.jetzt) return planungHolen(nochmal);   // während des Lesens ohne Verbindung geändert: nicht überschreiben
   if (!l?.jetzt) { if (MERKT && l?.basis.stand !== d.stand) lager.schreiben('planung', { basis: d }); return d; }
   const neu = tafelMischen(l.basis, l.jetzt, d);
   try { await post('/api/planung', { karten: neu.karten, baeume: neu.baeume, stand: d.stand }); } catch (e) {
@@ -4721,8 +4727,8 @@ async function planungAbgleichen(immer) {
   const sperre = () => speicherZeit || speichert || zieht || wischt || planA.querySelector('.zettel-form, .schnell input:focus, .zieht, .teil-liste, .p-teile, .etikett-pop:not([hidden])')
     || planA.querySelector('.schnell input')?.value.trim();   // angetippter Titel ohne Fokus ginge beim Neuzeichnen verloren
   if (!immer && sperre()) return;
-  const neu = await planungHolen();
-  if (!immer && (sperre() || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
+  const vorher = planBasis, neu = await planungHolen();
+  if (!immer && (sperre() || planBasis !== vorher || neu.stand === planung?.stand)) return;   // inzwischen eigenes Speichern gestartet: dessen stand gilt
   const fokus = document.activeElement?.closest?.('.zettel')?.dataset.id;
   planungSetzen(neu);
   brettZeichnen(fokus);

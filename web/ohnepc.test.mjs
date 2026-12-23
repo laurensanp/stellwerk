@@ -213,3 +213,40 @@ test('Kalender ohne PC: frisch geholt, gestörte behalten ihre Termine, Farbe un
   assert.deepEqual(d.kalender.map(k => [k.name, k.farbe, k.wer, k.leute.join()]), [['Privat', '#333333', '=Tom', 'Mia,Tom'], ['Arbeit', '#444444', '', 'X']]);
   assert.deepEqual([d.paare, d.fehler], [[1], 'Arbeit: Der Kalender antwortet nicht.']);
 });
+
+// planungSenden, planungHolen und tafelMerken aus der Seite gegen einen nachgestellten PC
+function geraet(pc) {
+  const teil = (von, bis) => s.slice(s.indexOf(von), s.indexOf(bis, s.indexOf(von)));
+  const lager = { p: null, lesen: k => k === 'planung' ? structuredClone(lager.p) : null, schreiben: (k, w) => { lager.p = structuredClone(w); return true; } };
+  return new Function('lager', 'post', 'fetch', `const MERKT = true, OHNE_PC = false, pMeldung = () => {}, archivNachreichen = async () => false; let planung, planBasis;
+    const ohneNetz = () => { throw Object.assign(new Error('weg'), { ohneNetz: true }); };
+    ${teil('const gleich =', '// Lesen: ohne PC')} ${teil('let speicherZeit', 'function planungSpeichern')} ${teil('async function planungLesen', 'async function planungAbgleichen')}
+    return { senden: planungSenden, holen: planungHolen, setzen: t => { planung = t; planBasis = structuredClone(t); }, tafel: () => planung };`)(lager, pc.post, pc.fetch);
+}
+const pcNeu = () => {
+  const pc = { tafel: { karten: [{ id: 'a', spalte: 1 }], baeume: {} }, stand: 1, weg: false, vorPost: null,
+    fetch: async () => { if (pc.weg) throw new Error(); const d = structuredClone({ ...pc.tafel, stand: pc.stand }); await pc.beimLesen?.(); return { ok: true, json: async () => d }; },
+    post: async (_, d) => { if (pc.weg) throw Object.assign(new Error(), { ohneNetz: true }); pc.vorPost?.(); if (d.stand !== pc.stand) throw Object.assign(new Error('veraltet'), { status: 409 }); pc.tafel = structuredClone({ karten: d.karten, baeume: d.baeume }); return { stand: ++pc.stand }; } };
+  return pc;
+};
+test('Planung: nichts Eigenes geht beim Speichern verloren', async () => {
+  let pc = pcNeu(), g = geraet(pc); g.setzen(await g.holen());
+  let n = 0; pc.vorPost = () => { if (n++ < 3) { pc.tafel.karten.push({ id: 'f' + n, spalte: 0 }); pc.stand++; } };   // dreimal ist jemand schneller
+  g.tafel().karten.push({ id: 'neu', spalte: 0 }); await g.senden();
+  assert.deepEqual(pc.tafel.karten.map(k => k.id).sort(), ['a', 'f1', 'f2', 'f3', 'neu']);
+
+  pc = pcNeu(); g = geraet(pc); g.setzen(await g.holen());   // Verbindung reißt mitten im Zusammenführen
+  pc.vorPost = () => { pc.stand++; pc.weg = true; pc.vorPost = null; };
+  g.tafel().karten.push({ id: 'neu', spalte: 0 }); await assert.rejects(g.senden()); pc.weg = false; await g.holen();
+  assert.ok(pc.tafel.karten.some(k => k.id === 'neu'));
+
+  pc = pcNeu(); g = geraet(pc); g.setzen(await g.holen());   // erledigt gespeichert, ohne Verbindung wieder geöffnet
+  g.tafel().karten[0].spalte = 3; await g.senden(); pc.weg = true;
+  g.tafel().karten[0].spalte = 1; await assert.rejects(g.senden()); pc.weg = false; await g.holen();
+  assert.equal(pc.tafel.karten[0].spalte, 1);
+
+  pc = pcNeu(); g = geraet(pc); g.setzen(await g.holen());   // geändert, während ein Abgleich liest
+  pc.beimLesen = async () => { pc.beimLesen = null; pc.weg = true; g.tafel().karten.push({ id: 'neu', spalte: 0 }); await g.senden().catch(() => {}); pc.weg = false; };
+  await g.holen(); await g.holen();
+  assert.ok(pc.tafel.karten.some(k => k.id === 'neu'));
+});
