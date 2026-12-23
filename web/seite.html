@@ -3143,7 +3143,7 @@ lsEl().addEventListener('input', ev => {
   if (ev.target.matches('textarea:not(.ls-liste)')) lsRohGeaendert = true;
   geaendert();
 });
-$(lsEl(), 'form').addEventListener('submit', ev => { ev.preventDefault(); stellwerkSpeichern(); });
+$(lsEl(), '.ls-form').addEventListener('submit', ev => { ev.preventDefault(); stellwerkSpeichern(); });
 lsEl().addEventListener('click', ev => {
   const t = ev.target.closest('.ls-taeglich');
   if (t) { const an = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(an)); $(lsEl(), '.ls-ab').disabled = !an; geaendert(); }
