@@ -5013,9 +5013,9 @@ function baumKnoten(k) {
       ev.preventDefault(); sp.classList.remove('ziel');
       if (!zieht) return;
       // vor die erste Karte, deren Mitte unter dem Mauszeiger liegt; in einen anderen Baum gezogen wechselt das Projekt
-      const vor = [...liste.querySelectorAll('.zettel')].find(n => { const r = n.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      const vor = [...liste.querySelectorAll('.zettel')].find(n => { const r = n.getBoundingClientRect(); return n.dataset.id !== zieht.id && ev.clientY < r.top + r.height / 2; });
       zieht.projekt = k || null;
-      verschieben(zieht, s, vor && vor.dataset.id !== zieht.id ? vor.dataset.id : null);
+      verschieben(zieht, s, vor?.dataset.id);
       const id = zieht.id; zieht = null;
       brettZeichnen(id); planungSpeichern();
     });
