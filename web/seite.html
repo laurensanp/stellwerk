@@ -1572,6 +1572,7 @@
     & .ch-plus.an .ico { transform: rotate(45deg); }
     & .ch-feld { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 20px; }
     & .ch-feld:focus-within { outline: 1px solid var(--linie); }
+    @media (hover: hover) { & .ch-feld:has(textarea:focus) { outline: 2px solid var(--akzent); } }   /* der Rahmen gehört ums ganze Feld, nicht um den Text darin; am Handy zeigt die Tastatur den Fokus */
     & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; min-height: 40px; max-height: 152px; padding: 9px 6px 9px 16px; border: 0; border-radius: 20px; outline: 0 !important; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
     & .ch-feld textarea::placeholder { color: var(--drei); }
     & .ch-senden { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
@@ -4280,7 +4281,7 @@ function verlaufZeigen(d) {
   ol.replaceChildren();
   if (!d.ereignisse.length) ol.append(knoten('li', 'leer-text', 'Noch nichts passiert. Hier erscheint, was gestartet, gestoppt oder gespeichert wird.'));
   let tag = '', kopf = null, zahl = 0;
-  const heute = new Date().toDateString(), gestern = new Date(Date.now() - 864e5).toDateString();
+  const heute = new Date().toDateString(), g = new Date(); g.setDate(g.getDate() - 1); const gestern = g.toDateString();   // nicht minus 24 h: am Tag der Zeitumstellung stimmt das nicht
   for (const e of verdichten(d.ereignisse)) {
     const t = new Date(e.zeit).toDateString();
     if (t !== tag) {
@@ -5887,7 +5888,10 @@ zurueck.addEventListener('click', () => {
 });
 addEventListener('popstate', () => {
   const pfeil = perPfeil, chat = history.state?.chat; perPfeil = false;
-  if (ansicht === 'chats' && schmal.matches && (CH.drin || chat)) { if (chat) return chOeffnen(chat, true); CH.drin = false; return chZeigen(); }
+  if (ansicht === 'chats' && schmal.matches && (CH.drin || chat)) { if (chat) return chOeffnen(chat, !pfeil); CH.drin = false; chZeigen();
+    if (pfeil && !wenigBewegung.matches) chEl('.ch-links').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], WEICH);
+    return;
+  }
   if (schmal.matches && zurueck.hidden) return;   // schon auf der Startseite des Moduls: die Geste bewirkt nichts
   if (schmal.matches) return pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
   const t = new URLSearchParams(location.search).get('tab');
@@ -6336,8 +6340,9 @@ function chSchicken(text, anhaenge = [], antwort_auf = null, chat = CH.offen) {
   const a = { id: 'aus-' + Date.now() + Math.random(), chat, text, anhaenge, antwort_auf, zeit: Date.now() / 1000, versuche: 0, bekannt: CH.nachrichten.filter(m => m.von === 'ich').map(m => m.id) };
   CH.aus.push(a);
   if (CH.verbunden) chAb(a); else { CH.warte = 1000; chVerbinden(); }
-  chMerken(); CH.runter = true; chZeigen(); CH.runter = false; if (chat === CH.offen) chHalten();   // nach dem Senden immer ans Ende
+  chMerken(); if (chat === CH.offen) chAnsEnde(); else chZeigen();   // inzwischen in einen anderen Chat gewechselt: der bleibt, wo er steht
 }
+function chAnsEnde() { CH.runter = true; chZeigen(); CH.runter = false; chHalten(); }   // nach dem Senden immer
 function chAb(a) {
   const s = CH.sock; a.versuche++; a.geschickt = true;
   s.send(JSON.stringify({ typ: 'nachricht', chat: a.chat, text: a.text, ...(a.anhaenge.length && { anhaenge: a.anhaenge }), ...(a.antwort_auf && { antwort_auf: a.antwort_auf }) }));
@@ -6347,6 +6352,7 @@ const chHinweis = text => { chApp ? alert(text) : chEl('.ch-stand').textContent 
 function chEmpfangen(e) {
   if (e.typ === 'willkommen') {
     Object.assign(CH, { agenten: e.agenten || [], gruppen: e.gruppen || null, fristen: e.fristen || {}, nachrichten: e.verlauf || [], nutzung: e.nutzung || null, entwuerfe: {}, ersetzen: new Set(), verbunden: true, fehler: '', warte: 1000 });
+    for (const m of CH.nachrichten) if (CH.aus.some(a => a.versuche && chIst(a, m))) chBestaetigt.add(m.id);
     CH.aus = chOffen(CH.aus, CH.nachrichten);
     for (const a of CH.aus) if (a.versuche < CH_VERSUCHE) chAb(a); else a.geschickt = false;
     chMerken();
@@ -6388,14 +6394,15 @@ function chInhalt(text) {
   return esc.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
     .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
     // @Name: ein Bot öffnet seinen Chat, @Laurens und @alle sind nur hervorgehoben
-    .replace(/(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)( [A-Za-zÄÖÜäöüß]+)?/g, (g, vor, n, zwei = '') => {   // „@Bruno Banani“ und kurz „@Bruno“
+    .replace(/<a .*?<\/a>|(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)( [A-Za-zÄÖÜäöüß]+)?/g, (g, vor, n, zwei = '') => {   // „@Bruno Banani“ und kurz „@Bruno“; ein @ in einer Adresse gehört ihr
+      if (!n) return g;
       const klein = n.toLowerCase(), a = CH.agenten.find(x => x.id === klein || x.name.toLowerCase().split(' ')[0] === klein);
       const ganz = a && a.name.toLowerCase() === klein + zwei.toLowerCase();
       return a ? `${vor}<button type="button" class="ch-at" data-zu="${a.id}">@${n}${ganz ? zwei : ''}</button>${ganz ? '' : zwei}`
         : /^(laurens|alle)$/i.test(n) ? `${vor}<span class="ch-at">@${n}</span>${zwei}` : g;
     });
 }
-const chTag = d => { const h = new Date(), g = new Date(h - 864e5), gleich = (a, b) => a.toDateString() === b.toDateString();
+const chTag = d => { const h = new Date(), g = new Date(); g.setDate(g.getDate() - 1); const gleich = (a, b) => a.toDateString() === b.toDateString();
   return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
 // selbstlöschend: nur die Anzeige, der Server und die Bots behalten alles
 const chSichtbar = m => !CH.fristen[m.chat] || m.zeit >= Date.now() / 1000 - CH.fristen[m.chat];
@@ -6611,12 +6618,12 @@ chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
 // Ein Scrollen, bei dem sich zugleich die Höhe ändert, kommt von der Tastatur, nicht vom Finger: es löst das Kleben nicht
 CH.kleben = true;
 let chMass = '', chHalt = 0;
-// Nach dem Senden kurz festhalten: iOS verschiebt den Verlauf, wenn sich Feld und Tastatur zugleich ändern. Ein Finger oder das Mausrad löst sofort
+// Nach dem Senden kurz festhalten: iOS verschiebt den Verlauf, wenn sich Feld und Tastatur zugleich ändern. Finger, Maus oder Mausrad lösen sofort
 function chHalten() {
   const lief = chHalt > performance.now(); chHalt = performance.now() + 700; if (lief) return;
   requestAnimationFrame(function halten() { if (performance.now() > chHalt) return; CH.kleben = true; chUnten(); requestAnimationFrame(halten); });
 }
-for (const t of ['touchstart', 'wheel']) chEl('.ch-scroll').addEventListener(t, () => { chHalt = 0; }, { passive: true });
+for (const t of ['pointerdown', 'wheel']) chEl('.ch-scroll').addEventListener(t, () => { chHalt = 0; }, { passive: true });
 const chMessen = r => r.clientHeight + '|' + r.scrollHeight;
 chEl('.ch-scroll').addEventListener('scroll', ev => {
   const r = ev.currentTarget, m = chMessen(r), anders = m !== chMass; if (!r.clientHeight || chHalt > performance.now()) return;
@@ -6627,7 +6634,7 @@ function chUnten() {
   if (CH.kleben && r.scrollHeight - r.scrollTop - r.clientHeight > 1) r.scrollTop = r.scrollHeight;
   chMass = chMessen(r);
 }
-if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); ro.observe(chEl('.ch-scroll')); ro.observe(chEl('.ch-verlauf')); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); for (const s of ['.ch-scroll', '.ch-verlauf', '.ch-unten']) ro.observe(chEl(s)); }
 chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
@@ -6652,15 +6659,16 @@ chEl('.ch-verlauf').addEventListener('click', ev => {
   const o = ev.target.closest('[data-original]');
   if (o) {   // Zitat angetippt: zum Original springen und es kurz hervorheben
     const z = chEl(`.zeile[data-id="${CSS.escape(o.dataset.original)}"]`); if (!z) return;
-    z.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    CH.kleben = false;   // sonst holte eine gerade wachsende Antwort zurück nach unten
+    z.scrollIntoView({ block: 'center', behavior: wenigBewegung.matches ? 'auto' : 'smooth' });
     z.classList.add('markiert'); setTimeout(() => z.classList.remove('markiert'), 1200); return;
   }
   const nochmal = CH.aus.find(a => a.id === ev.target.closest('[data-nochmal]')?.dataset.nochmal);
   if (nochmal) { nochmal.versuche = 0; if (CH.verbunden) chAb(nochmal); else chNeuVerbinden(); return chZeigen(); }
   const b = ev.target.closest('[data-antwort]'); if (b) chSchicken(b.textContent, [], b.dataset.antwort);
 });
-setInterval(() => { if (Object.values(CH.fristen).some(Boolean)) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird
-chEl('.ch-zurueck').addEventListener('click', () => { if (schmal.matches && history.state?.chat) return history.back(); CH.drin = false; chZeigen(); });
+setInterval(() => { if (ansicht === 'chats' && !document.hidden) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird, und „Heute“ nach Mitternacht
+chEl('.ch-zurueck').addEventListener('click', () => { if (schmal.matches && history.state?.chat) { perPfeil = true; return history.back(); } CH.drin = false; chZeigen(); });
 chEl('.ch-wer').addEventListener('click', () => { if (chApp && !chGruppe(CH.offen)) chApp.postMessage({ was: 'bot', chat: CH.offen }); });
 chEl('.ch-anruf').addEventListener('click', () => { chTa.blur(); chApp.postMessage({ was: 'anruf', chat: CH.offen }); });
 chEl('.ch-erwaehnen').addEventListener('click', ev => {
@@ -6668,7 +6676,7 @@ chEl('.ch-erwaehnen').addEventListener('click', ev => {
   ta.value = ('@' + b.dataset.name + ' ' + ta.value.replace(/^\s+/, '')); ta.focus(); chZeigen();
 });
 const chTa = chEl('.ch-eingabe textarea');
-chTa.addEventListener('input', () => { const r = chEl('.ch-scroll'), u = r.scrollHeight - r.scrollTop - r.clientHeight < 40; chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chGewaehltZeigen(); if (u) r.scrollTop = r.scrollHeight; });
+chTa.addEventListener('input', () => { chTa.style.height = 'auto'; chTa.style.height = chTa.scrollHeight + 'px'; chGewaehltZeigen(); chUnten(); });
 chTa.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); chEl('.ch-eingabe').requestSubmit(); } });
 
 const CH_BILD = /^image\/(jpeg|png|gif|webp|heic)$/;
@@ -6684,7 +6692,10 @@ function chAnhang(a) {
   if (CH_BILD.test(a.typ)) {
     const img = knoten('img'); img.alt = a.name; el.append(img);
     if (chApp) img.addEventListener('click', () => chDatei(a));
-    if (CH.urls[a.id]) img.src = CH.urls[a.id]; else chHolen(a).then(u => img.src = u, e => el.replaceChildren(a.name + ': ' + e.message));
+    if (CH.urls[a.id]) img.src = CH.urls[a.id]; else chHolen(a).then(u => img.src = u, e => {
+      const z = chZeilen.get(el.closest('[data-id]')?.dataset.id); if (z) z.stand = '';   // beim nächsten Zeichnen neu versuchen
+      el.replaceChildren(a.name + ': ' + e.message);
+    });
   } else {
     const l = knoten('a', '', '📎 ' + a.name + ' (' + Math.ceil(a.groesse / 1024) + ' KB)'); l.href = '#';
     l.addEventListener('click', async ev => {
@@ -6722,7 +6733,7 @@ chEl('.ch-eingabe').addEventListener('submit', async ev => {
   ev.preventDefault();
   const text = chTa.value.trim(), antwort = CH.antwort, chat = CH.offen, gewaehlt = CH.gewaehlt; if (!text && !gewaehlt.length) return;
   // gleich leeren: ein zweiter Tipp während des Einlesens schickte sonst alles doppelt
-  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chZeigen();
+  chTa.value = ''; chTa.style.height = 'auto'; CH.gewaehlt = []; CH.antwort = null; CH.erwaehnen = false; chAnsEnde();   // schon jetzt: Anhänge einzulesen dauert
   const zurueck = grund => { chTa.value = [text, chTa.value].filter(Boolean).join('\n'); CH.gewaehlt = gewaehlt; chZeigen(); chHinweis(grund); };
   try {
     const dateien = await Promise.all(gewaehlt.map(chKlein));
