@@ -1164,8 +1164,11 @@
     .ablesung::after { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) .ansicht:not(#a-planung), html:not(.app) main#liste, html:not(.app) main#liste > .feld, .monitor { animation: auftauchen .24s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) #a-planung, #a-planung .rueck-angebot, html:not(.app).tafel-offen .tafel { animation: einblenden .2s ease-out; }
-    #sprung, .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
+    .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
     .terminal { animation: hochfahren .28s cubic-bezier(.2, .8, .2, 1); }
+    .sprung, .lk-palette { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); }
+    :where(button) { transition: background-color .15s, border-color .15s, color .15s, opacity .15s, scale .15s; }
+    html.app button:active:not(:disabled) { scale: .96; } html.app :is(.ch-liste, #tafel-liste, .ls-nav) button:active:not(:disabled), html.app button.klapp:active { scale: .985; }   /* breite Zeilen geben weniger nach */
     dialog[open] { animation: fenster-auf .2s cubic-bezier(.2, .8, .2, 1); } dialog[open]::backdrop { animation: einblenden .2s; }
     dialog, .etikett-pop, .tasten-hilfe, .dran { transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; } dialog:not([open]), :is(.etikett-pop, .tasten-hilfe, .dran)[hidden] { opacity: 0; pointer-events: none; }
     .sicht-wahl button { transition: color .15s; }   /* die Fläche gehört der Kuppe, sonst blitzt sie beim Laden auf */
@@ -2127,6 +2130,15 @@ function umziehen(wo, was, tun, masstab = 1) {
     if (!alt) einblenden(el); else if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], WEICH);
   }
 }
+// Neu gezeichnete Liste: nur Zeilen, die es vorher nicht gab, gleiten herein; beim ersten Füllen keine
+function neueZeigen(wo, was, tun) {
+  const schluessel = el => el.dataset.k ?? el.cells?.[0]?.textContent, vorher = new Set([...wo.querySelectorAll(was)].map(schluessel));
+  tun();
+  if (!vorher.size || wenigBewegung.matches) return;
+  const neu = [...wo.querySelectorAll(was)].filter(el => !vorher.has(schluessel(el)));
+  if (neu.length < 30) for (const el of neu) hereingleiten(el, 0, -8);
+}
+const hereingleiten = (el, x, y) => { if (!wenigBewegung.matches) el.animate([{ opacity: 0, transform: `translate(${x}px, ${y}px)` }, { opacity: 1, transform: 'none' }], WEICH); };
 // Umschalter: die Kuppe gleitet zur gewählten Taste
 for (const w of document.querySelectorAll('.sicht-wahl')) {
   const setzen = () => {
@@ -2754,7 +2766,7 @@ async function stellwerkDatei(f) {
   const seite = (titel, teile, iphone) => {
     const s = knoten('div', 'ls-seite'), b = knoten('button', iphone ? 'ls-iphone' : '', titel); b.type = 'button';
     teile[0].before(s); s.append(...teile); seiten.push([s, b]); nav.append(b);
-    b.addEventListener('click', () => { zeigen(s); rahmen.classList.add('offen'); lsEl().scrollIntoView({ block: 'start' }); });
+    b.addEventListener('click', () => { zeigen(s); rahmen.classList.add('offen'); lsEl().scrollIntoView({ block: 'start' }); hereingleiten(s, schmal.matches ? 40 : 0, schmal.matches ? 0 : 6); });
   };
   for (const h of [...el.querySelectorAll('h3.ls-gruppe')]) {
     const teile = [h];
@@ -2769,7 +2781,7 @@ async function stellwerkDatei(f) {
     leiste.hidden = !s.closest('.ls-form'); localStorage.setItem('ls-seite', $(s, 'h3').textContent);
   };
   const zurueck = knoten('button', 'ls-zurueck', '‹ Alle Einstellungen'); zurueck.type = 'button';
-  zurueck.addEventListener('click', () => rahmen.classList.remove('offen'));
+  zurueck.addEventListener('click', () => { rahmen.classList.remove('offen'); hereingleiten(nav, -40, 0); });
   $(el, '.ts-daten').after(rahmen); rahmen.append(nav, inhalt); inhalt.append(zurueck); inhalt.append($(el, '.ls-kalender'), $(el, '.ls-form'));
   zeigen((seiten.find(([s, b]) => !b.hidden && $(s, 'h3').textContent === localStorage.getItem('ls-seite')) || seiten[0])[0]);
 }
@@ -3254,16 +3266,16 @@ async function ansichtLaden(neu) {
   try {
     if (ansicht === 'signale') await signaleLaden();
     else if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
-    else if (ansicht === 'ports') { const l = await (await fetch('/api/ports')).json(); wennNeu(document.getElementById('a-ports'), JSON.stringify(l), () => portsZeigen(l)); }
+    else if (ansicht === 'ports') { const l = await (await fetch('/api/ports')).json(); wennNeu(document.getElementById('a-ports'), JSON.stringify(l), () => neueZeigen(document.getElementById('a-ports'), 'tbody:not(.klapp-kopf) > tr', () => portsZeigen(l))); }
     else if (ansicht === 'geheim') await geheimOeffnen();
-    else if (ansicht === 'verlauf') { const v = await abrufen('/api/verlauf'); wennNeu(document.getElementById('a-verlauf'), new Date().toDateString() + JSON.stringify(v), () => verlaufZeigen(v)); }
+    else if (ansicht === 'verlauf') { const v = await abrufen('/api/verlauf'); wennNeu(document.getElementById('a-verlauf'), new Date().toDateString() + JSON.stringify(v), () => neueZeigen(document.getElementById('a-verlauf'), '.chronik .e', () => verlaufZeigen(v))); }
     else if (ansicht === 'stellwerk' && OHNE_PC) lkZeigen(sgKalender);
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await kalenderHolen()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
-    else if (ansicht === 'autostart') autostartZeigen(await abrufen('/api/autostart'));
+    else if (ansicht === 'autostart') { const l = await abrufen('/api/autostart'); neueZeigen(document.getElementById('a-autostart'), 'tbody:not(.klapp-kopf) > tr', () => autostartZeigen(l)); }
     else if (ansicht === 'planung') { planungSetzen(await planungHolen().catch(e => { pMeldung('Planung nicht geladen: ' + e.message); throw e; })); brettZeichnen(); if (schmal.matches) baumEinpassen(); }
     else if (ansicht === 'chats') chVerbinden();
-    else if (ansicht === 'updates') updatesZeigen(await abrufen('/api/updates' + (neu ? '?neu=1' : '')));
+    else if (ansicht === 'updates') { const u = await abrufen('/api/updates' + (neu ? '?neu=1' : '')); neueZeigen(document.getElementById('a-updates'), 'tbody:not(.klapp-kopf) > tr', () => updatesZeigen(u)); }
   } catch (e) { /* Stellwerk gerade nicht erreichbar: der Kopf meldet das schon */ }
   const seite = document.getElementById('a-' + ansicht);
   if (seite && !seite.dataset.da) { seite.dataset.da = '1'; for (const el of seite.children) if (!el.matches('header')) einblenden(el); }   // statt hart für „Lädt …“ einzuspringen
@@ -4293,7 +4305,7 @@ function verlaufStand() {
 }
 function verlaufZeigen(d) {
   verlaufDaten = d; verlaufStand();
-  const ol = $(document.getElementById('a-verlauf'), '.chronik'), war = new Set([...ol.children].map(li => li.dataset.k));
+  const ol = $(document.getElementById('a-verlauf'), '.chronik');
   ol.replaceChildren();
   if (!d.ereignisse.length) ol.append(knoten('li', 'leer-text', 'Noch nichts passiert. Hier erscheint, was gestartet, gestoppt oder gespeichert wird.'));
   let tag = '', kopf = null, zahl = 0;
@@ -4316,7 +4328,7 @@ function verlaufZeigen(d) {
     if (e.n > 1) was.append(knoten('span', 'anzahl', e.n + '×'));
     if (e.dauer != null) was.append(knoten('span', 'dauer', 'nach ' + (e.dauer < 60 ? Math.round(e.dauer) + ' s' : Math.round(e.dauer / 60) + ' min')));
     li.append(zeit, knoten('span', 'art'), was); li.dataset.k = [e.p, e.text, e.von].join('\n');
-    ol.append(li); if (war.size && !war.has(li.dataset.k)) einblenden(li);
+    ol.append(li);
   }
   const logs = $(document.getElementById('a-verlauf'), '.logs');
   logs.replaceChildren();
@@ -5908,10 +5920,7 @@ zurueck.addEventListener('click', () => {
 });
 addEventListener('popstate', () => {
   const pfeil = perPfeil, chat = history.state?.chat; perPfeil = false;
-  if (ansicht === 'chats' && schmal.matches && (CH.drin || chat)) { if (chat) return chOeffnen(chat, !pfeil); CH.drin = false; chZeigen();
-    if (pfeil && !wenigBewegung.matches) chEl('.ch-links').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], WEICH);
-    return;
-  }
+  if (ansicht === 'chats' && schmal.matches && (CH.drin || chat)) { if (chat) return chOeffnen(chat, true); return chZurListe(); }
   if (schmal.matches && zurueck.hidden) return;   // schon auf der Startseite des Moduls: die Geste bewirkt nichts
   if (schmal.matches) return pfeil ? gleiten('gleit-zurueck', zurListe) : zurListe();
   const t = new URLSearchParams(location.search).get('tab');
@@ -6478,13 +6487,13 @@ function chZeigen() {
   const bots = JSON.stringify([CH.gruppen, CH.agenten.map(a => [a.id, a.name, a.farbe, a.rolle, a.aktiv, a.gruppe, a.bots])]);
   const reihe = chReihe().filter(c => chTitel(c).toLowerCase().includes(CH.suche)), schreibt = c => [...CH.tippt].some(k => k.endsWith(':' + c));
   const listenStand = bots + JSON.stringify([CH.offen, reihe.map(c => { const m = letzte(c); return [c, CH.ungelesen.has(c), schreibt(c), m && [chKurz(m.zeit), chAuszug(m)]]; })]);
-  wennNeu(chEl('.ch-liste'), listenStand, () => chEl('.ch-liste').replaceChildren(...reihe.map(c => {
+  wennNeu(chEl('.ch-liste'), listenStand, () => umziehen(chEl('.ch-liste'), 'li', () => chEl('.ch-liste').replaceChildren(...reihe.map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'ch-info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen); if (CH.ungelesen.has(c)) b.setAttribute('aria-description', 'ungelesen');
     oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? chKurz(m.zeit) : '')); oben.insertAdjacentHTML('beforeend', '<svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg>');
     info.append(oben, knoten('span', 'vorschau', schreibt(c) ? 'schreibt …' : m ? chAuszug(m) : chRolle(c)));
-    b.append(chBild(c), info); li.append(b); return li;
-  })));
+    b.append(chBild(c), info); li.append(b); li.dataset.k = c; return li;
+  }))));
   // Verlauf des offenen Chats
   const c = CH.offen, gruppe = chGruppe(c), g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
   const unten = CH.runter || CH.kleben || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
@@ -6543,7 +6552,8 @@ function chZeigen() {
   // Eingabe
   chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
   if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
-  chEl('.ch-erwaehnen').replaceChildren(...(gruppe && CH.erwaehnen ? [...chDabei(c).map(a => a.name), 'alle'].map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; }) : []));
+  const namen = gruppe && CH.erwaehnen ? [...chDabei(c).map(a => a.name), 'alle'] : [], leisteAt = chEl('.ch-erwaehnen');
+  wennNeu(leisteAt, namen.join('\n'), () => { leisteAt.replaceChildren(...namen.map(n => { const b = knoten('button', 'glas', '@' + n); b.type = 'button'; b.dataset.name = n; return b; })); for (const b of leisteAt.children) hereingleiten(b, 0, 8); });
   chEl('.ch-plus').classList.toggle('an', gruppe && CH.erwaehnen); chEl('[data-plus="@"]').hidden = !gruppe; chEl('[data-plus="@"]').textContent = CH.erwaehnen ? 'Erwähnen schließen' : 'Erwähnen';
   const q = CH.nachrichten.find(m => m.id === CH.antwort), leiste = chEl('.ch-antwort'); leiste.hidden = !q || aus;
   if (q) { leiste.style.setProperty('--farbe', chAgent(q.von)?.farbe || 'var(--akzent)'); $(leiste, 'b').textContent = chAbsender(q); $(leiste, 'small').textContent = chAuszug(q); }
@@ -6576,11 +6586,15 @@ function chZeile(m, gruppe, erste, letzte) {
   tun.disabled = entwurf;   // ein Entwurf hat beim Dispatcher noch keine Nachricht, auf die man sich beziehen kann
   reihe.append(stapel, tun); li.append(reihe); return li;
 }
+function chZurListe() {   // per Taste gleitet die Liste herein, die Wischgeste bewegt schon das System
+  const taste = CH.perTaste; CH.perTaste = false; CH.drin = false; chZeigen();
+  if (taste && schmal.matches) hereingleiten(chEl('.ch-links'), -40, 0);
+}
 function chOeffnen(c, perGeste) {
   const gleiten = !perGeste && !wenigBewegung.matches && (c !== CH.offen || !CH.drin);   // die Geste bewegt schon das System
   if (schmal.matches && !perGeste && history.state?.chat !== c) history.pushState({ detail: true, chat: c }, '');   // die Zurück-Geste führt in den vorigen Chat oder die Liste
   if (c !== CH.offen) { CH.antwort = null; CH.erwaehnen = false; }
-  CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
+  CH.offen = c; CH.drin = true; CH.perTaste = false; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
   if (gleiten) chEl('.ch-scroll').animate([{ opacity: 0, transform: `translateX(${schmal.matches ? 40 : 0}px)` }, { opacity: 1, transform: 'none' }], WEICH);
   if (!schmal.matches) chTa.focus();
 }
@@ -6688,7 +6702,7 @@ chEl('.ch-verlauf').addEventListener('click', ev => {
   const b = ev.target.closest('[data-antwort]'); if (b) chSchicken(b.textContent, [], b.dataset.antwort);
 });
 setInterval(() => { if (ansicht === 'chats' && !document.hidden) chZeigen(); }, 60000);   // was während des Offenseins zu alt wird, und „Heute“ nach Mitternacht
-chEl('.ch-zurueck').addEventListener('click', () => { if (schmal.matches && history.state?.chat) { perPfeil = true; return history.back(); } CH.drin = false; chZeigen(); });
+chEl('.ch-zurueck').addEventListener('click', () => { CH.perTaste = true; if (schmal.matches && history.state?.chat) return history.back(); chZurListe(); });
 chEl('.ch-wer').addEventListener('click', () => { if (chApp && !chGruppe(CH.offen)) chApp.postMessage({ was: 'bot', chat: CH.offen }); });
 chEl('.ch-anruf').addEventListener('click', () => { chTa.blur(); chApp.postMessage({ was: 'anruf', chat: CH.offen }); });
 chEl('.ch-erwaehnen').addEventListener('click', ev => {
@@ -6728,7 +6742,11 @@ function chAnhang(a) {
   return el;
 }
 function chGewaehltZeigen() {
-  chEl('.ch-gewaehlt').replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
+  const wahl = chEl('.ch-gewaehlt'), waren = wahl.children.length;
+  wennNeu(wahl, JSON.stringify(CH.gewaehlt.map(f => f.name)), () => {
+    wahl.replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
+    for (const b of [...wahl.children].slice(waren)) hereingleiten(b, 0, 8);
+  });
   chEl('.ch-eingabe button[type=submit]').disabled = !(chTa.value.trim() || CH.gewaehlt.length);
   chEl('.ch-anruf').hidden = !chApp || !!(chTa.value.trim() || CH.gewaehlt.length);
 }
