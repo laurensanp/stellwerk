@@ -2190,7 +2190,7 @@ function dauer(s) {
   if (s < 60) return s + ' s';
   if (s < 3600) return Math.floor(s / 60) + ' min';
   if (s < 86400) return Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
-  return Math.floor(s / 86400) + ' Tage ' + Math.floor(s % 86400 / 3600) + ' h';
+  return anzahl(Math.floor(s / 86400), 'Tag ', 'Tage ') + Math.floor(s % 86400 / 3600) + ' h';
 }
 
 // Sitzung abgelaufen: jede Antwort 401 führt zur Anmeldung, danach zurück hierher
@@ -4407,7 +4407,7 @@ function updatesZeigen(d) {
   }
   const n = d.projekte.filter(u => u.neu).length, w = document.getElementById('n-updates');
   w.textContent = n || ''; w.classList.toggle('neu', n > 0);
-  w.parentElement.title = n ? n + ' Projekte haben einen neueren Stand auf GitHub' : '';
+  w.parentElement.title = n ? anzahl(n, 'Projekt hat', 'Projekte haben') + ' einen neueren Stand auf GitHub' : '';
 }
 document.querySelector('#a-updates [data-x="pruefen"]').addEventListener('click', async ev => {
   ev.target.disabled = true; ev.target.textContent = 'Prüft …';
