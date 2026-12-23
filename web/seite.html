@@ -1419,6 +1419,7 @@
     & button:focus-visible, & summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
     & [hidden] { display: none; }
     & .ico { color: inherit; }
+    --text-schrift: system-ui, -apple-system, "Segoe UI", sans-serif; font-family: var(--text-schrift);   /* Aufbau wie die Claude-App, Blasen wie iMessage */
     & .glas { background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante); }
 
     /* Liste */
@@ -1448,24 +1449,25 @@
     & .ch-bild.haufen i { --k: calc(var(--g) * .52); transform: translate(calc(var(--x) * var(--g)), calc(var(--y) * var(--g))); }
 
     /* Verlauf: Kopf und Eingabe schweben, der Text läuft darunter durch */
-    & .ch-scroll { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-color: #5b6780 transparent; }
-    & .ch-kopf { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(max-content, 1fr); gap: 8px; align-items: center; padding: 6px 12px 10px; }   /* ein langer Name rückt nach links statt unter die Ringe */
+    & .ch-scroll { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: none; display: flex; flex-direction: column; scrollbar-color: #5b6780 transparent; }   /* none: sonst federten Kopf und Eingabefeld am Ende mit */
+    & .ch-kopf { position: sticky; top: 0; z-index: 3; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) max-content; gap: 12px; align-items: center; padding: 6px 12px 10px; }
     & .ch-kopf::before { content: ""; position: absolute; inset: 0 0 -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--grund) 60%, transparent); }
-    & .ch-wer { grid-column: 2; min-width: 0; display: grid; grid-template-columns: minmax(0, auto); justify-items: center; gap: 1px; }
-    & .ch-wer .ch-bild { --g: 26px; }
-    & .ch-titel { box-sizing: border-box; max-width: min(40vw, 100%); padding: 2px 8px; border-radius: 11px; font-weight: 600; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    & .ch-kopf .rechts { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-    & .ch-zurueck { display: none; grid-area: 1 / 1; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    & .ch-wer { grid-column: 2; min-width: 0; display: flex; align-items: center; gap: 9px; }
+    & .ch-wer .ch-bild { --g: 30px; }
+    & .ch-titel { min-width: 0; font-weight: 600; font-size: 17px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .ch-kopf .rechts { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; border-radius: 22px; }
+    & .ch-kopf .rechts summary { height: 44px; min-width: 44px; border-radius: 22px; }
+    & .ch-zurueck { display: none; grid-area: 1 / 1; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
     & .ch-zurueck .ico, & .mehr .ico { width: 20px; height: 20px; stroke-width: 2.2; }
     & .mehr summary { justify-content: center; height: 40px; min-width: 40px; padding: 0 9px; border-radius: 20px; color: #fff; }
     & .mehr summary:hover, & .mehr[open] summary { background: var(--flaeche-3); }
     & .mehr.leer { display: none; }
-    & .ch-ringe summary { gap: 4px; }
-    & .ch-ring { position: relative; width: 22px; height: 22px; flex: none; }
+    & .ch-ringe summary { gap: 5px; }
+    & .ch-ring { position: relative; width: 26px; height: 26px; flex: none; }
     & .ch-ring svg { display: block; width: 100%; height: 100%; }
     & .ch-ring circle { fill: none; stroke-width: 2.5; }
     & .ch-ring .spur { stroke: rgba(118,118,128,.4); }
-    & .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 8px/1 system-ui, sans-serif; color: #fff; }
+    & .ch-ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 9px/1 system-ui, sans-serif; color: #fff; }
 
     /* Menüs */
     & .mehr-menue { width: max-content; min-width: 230px; max-width: 78vw; padding: 6px; border: 0; border-radius: 22px; font-size: 16px; background: color-mix(in srgb, #2a2b30 94%, transparent); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
@@ -1523,11 +1525,11 @@
     & .ich .ch-at { background: rgba(255,255,255,.22); color: #fff; }
     & button.ch-at { cursor: pointer; }
     & button.ch-at:hover:not(:disabled) { text-decoration: underline; background: color-mix(in srgb, var(--akzent) 28%, transparent); }
-    & .ch-anhang img { display: block; max-width: min(240px, 100%); max-height: 320px; border-radius: 16px; }
+    & .ch-anhang img { display: block; max-width: min(240px, 100%); max-height: 320px; box-sizing: border-box; border: 1px solid rgba(255,255,255,.14); border-radius: 22px; }
     & .ch-anhang > a { display: block; padding: 9px 14px; border-radius: 18px; background: var(--fremd); color: #fff; font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
     & .ich .ch-anhang > a { background: var(--eigen); }
     & .ch-tun { flex: none; align-self: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--zwei); line-height: 1; opacity: 0; cursor: pointer; }
-    & .zeile:hover .ch-tun, & .ch-tun:focus-visible { opacity: 1; }
+    & .ch-tun:focus-visible { opacity: 1; } @media (hover: hover) { & .zeile:hover .ch-tun { opacity: 1; } }   /* am Handy blieb er nach dem Antippen stehen, dort öffnet langes Drücken das Menü */
     & .ch-tun:hover { background: var(--fremd); color: #fff; }
     & .unter { align-self: flex-end; padding-right: 6px; font-weight: 500; font-size: 11px; line-height: 14px; color: var(--zwei); }
 
@@ -1548,7 +1550,7 @@
     & .ch-knoepfe button, & .ch-erwaehnen button, & .ch-gewaehlt button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
     & .ch-gewaehlt button { display: flex; align-items: center; gap: 6px; max-width: 240px; font-weight: 400; } & .ch-gewaehlt span { overflow: hidden; text-overflow: ellipsis; }
     & :is(.ch-knoepfe, .ch-erwaehnen, .ch-gewaehlt) button:hover:not(:disabled), & .ch-zurueck:hover { background: var(--flaeche-3); }
-    & .ch-schritt { padding-left: 6px; font-size: 12px; line-height: 16px; color: var(--zwei); }
+    & .ch-schritt { padding: 4px 0 2px 6px; font-size: 15px; line-height: 20px; color: var(--zwei); }
     & .ch-schritt.gruppe { padding-left: 40px; }
     & .ch-tippt { display: flex; align-items: flex-end; gap: 6px; padding: 8px 0 7px 6px; }
     & .ch-tippt.gruppe { padding-left: 0; }
@@ -1571,23 +1573,23 @@
     & .ch-antwort b { font-weight: 600; }
     & .ch-antwort small { color: var(--zwei); }
     & .ch-antwort button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--zwei); cursor: pointer; }
-    & .ch-eingabe { display: flex; align-items: flex-end; gap: 8px; padding: 0; border: 0; }
-    & .ch-plus summary { width: 40px; padding: 0; border-radius: 50%; }
+    & .ch-eingabe { display: flex; align-items: flex-end; gap: 4px; padding: 6px; border: 0; border-radius: 28px; }
+    & .ch-plus summary, & .ch-anruf { background: rgba(255,255,255,.08); color: #fff; }
+    & .ch-plus summary { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
     & .ch-plus .ico { transition: transform .2s; }
     & .ch-plus.an .ico { transform: rotate(45deg); }
-    & .ch-feld { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 20px; }
-    & .ch-feld:focus-within { outline: 1px solid var(--linie); }
-    @media (hover: hover) { & .ch-feld:has(textarea:focus) { outline: 2px solid var(--akzent); } }   /* der Rahmen gehört ums ganze Feld, nicht um den Text darin; am Handy zeigt die Tastatur den Fokus */
-    & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; min-height: 40px; max-height: 152px; padding: 9px 6px 9px 16px; border: 0; border-radius: 20px; outline: 0 !important; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
+    & .ch-feld { flex: 1; min-width: 0; display: flex; align-items: flex-end; }
+    @media (hover: hover) { & .ch-eingabe:has(textarea:focus) { outline: 2px solid var(--akzent); } }   /* der Rahmen gehört ums ganze Feld, nicht um den Text darin; am Handy zeigt die Tastatur den Fokus */
+    & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; max-height: 154px; padding: 11px 8px; border: 0; border-radius: 20px; outline: 0 !important; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
     & .ch-feld textarea::placeholder { color: var(--drei); }
-    & .ch-senden { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
+    & .ch-senden { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
     & .ch-senden:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 88%, #fff); }
     & .ch-senden:disabled { display: none; }
-    & .ch-anruf { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--zwei); }
+    & .ch-anruf { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
     & .ch-anruf:disabled { opacity: .4; }
     & .ch-nochmal { align-self: flex-end; padding: 0 6px 0 0; font-weight: 500; font-size: 11px; line-height: 14px; color: var(--rot); }
     @media (hover: none) { & .stapel { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }   /* langes Drücken öffnet das Menü statt Text zu markieren */
-    & .ch-senden .ico { width: 18px; height: 18px; stroke-width: 2.8; }
+    & .ch-senden .ico { width: 21px; height: 21px; stroke-width: 2.4; }
     & .ch-aus { display: grid; justify-items: center; gap: 8px; padding: 6px 0; font-size: 15px; color: var(--zwei); }
     & .ch-aus button { height: 38px; padding: 0 18px; border-radius: 19px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; cursor: pointer; }
     & :is(.ch-antwort, .ch-eingabe, .ch-aus, .ch-frage)[hidden] { display: none; }
@@ -1634,7 +1636,7 @@
   @media (max-width: 860px) {
     #a-chats.ansicht:not([hidden]) { height: auto; display: block; }
     #a-chats.ansicht .ch-rahmen { grid-template-columns: minmax(0, 1fr);
-      & .glas { background: color-mix(in srgb, #34353b 94%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }   /* fast deckend statt weichgezeichnet: der Verlauf scrollt darunter */
+      & .glas { background: color-mix(in srgb, #2a2a2c 95%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }   /* fast deckend statt weichgezeichnet: der Verlauf scrollt darunter */
       & .ch-links { border: 0; }
       & .ch-suche { margin-right: 0; }
       & .ch-liste { padding-right: 0; }
@@ -1944,10 +1946,10 @@
     <div class="ch-scroll">
       <div class="ch-kopf">
         <button type="button" class="ch-zurueck glas" aria-label="Zur Liste"><svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg></button>
-        <div class="ch-wer"><span class="ch-bild"></span><b class="ch-titel glas"></b></div>
-        <div class="rechts">
-          <details class="mehr ch-ringe leer"><summary class="glas"></summary><div class="mehr-menue"></div></details>
-          <details class="mehr ch-drei"><summary class="glas" aria-label="Mehr" title="Mehr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="p-drei" d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/><path class="p-uhr" d="M12 4a8 8 0 1 0 5.700 2.300M12 4v3.500M12 12L9 9" hidden/></svg></summary><div class="mehr-menue">
+        <div class="ch-wer"><span class="ch-bild"></span><b class="ch-titel"></b></div>
+        <div class="rechts glas">
+          <details class="mehr ch-ringe leer"><summary></summary><div class="mehr-menue"></div></details>
+          <details class="mehr ch-drei"><summary aria-label="Mehr" title="Mehr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="p-drei" d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/><path class="p-uhr" d="M12 4a8 8 0 1 0 5.700 2.300M12 4v3.500M12 12L9 9" hidden/></svg></summary><div class="mehr-menue">
             <section><button type="button" class="ch-verdichten"></button></section>
             <section role="group" aria-label="Selbstlöschende Nachrichten"><h3>Selbstlöschende Nachrichten</h3><button type="button" role="menuitemradio" data-frist="0">Aus</button><button type="button" role="menuitemradio" data-frist="86400">24 Stunden</button><button type="button" role="menuitemradio" data-frist="604800">7 Tage</button><button type="button" role="menuitemradio" data-frist="7776000">90 Tage</button></section>
           </div></details>
@@ -1960,10 +1962,10 @@
         <div class="ch-antwort glas" hidden><span><b></b><small></small></span><button type="button" aria-label="Antwort abbrechen"><svg class="ico" aria-hidden="true"><use href="#i-kreuz"/></svg></button></div>
         <div class="ch-aus" hidden><span></span><button type="button">Einschalten</button></div>
         <form class="ch-frage" hidden></form>
-        <form class="ch-eingabe">
-          <details class="mehr ch-plus"><summary class="glas" aria-label="Anhängen" title="Anhängen: höchstens 4 Dateien, zusammen 10 MB"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></summary><div class="mehr-menue"><button type="button" data-plus="image/*">Fotos</button><button type="button" data-plus="">Datei</button><button type="button" data-plus="@">Erwähnen</button></div></details>
+        <form class="ch-eingabe glas">
+          <details class="mehr ch-plus"><summary aria-label="Anhängen" title="Anhängen: höchstens 4 Dateien, zusammen 10 MB"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></summary><div class="mehr-menue"><button type="button" data-plus="image/*">Fotos</button><button type="button" data-plus="">Datei</button><button type="button" data-plus="@">Erwähnen</button></div></details>
           <input type="file" multiple hidden>
-          <div class="ch-feld glas"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" class="ch-senden" aria-label="Senden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button type="button" class="ch-anruf" aria-label="Sprachmodus" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg></button></div>
+          <div class="ch-feld"><textarea rows="1" aria-label="Nachricht"></textarea><button type="submit" class="ch-senden" aria-label="Senden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button type="button" class="ch-anruf" aria-label="Sprachmodus" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg></button></div>
         </form>
       </div>
     </div>
@@ -2885,7 +2887,7 @@ function lkZeigen(d) {
       b.addEventListener('click', () => lkSenden({ id: k.id, farbe: f }, farbe)); palette.append(b);
     }
     farbe.addEventListener('click', () => { palette.hidden = !palette.hidden; farbe.setAttribute('aria-expanded', String(!palette.hidden)); });
-    weg.type = 'button'; weg.setAttribute('aria-label', k.name + ' trennen'); weg.addEventListener('click', () => lkSenden({ id: k.id, weg: true }, weg));
+    weg.type = 'button'; weg.setAttribute('aria-label', k.name + ' trennen'); weg.addEventListener('click', () => { if (confirm(`Kalender „${k.name}“ trennen? Seine Termine verschwinden aus dem Stellwerk, im Kalender selbst bleiben sie.`)) lkSenden({ id: k.id, weg: true }, weg); });
     if (k.leute?.length || k.wer) {
       const wer = knoten('select'), wahl = (wert, text) => { const o = knoten('option', '', text); o.value = wert; wer.append(o); };
       wahl('', 'Alle Termine');
@@ -4860,6 +4862,7 @@ const zuBaum = k => fliegen(() => baumHolen(k));
 function baumHolen(k) {
   if (!planung) return;
   if (sicht === 'liste') { listeMerken('p' + k); listeZeichnen(); return sichtEl.liste.querySelector('.p-projekt[open]')?.scrollIntoView({ block: 'nearest' }); }
+  if (sicht === 'zeit') { filterFuellen(); projektFilter.value = 'p' + k; return sichtZeichnen(); }   // dort gibt es keinen Baum: auf das Projekt filtern
   const lage = planung.baeume[k], el = welt.querySelector(`.baum[data-k="${CSS.escape(k)}"]`);
   if (!lage || !el) return;
   filterFuer(k);
@@ -6817,11 +6820,15 @@ function chUnten() {
 // Verkleinert die App die Seite nicht für die Tastatur (und Safari tut es nie), läge das Eingabefeld darunter: dann hier auf den sichtbaren Teil kürzen
 const chSicht = window.visualViewport;
 function chPlatz() {
-  const h = Math.round(chSicht.height * chSicht.scale), auf = ansicht === 'chats' && schmal.matches && CH.drin && innerHeight - h > 120, k = chEl('.ch-rahmen').style;
+  const h = Math.round(chSicht.height * chSicht.scale), auf = ansicht === 'chats' && schmal.matches && CH.drin && innerHeight - h > 120 && !!document.activeElement?.closest('.ch-rahmen textarea, .ch-rahmen input'), k = chEl('.ch-rahmen').style;
   if (auf) { if (scrollY) scrollTo(0, 0); k.setProperty('--platz', h + 'px'); k.setProperty('--oben', chSicht.offsetTop + 'px'); k.paddingBottom = 0; }
   else for (const e of ['--platz', '--oben', 'padding-bottom']) k.removeProperty(e);
 }
-if (chSicht) for (const t of ['resize', 'scroll']) chSicht.addEventListener(t, chPlatz);
+if (chSicht) {
+  for (const t of ['resize', 'scroll']) chSicht.addEventListener(t, chPlatz);
+  // iOS meldet das Schließen der Tastatur nicht immer: ohne aktives Feld gilt wieder die ganze Höhe
+  chEl('.ch-rahmen').addEventListener('focusout', () => setTimeout(chPlatz)); chEl('.ch-rahmen').addEventListener('focusin', () => setTimeout(chPlatz));
+}
 // Wie in iMessage: den Verlauf mit dem Finger bis ans Eingabefeld hinunterziehen schließt die Tastatur
 let chZieh = null;
 chEl('.ch-scroll').addEventListener('touchstart', ev => { chZieh = ev.touches?.length === 1 && !ev.target.closest('.ch-unten') && chTa === document.activeElement ? ev.touches[0].clientY : null; }, { passive: true });
@@ -6966,6 +6973,7 @@ chEl('.ch-einrichten').addEventListener('submit', ev => {
   ev.target.hidden = true; chTrennen(); Object.assign(CH, { abgelehnt: false, fehler: '', warte: 1000 }); chVerbinden();
 });
 chEl('.ch-trennen').addEventListener('click', () => {
+  if (!confirm('Chats trennen? Das Zugangs-Token wird hier gelöscht und muss danach neu eingetragen werden.')) return;
   localStorage.removeItem('chats-token'); chToken = ''; chTrennen();
   Object.assign(CH, chLeer(), { abgelehnt: false, fehler: '' }); chZeigen();
 });
