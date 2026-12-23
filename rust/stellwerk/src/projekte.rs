@@ -49,7 +49,7 @@ pub struct Zustand {
     projekt_pids: HashSet<u32>,
     /// Port -> Antwort von /api/status; selten fragen, sonst füllt jede Abfrage das Log des Projekts
     status: HashMap<u16, (Instant, Value)>,
-    /// Projekt -> (PID von cloudflared, Adresse); einmal pro cloudflared-Prozess das ganze Log lesen
+    /// Projekt -> (PID von cloudflared, Adresse); das ganze Log nur lesen, bis cloudflared eine Minute läuft
     tunnel: HashMap<String, (u32, Option<String>)>,
     texte: HashMap<PathBuf, (SystemTime, Arc<str>)>,
     /// Projekt -> läuft, aus der letzten Abfrage
@@ -357,7 +357,8 @@ impl Projekte {
     }
 
     fn tunnel_adresse(&self, projekt: &str, procs: &[&Value], log: Option<&PathBuf>) -> Option<String> {
-        let cf = procs.iter().find(|p| text(p, "name").eq_ignore_ascii_case("cloudflared.exe")).map(|p| pid(p))?;
+        let p = procs.iter().find(|p| text(p, "name").eq_ignore_ascii_case("cloudflared.exe"))?;
+        let cf = pid(p);
         let log = log?;
         if let Some((p, a)) = self.z().tunnel.get(projekt)
             && *p == cf
@@ -366,7 +367,10 @@ impl Projekte {
         }
         let t = std::fs::read(log).ok()?;
         let a = TUNNEL.find_iter(&String::from_utf8_lossy(&t)).last().map(|m| m.as_str().to_owned());
-        self.z().tunnel.insert(projekt.into(), (cf, a.clone()));
+        // in der ersten Minute steht oft noch keine Adresse im Log oder die vom vorigen Lauf
+        if p["sek"].as_u64().unwrap_or(0) >= 60 {
+            self.z().tunnel.insert(projekt.into(), (cf, a.clone()));
+        }
         a
     }
 
@@ -729,6 +733,21 @@ mod tests {
         assert_eq!(status_holen(port), json!({"ok": 1}));
         drop(t.join());
         assert_eq!(status_holen(port), Value::Null); // niemand lauscht mehr
+    }
+
+    #[test]
+    fn tunnel_erst_nach_dem_start_gemerkt() {
+        let log = std::env::temp_dir().join(format!("stellwerk-tunnel-{}.log", std::process::id()));
+        let p = Projekte::neu(Path::new("."));
+        let a = |sek: u32| p.tunnel_adresse("x", &[&json!({"name": "cloudflared.exe", "pid": 5, "sek": sek})], Some(&log));
+        std::fs::write(&log, "gestern https://alt.trycloudflare.com\n").unwrap();
+        a(1); // die neue Adresse steht noch nicht da
+        std::fs::write(&log, "gestern https://alt.trycloudflare.com\nheute https://neu.trycloudflare.com\n").unwrap();
+        assert_eq!(a(4).as_deref(), Some("https://neu.trycloudflare.com"));
+        a(60);
+        std::fs::write(&log, "").unwrap();
+        assert_eq!(a(90).as_deref(), Some("https://neu.trycloudflare.com"), "danach nicht mehr das ganze Log lesen");
+        let _ = std::fs::remove_file(&log);
     }
 
     #[test]
