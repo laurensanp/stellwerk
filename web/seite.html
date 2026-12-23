@@ -5120,9 +5120,7 @@ function zettelForm(z, s, k) {
     const weg = knoten('button', 'weg halt', 'Löschen'); weg.type = 'button';
     weg.addEventListener('click', () => {
       if (!confirm(`„${z.titel}“ löschen?`)) return;
-      planung.karten.splice(planung.karten.indexOf(z), 1);
-      rueckAnbieten(`„${z.titel}“ gelöscht`);
-      brettZeichnen(); planungSpeichern();
+      karteLoeschen(z);
     });
     knoepfe.append(weg);
   }
@@ -5551,7 +5549,7 @@ $(planA, 'button[data-x="ordnen"]').addEventListener('click', ev => {
 // @rueck-js: Rückgängig in der Planung
 // Statt vor jeder einzelnen Änderung merken: rueckBasis ist der zuletzt gespeicherte Stand. planungSpeichern() legt ihn
 // auf den Stapel, bevor die Änderung rausgeht; so kann keine Stelle das Merken vergessen.
-let rueckStapel = [], vorStapel = [], rueckBasis = null, rueckObjekt = null, rueckStill = false;
+let rueckStapel = [], vorStapel = [], rueckBasis = null, rueckObjekt = null, rueckStill = false, rueckTun = null;
 const rueckStand = () => structuredClone({ karten: planung.karten, baeume: planung.baeume });
 // Neuer Stand vom Server (Laden, Abgleich, 409): Stapel leeren, sonst stellte Strg+Z fremde Änderungen zurück
 planA.addEventListener('karte-neu', () => {
@@ -5560,6 +5558,7 @@ planA.addEventListener('karte-neu', () => {
 });
 function rueckMerken() {
   if (!planung || planung !== rueckObjekt) return;
+  if (rueckTun === rueckgaengig) rueckAngebot.hidden = true;   // sonst nähme der Knopf diese Änderung zurück
   if (rueckBasis && !rueckStill) { rueckStapel.push(rueckBasis); if (rueckStapel.length > 20) rueckStapel.shift(); vorStapel = []; }   // echte Änderung: Wiederholen verfällt
   rueckStill = false;
   rueckBasis = rueckStand();
@@ -5588,6 +5587,7 @@ rueckAngebot.setAttribute('role', 'status');
 $(planA, '.planung-meldung').after(rueckAngebot);
 let rueckUhr;
 function rueckAnbieten(text, tun = rueckgaengig) {
+  rueckTun = tun;
   const k = knoten('button', '', 'Rückgängig'); k.type = 'button'; k.addEventListener('click', () => { rueckAngebot.hidden = true; tun(); });
   rueckAngebot.replaceChildren(knoten('span', '', text), k); rueckAngebot.hidden = false;
   clearTimeout(rueckUhr); rueckUhr = setTimeout(() => { rueckAngebot.hidden = true; }, 10000);
