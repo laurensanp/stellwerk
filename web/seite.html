@@ -20,7 +20,8 @@
   /* Grundgerüst; Aussehen siehe @dunkel am Ende. */
   * { box-sizing: border-box; }
   /* Fester Rahmen: Kopf und Leiste stehen, nur die Pultfläche rechts scrollt; die Leiste hat ihren eigenen Scrollbalken */
-  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body { margin: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);   /* iPhone quer: neben der Aussparung */
+    height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   .kopf { flex: none; }
 
   .kopf { display: flex; align-items: center; gap: 20px; }
@@ -1645,7 +1646,7 @@
       & .ch-zurueck { display: grid; }
     }
     /* offener Chat über die ganze Höhe wie in der App, ohne Kopf und Reiter */
-    #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: var(--oben, 0px) 0 auto; height: var(--platz, 100%); box-sizing: border-box; z-index: 40; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--grund); }
+    #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: var(--oben, 0px) 0 auto; height: var(--platz, 100%); box-sizing: border-box; z-index: 40; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--grund); }
     body:has(#a-chats:not([hidden]) .ch-rahmen.drin) :is(.reiter, .kopf) { display: none; }
   }
   /* Abhaken direkt in der Listenzeile */
