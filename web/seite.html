@@ -1589,6 +1589,10 @@
   @keyframes ch-tippen { 0%, 50%, 100% { opacity: .35; } 25% { opacity: 1; } }
   @media (prefers-reduced-motion: no-preference) {
     #a-chats .punkte i { animation: ch-tippen .84s linear infinite; }
+    #a-chats .ch-antwort { animation: auftauchen .2s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats .ch-senden { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); }
+    #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary) { transition: transform .15s, background-color .15s; }
+    #a-chats :is(.ch-senden, .ch-knoepfe button, .ch-anruf, .ch-plus summary):active { transform: scale(.92); }
     #a-chats .punkte i:nth-child(2) { animation-delay: .125s; }
     #a-chats .punkte i:nth-child(3) { animation-delay: .25s; }
   }
@@ -6327,7 +6331,7 @@ function chSchicken(text, anhaenge = [], antwort_auf = null, chat = CH.offen) {
   const a = { id: 'aus-' + Date.now() + Math.random(), chat, text, anhaenge, antwort_auf, zeit: Date.now() / 1000, versuche: 0, bekannt: CH.nachrichten.filter(m => m.von === 'ich').map(m => m.id) };
   CH.aus.push(a);
   if (CH.verbunden) chAb(a); else { CH.warte = 1000; chVerbinden(); }
-  chMerken(); CH.runter = true; chZeigen(); CH.runter = false;   // nach dem Senden immer ans Ende
+  chMerken(); CH.runter = true; chZeigen(); CH.runter = false; if (chat === CH.offen) chHalten();   // nach dem Senden immer ans Ende
 }
 function chAb(a) {
   const s = CH.sock; a.versuche++; a.geschickt = true;
@@ -6353,7 +6357,7 @@ function chEmpfangen(e) {
   else if (e.typ === 'nachricht' && e.nachricht) {
     const n = e.nachricht, k = n.von + ':' + n.chat; delete CH.entwuerfe[n.id]; CH.ersetzen.delete(n.id); delete CH.schritte[k];
     if (CH.endet[k]) { clearTimeout(CH.endet[k]); delete CH.endet[k]; CH.tippt.delete(k); }   // die Punkte gehen im selben Zug, sonst spränge der Verlauf
-    const i = CH.aus.findIndex(a => a.geschickt && chIst(a, n)); if (i >= 0) { CH.aus.splice(i, 1); chMerken(); }
+    const i = CH.aus.findIndex(a => a.geschickt && chIst(a, n)); if (i >= 0) { CH.aus.splice(i, 1); chMerken(); chBestaetigt.add(n.id); }
     CH.nachrichten.push(n);
     if (n.von !== 'ich' && n.art !== 'system' && !(ansicht === 'chats' && CH.offen === n.chat && !document.hidden)) CH.ungelesen.add(n.chat);
   } else if (e.typ === 'delta' && e.id) {
@@ -6424,6 +6428,8 @@ function chRingeZeigen() {
   $(el, '.mehr-menue').replaceChildren(...texte.map(t => knoten('p', '', t)));
 }
 setInterval(chRingeZeigen, 60000);   // abgelaufene Fenster zurück auf 0
+let chGezeichnet = '';   // der Chat, dessen Zeilen gerade stehen
+const chBestaetigt = new Set();   // eigene Nachrichten, die schon als „Wird gesendet“ dastanden: sie erscheinen nicht noch einmal
 let chZeilen = new Map();   // Zeilen des Verlaufs, die noch stimmen: sie bleiben stehen, statt bei jedem Ereignis alle neu zu entstehen
 function chZeigen() {
   const token = !!chToken, form = chEl('.ch-einrichten');
@@ -6456,10 +6462,12 @@ function chZeigen() {
   chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
   chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
   const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
-  const ende = liste.findLast(m => m.art !== 'system'), teile = [], neueZeilen = new Map();
+  const ende = liste.findLast(m => m.art !== 'system'), teile = [], neueZeilen = new Map(), neu = [];
   const zeig = (id, stand, bauen) => {   // gleicher Stand: dieselbe Zeile wie eben
     stand = bots + c + JSON.stringify(stand);
     const alt = chZeilen.get(id), z = alt?.stand === stand ? alt : { stand, el: bauen() };
+    if (!alt && !/^(unter|tag|schritt|frist)/.test(id) && !chBestaetigt.has(id)) neu.push(z.el);
+    else if (alt && alt !== z) { const t = $(z.el, '.tap'); if (t && t.textContent !== $(alt.el, '.tap')?.textContent) neu.push(t); }
     neueZeilen.set(id, z); teile.push(z.el);
   };
   const text = (id, klasse, t) => zeig(id, [klasse, t], () => knoten('li', klasse, t));
@@ -6494,6 +6502,12 @@ function chZeigen() {
   chZeilen = neueZeilen;
   const bleibt = new Set(teile); for (const el of [...v.children]) if (!bleibt.has(el)) el.remove();
   let stelle = v.firstChild; for (const el of teile) if (el === stelle) stelle = stelle.nextSibling; else v.insertBefore(el, stelle);
+  if (chGezeichnet === c && neu.length < 5 && !wenigBewegung.matches) for (const el of neu) {   // nur was dazukommt, nicht der ganze Verlauf beim Öffnen
+    const rechts = el.classList.contains('ich'), tap = el.classList.contains('tap');
+    el.style.transformOrigin = tap ? 'center' : rechts ? 'bottom right' : 'bottom left';
+    el.animate([{ opacity: 0, transform: tap ? 'scale(.4)' : 'translateY(10px) scale(.94)' }, { opacity: 1, transform: 'none' }], WEICH);
+  }
+  chGezeichnet = c;
   // Eingabe
   chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
   if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
@@ -6531,9 +6545,11 @@ function chZeile(m, gruppe, erste, letzte) {
   reihe.append(stapel, tun); li.append(reihe); return li;
 }
 function chOeffnen(c, perGeste) {
+  const gleiten = !perGeste && !wenigBewegung.matches && (c !== CH.offen || !CH.drin);   // die Geste bewegt schon das System
   if (schmal.matches && !perGeste && history.state?.chat !== c) history.pushState({ detail: true, chat: c }, '');   // die Zurück-Geste führt in den vorigen Chat oder die Liste
   if (c !== CH.offen) { CH.antwort = null; CH.erwaehnen = false; }
   CH.offen = c; CH.drin = true; CH.ungelesen.delete(c); CH.runter = true; chZeigen(); CH.runter = false;
+  if (gleiten) chEl('.ch-scroll').animate([{ opacity: 0, transform: `translateX(${schmal.matches ? 40 : 0}px)` }, { opacity: 1, transform: 'none' }], WEICH);
   if (!schmal.matches) chTa.focus();
 }
 chEl('.ch-liste').addEventListener('click', ev => { const b = ev.target.closest('[data-chat]'); if (b) chOeffnen(b.dataset.chat); });
@@ -6556,7 +6572,7 @@ chEl('.ch-verlauf').addEventListener('contextmenu', ev => {
 });
 // Finger: lang drücken öffnet dasselbe Menü (iOS meldet Webseiten kein contextmenu), nach rechts ziehen antwortet
 let chZug = null;
-const chZugEnde = () => { if (!chZug) return; clearTimeout(chZug.uhr); chZug.el.style.transform = ''; chZug = null; };
+const chZugEnde = () => { if (!chZug) return; clearTimeout(chZug.uhr); const { el } = chZug, von = el.style.transform; el.style.transform = ''; chZug = null; if (von && !wenigBewegung.matches) el.animate([{ transform: von }, { transform: 'none' }], WEICH); };
 chEl('.ch-verlauf').addEventListener('touchstart', ev => {
   chZugEnde();
   const el = ev.target.closest('.stapel'), id = el?.closest('[data-id]')?.dataset.id, { clientX: x, clientY: y } = ev.touches[0];
@@ -6589,10 +6605,16 @@ chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
 // Wer hochgescrollt hat, bleibt, wo er ist. Versteckt (Höhe 0) zählt nicht, sonst ginge das Kleben beim Wechsel verloren
 // Ein Scrollen, bei dem sich zugleich die Höhe ändert, kommt von der Tastatur, nicht vom Finger: es löst das Kleben nicht
 CH.kleben = true;
-let chMass = '';
+let chMass = '', chHalt = 0;
+// Nach dem Senden kurz festhalten: iOS verschiebt den Verlauf, wenn sich Feld und Tastatur zugleich ändern. Ein Finger oder das Mausrad löst sofort
+function chHalten() {
+  const lief = chHalt > performance.now(); chHalt = performance.now() + 700; if (lief) return;
+  requestAnimationFrame(function halten() { if (performance.now() > chHalt) return; CH.kleben = true; chUnten(); requestAnimationFrame(halten); });
+}
+for (const t of ['touchstart', 'wheel']) chEl('.ch-scroll').addEventListener(t, () => { chHalt = 0; }, { passive: true });
 const chMessen = r => r.clientHeight + '|' + r.scrollHeight;
 chEl('.ch-scroll').addEventListener('scroll', ev => {
-  const r = ev.currentTarget, m = chMessen(r), anders = m !== chMass; if (!r.clientHeight) return;
+  const r = ev.currentTarget, m = chMessen(r), anders = m !== chMass; if (!r.clientHeight || chHalt > performance.now()) return;
   chMass = m; if (!(anders && CH.kleben)) CH.kleben = r.scrollHeight - r.scrollTop - r.clientHeight < 40;
 });
 function chUnten() {
