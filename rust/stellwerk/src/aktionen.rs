@@ -76,18 +76,20 @@ pub fn konsole(befehl: &str, ordner: &str) -> Result<(), String> {
 
 fn stoppen(l: &Stellwerk, p: &Value) -> Result<(), String> {
     let ich = std::process::id();
-    let pids: Vec<String> =
-        liste(p, "prozesse").iter().filter(|x| x["pid"] != ich).flat_map(|x| ["/PID".into(), x["pid"].to_string()]).collect();
+    let pids: Vec<&Value> = liste(p, "prozesse").iter().map(|x| &x["pid"]).filter(|x| **x != ich).collect();
     if !pids.is_empty() {
-        lauf(Command::new("taskkill").arg("/F").args(pids), 30);
+        lauf(Command::new("taskkill").arg("/F").args(pids.iter().flat_map(|x| ["/PID".into(), x.to_string()])), 30);
     }
+    let mut alte = false;
     for _ in 0..20 {
-        if liste(&l.finde(text(p, "name"), true)?, "prozesse").is_empty() {
-            break;
+        let jetzt = l.finde(text(p, "name"), true)?;
+        if liste(&jetzt, "prozesse").is_empty() {
+            return Ok(());
         }
+        alte = liste(&jetzt, "prozesse").iter().any(|x| pids.contains(&&x["pid"]));
         std::thread::sleep(Duration::from_millis(250));
     }
-    Ok(())
+    if alte { Err("Es ließ sich nicht beenden. Es läuft vermutlich mit Admin-Rechten.".into()) } else { Ok(()) }
 }
 
 fn starten(p: &Value) -> Result<(), String> {
@@ -401,6 +403,30 @@ mod tests {
         let v = std::fs::read_to_string(l.ordner.join("verlauf.jsonl")).unwrap();
         assert!(v.contains("gestartet") && v.contains("gestoppt") && v.contains("Start fehlgeschlagen: Weder"));
         assert!(!v.contains("\"läuft\"") && !v.contains("\"beendet\""), "{v}");
+        let _ = std::fs::remove_dir_all(&basis);
+    }
+
+    /// Ein Prozess, den das Stellwerk nicht beenden darf (wie einer mit Admin-Rechten), gilt nicht als gestoppt
+    #[test]
+    fn stop_ohne_recht() {
+        use std::os::windows::io::AsRawHandle;
+        #[link(name = "advapi32")]
+        unsafe extern "system" {
+            fn ConvertStringSecurityDescriptorToSecurityDescriptorW(s: PCWSTR, version: u32, sd: *mut *mut std::ffi::c_void, n: *mut u32) -> i32;
+            fn SetKernelObjectSecurity(h: *mut std::ffi::c_void, was: u32, sd: *mut std::ffi::c_void) -> i32;
+        }
+        let (basis, l) = stellwerk("stop");
+        let exe = basis.join(r"local\app\attrappe.exe");
+        std::fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+        let mut k = Command::new(&exe).args(["-n", "60", "127.0.0.1"]).stdout(Stdio::null()).spawn().unwrap();
+        let mut sd = std::ptr::null_mut();
+        // jeder darf nur abfragen und warten
+        assert!(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(windows::core::w!("D:(A;;0x101000;;;WD)"), 1, &mut sd, std::ptr::null_mut()) } != 0);
+        assert!(unsafe { SetKernelObjectSecurity(k.as_raw_handle(), 4, sd) } != 0);
+        let r = aktion(&l, "app", "stop");
+        let lebt = k.try_wait().unwrap().is_none(); // als Admin beendet taskkill auch ihn
+        let _ = (k.kill(), k.wait());
+        assert_eq!(r.is_err(), lebt, "{r:?}");
         let _ = std::fs::remove_dir_all(&basis);
     }
 
