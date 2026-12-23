@@ -4787,6 +4787,8 @@ document.addEventListener('dragover', ev => {
 function verschieben(z, s, vorId) {
   const ks = planung.karten;
   ks.splice(ks.indexOf(z), 1);
+  // wie der Server beim Speichern; die Seite behielte sonst bis zum Neuladen die alte Zeit und schickte sie wieder mit
+  for (const [feld, spalte] of [['fertig', FERTIG], ['dran_seit', DRAN]]) z[feld] = s !== spalte ? null : z.spalte === s && z[feld] || Math.floor(Date.now() / 1000);
   z.spalte = s;
   const vor = vorId && ks.findIndex(x => x.id === vorId);
   if (vorId && vor >= 0) ks.splice(vor, 0, z);
