@@ -1498,7 +1498,7 @@
     & .zeile.ich { align-items: flex-end; }
     & .zeile.erste { padding-top: 8px; }
     & .zeile.markiert { background: rgba(255,255,255,.12); }
-    & .wer { margin: 0; padding: 0 0 2px 50px; font-size: 12px; line-height: 16px; color: var(--zwei); }
+    & .wer { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0 0 2px 50px; font-size: 12px; line-height: 16px; color: var(--zwei); }
     & .reihe { display: flex; align-items: flex-end; gap: 6px; max-width: min(100%, 700px); box-sizing: border-box; padding-right: 22px; }   /* mit dem Knopf (28 + 6) bleiben 56 px frei wie in der App */
     & .ich .reihe { flex-direction: row-reverse; padding: 0 0 0 22px; }
     & .reihe > .ch-bild { --g: 28px; }
@@ -1527,6 +1527,7 @@
     & button.ch-at { cursor: pointer; }
     & button.ch-at:hover:not(:disabled) { text-decoration: underline; background: color-mix(in srgb, var(--akzent) 28%, transparent); }
     & .ch-anhang img { display: block; max-width: min(240px, 100%); max-height: 320px; box-sizing: border-box; border: 1px solid rgba(255,255,255,.14); border-radius: 22px; }
+    & .ch-anhang { max-width: 100%; overflow-wrap: anywhere; }
     & .ch-anhang > a { display: block; padding: 9px 14px; border-radius: 18px; background: var(--fremd); color: #fff; font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
     & .ich .ch-anhang > a { background: var(--eigen); }
     & .ch-tun { flex: none; align-self: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--zwei); line-height: 1; opacity: 0; cursor: pointer; }
@@ -6372,7 +6373,7 @@ function chBild(c, el = knoten('span', 'ch-bild')) {
   const lage = wer.length === 2 ? CH_PAAR : CH_LAGE;
   el.classList.toggle('haufen', gruppe); el.classList.toggle('paar', gruppe && wer.length === 2); el.setAttribute('aria-hidden', 'true');
   el.replaceChildren(...wer.map((a, i) => {
-    const k = knoten('i', '', a.name[0]); k.style.setProperty('--farbe', a.farbe);
+    const k = knoten('i', '', [...a.name][0]); k.style.setProperty('--farbe', a.farbe);
     if (gruppe) { k.style.setProperty('--x', lage[i][0]); k.style.setProperty('--y', lage[i][1]); }
     return k;
   }));
@@ -6784,7 +6785,7 @@ chEl('.ch-verlauf').addEventListener('touchmove', ev => {
   if (!chZug.lang && !chZug.quer) {
     if (Math.hypot(dx, dy) < 10) return;
     clearTimeout(chZug.uhr);
-    if (dx < dy * 1.5) return chZugEnde();   // er scrollt
+    if (dx < dy * 1.5 || ev.target.closest('.ch-tab')?.scrollLeft > 0) return chZugEnde();   // er scrollt, auch eine breite Tabelle zurück
     chZug.quer = true;
   }
   ev.preventDefault();
