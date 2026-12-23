@@ -5879,12 +5879,12 @@ async function terminalHolen() {
 tEl('t-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const z = tEl('t-zeile'), text = z.value; z.value = '';
-  try { await post('/api/terminal-eingabe', { id: term.id, text }); terminalHolen(); }
-  catch (e) { z.value ||= text; terminalZustand('fehler', e.message); }
+  try { await post('/api/terminal-eingabe', { id: term.id, text }); terminalZustand('arbeitet', 'Läuft.'); terminalHolen(); }
+  catch (e) { z.value ||= text; terminalZustand('arbeitet', 'Eingabe nicht angekommen: ' + e.message); terminalHolen(); }   // er läuft weiter und wartet darauf; ist er schon zu Ende, sagt das die nächste Abfrage
 });
 tEl('t-stopp').addEventListener('click', async () => {
   if (!confirm('Installer von ' + term.p + ' abbrechen? Ein halbes Update kann das Projekt kaputt zurücklassen.')) return;
-  try { await post('/api/terminal-stopp', { id: term.id }); } catch (e) { terminalZustand('fehler', e.message); }
+  try { await post('/api/terminal-stopp', { id: term.id }); } catch (e) { terminalZustand('arbeitet', 'Nicht abgebrochen: ' + e.message); terminalHolen(); }
 });
 tEl('t-zu').addEventListener('click', () => {
   tEl('terminal').hidden = true; document.body.classList.remove('mit-terminal');
