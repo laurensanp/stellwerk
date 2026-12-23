@@ -1488,6 +1488,7 @@
     & .ch-menue .emojis button[aria-pressed="true"] { background: var(--akzent); }
 
     & .ch-verlauf { list-style: none; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; margin: 0; padding: 0 12px 6px; }
+    & .ch-verlauf:empty::before { content: "Noch keine Nachrichten"; margin: auto; font-size: 15px; color: var(--zwei); }
     & .ch-verlauf li { min-width: 0; }
     & .tag, & .ch-system { align-self: center; max-width: 100%; box-sizing: border-box; margin: 0; font-size: 12px; line-height: 16px; color: var(--zwei); text-align: center; overflow-wrap: anywhere; }
     & .tag { padding: 12px 0 2px; }
@@ -1565,7 +1566,7 @@
 
     /* Eingabe */
     & .ch-unten { position: sticky; bottom: 0; z-index: 3; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 4px 12px 14px; }
-    & .ch-unten::before { content: ""; position: absolute; inset: -6px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(transparent, var(--grund) 80%); }
+    & .ch-unten::before { content: ""; position: absolute; inset: -14px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(transparent, var(--grund) 30px); }
     & .ch-erwaehnen, & .ch-gewaehlt { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     & .ch-erwaehnen:empty, & .ch-gewaehlt:empty { display: none; }
     & .ch-antwort { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 6px; border-radius: 18px; }
@@ -1646,6 +1647,10 @@
       &:not(.drin) .ch-scroll, &.drin .ch-links { display: none; }
       & .ch-zurueck { display: grid; }
     }
+    /* Liste: „Einstellungen“ steht im Kopf statt der zweiten Suche, darunter keine leere Zeile */
+    body:has(#a-chats:not([hidden])) .kopf .suche { display: none; }
+    #a-chats .ansicht-kopf { min-height: 0; margin: 0; }
+    #a-chats .ansicht-kopf .seiten-tasten { position: fixed; z-index: 30; top: max(6px, env(safe-area-inset-top)); right: 16px; margin: 0; }
     /* offener Chat über die ganze Höhe wie in der App, ohne Kopf und Reiter */
     #a-chats.ansicht .ch-rahmen.drin { position: fixed; inset: var(--oben, 0px) 0 auto; height: var(--platz, 100%); box-sizing: border-box; z-index: 40; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--grund); }
     body:has(#a-chats:not([hidden]) .ch-rahmen.drin) :is(.reiter, .kopf) { display: none; }
@@ -6828,7 +6833,17 @@ function chUnten() {
 }
 // Verkleinert die App die Seite nicht für die Tastatur (und Safari tut es nie), läge das Eingabefeld darunter: dann hier auf den sichtbaren Teil kürzen
 const chSicht = window.visualViewport;
+let chVonApp = false;
+// Die App meldet Höhe und Dauer ihrer Tastatur. WebKit weiß dort nichts davon und schiebt deshalb auch nichts: nur diese eine Stelle macht Platz
+function chTastatur(h, dauer) {
+  chVonApp = true;
+  const k = chEl('.ch-rahmen').style;
+  k.transition = ['height', 'padding-bottom'].map(e => `${e} ${dauer}s cubic-bezier(.38, .7, .125, 1)`).join();
+  k.setProperty('--platz', innerHeight - h + 'px'); k.paddingBottom = h ? 0 : '';
+  if (scrollY) scrollTo(0, 0);
+}
 function chPlatz() {
+  if (chVonApp) return;
   const h = Math.round(chSicht.height * chSicht.scale), auf = ansicht === 'chats' && schmal.matches && CH.drin && innerHeight - h > 120 && !!document.activeElement?.closest('.ch-rahmen textarea, .ch-rahmen input'), k = chEl('.ch-rahmen').style;
   if (auf) { if (scrollY) scrollTo(0, 0); k.setProperty('--platz', h + 'px'); k.setProperty('--oben', chSicht.offsetTop + 'px'); k.paddingBottom = 0; }
   else for (const e of ['--platz', '--oben', 'padding-bottom']) k.removeProperty(e);
