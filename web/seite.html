@@ -1201,7 +1201,7 @@
     :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
     .kopf { position: absolute; inset: 0 0 auto; z-index: 15; background: none; border: 0; }
     .kopf::before { content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
-      background: linear-gradient(color-mix(in srgb, var(--grund) 97%, transparent) 72%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      background: linear-gradient(color-mix(in srgb, var(--grund) 97%, transparent) 72%, transparent);   /* ohne Weichzeichner: unter 97 % Deckung sah man ihn nicht, beim Scrollen kostete er jedes Bild */
       -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
     .inhalt, .tafel, html.tafel-zu .tafel { padding-top: var(--kopf, 56px); padding-bottom: var(--leiste); scroll-padding-block: var(--kopf, 56px) var(--leiste); }
     html:is(.gleit-vor, .gleit-zurueck) .kopf { view-transition-name: kopf; }
@@ -1572,7 +1572,7 @@
     & .ch-plus.an .ico { transform: rotate(45deg); }
     & .ch-feld { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 20px; }
     & .ch-feld:focus-within { outline: 1px solid var(--linie); }
-    & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; min-height: 40px; max-height: 152px; padding: 9px 6px 9px 16px; border: 0; border-radius: 20px; outline: 0; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
+    & .ch-feld textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 40px; min-height: 40px; max-height: 152px; padding: 9px 6px 9px 16px; border: 0; border-radius: 20px; outline: 0 !important; background: none; box-shadow: none; resize: none; color: #fff; font: 400 17px/22px var(--text-schrift); scrollbar-width: none; }
     & .ch-feld textarea::placeholder { color: var(--drei); }
     & .ch-senden { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; border-radius: 50%; background: var(--akzent); color: #fff; cursor: pointer; }
     & .ch-senden:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 88%, #fff); }
@@ -1595,6 +1595,7 @@
   @media (max-width: 860px) {
     #a-chats.ansicht:not([hidden]) { height: auto; display: block; }
     #a-chats.ansicht .ch-rahmen { grid-template-columns: minmax(0, 1fr);
+      & .glas { background: color-mix(in srgb, #34353b 94%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }   /* fast deckend statt weichgezeichnet: der Verlauf scrollt darunter */
       & .ch-links { border: 0; }
       & .ch-suche { margin-right: 0; }
       & .ch-liste { padding-right: 0; }
@@ -2130,6 +2131,9 @@ for (const w of document.querySelectorAll('.sicht-wahl')) {
   new ResizeObserver(setzen).observe(w); new MutationObserver(setzen).observe(w, { attributes: true, attributeFilter: ['aria-pressed'], subtree: true });
 }
 const kurz = pfad => (pfad || '').split('\\').pop();
+// Nur schreiben, was sich geändert hat: auch derselbe Text noch einmal lässt den Browser neu umbrechen, und das jede Sekunde
+const setz = (el, text) => { text = String(text); if (el.textContent !== text) el.textContent = text; };
+const wennNeu = (el, stand, tun) => { if (el.gezeigt !== stand) { el.gezeigt = stand; tun(); } };
 
 let pc = {};   // Gesamtlast des PCs aus der letzten Abfrage
 const zahl = (x, st) => x.toLocaleString('de-DE', { minimumFractionDigits: st, maximumFractionDigits: st });
@@ -2138,7 +2142,7 @@ const speicher = b => b >= 1024 ** 3 ? zahl(b / 1024 ** 3, 1) + ' GB' : zahl(b /
 
 // Ablesefenster füllen; anteil in % steuert den Balken, ab grenze wird es gelb
 function ablesen(fenster, text, anteil, grenze, titel) {
-  $(fenster, 'b').textContent = text;
+  setz($(fenster, 'b'), text);
   fenster.style.setProperty('--anteil', Math.min(100, anteil) + '%');
   fenster.classList.toggle('hoch', anteil >= grenze);
   if (titel !== undefined) fenster.title = titel;
@@ -2464,14 +2468,14 @@ function zeichnen(k) {
   const e = k.eintrag;
   e.classList.toggle('an', an); e.classList.toggle('bereit', bereit);
   e.classList.toggle('arbeitet', el.classList.contains('arbeitet'));
-  $(e, '.name').textContent = d.name;
-  $(e, '.wert').textContent = an ? prozent(d.cpu) : bereit ? 'bereit' : 'aus';
+  setz($(e, '.name'), d.name);
+  setz($(e, '.wert'), an ? prozent(d.cpu) : bereit ? 'bereit' : 'aus');
   $(e, 'button').title = d.name + ': ' + (an ? 'läuft, ' + prozent(d.cpu) + ' CPU, ' + speicher(d.ram) : bereit ? 'bereit, die Aufgabe startet es bei Bedarf' : 'aus');
-  $(el, 'h2').textContent = d.name;
-  $(el, '.art').textContent = d.selbst ? 'dieses Dashboard'
-    : d.eintrag ? '' : aufgabe ? 'startet über die Aufgabenplanung' : d.starter ? 'startet über ' + kurz(d.starter) : 'kein Startweg gefunden';
-  $(el, '.zustand').textContent = an ? 'Läuft' : bereit ? 'Bereit' : 'Aus';
-  $(el, '.dauer').textContent = d.prozesse.length ? 'seit ' + dauer(Math.max(...d.prozesse.map(p => p.sek))) : '';
+  setz($(el, 'h2'), d.name);
+  setz($(el, '.art'), d.selbst ? 'dieses Dashboard'
+    : d.eintrag ? '' : aufgabe ? 'startet über die Aufgabenplanung' : d.starter ? 'startet über ' + kurz(d.starter) : 'kein Startweg gefunden');
+  setz($(el, '.zustand'), an ? 'Läuft' : bereit ? 'Bereit' : 'Aus');
+  setz($(el, '.dauer'), d.prozesse.length ? 'seit ' + dauer(Math.max(...d.prozesse.map(p => p.sek))) : '');
   $(el, 'h2').title = [d.ordner, an ? d.prozesse.map(p => `${p.name} (${p.pid})`).join(', ') : ''].filter(Boolean).join('\n');
   const knopf = s => $(el, `button[data-a="${s}"], button[data-x="${s}"]`);
   const fest = d.selbst;   // sich selbst steuert das Stellwerk nicht
@@ -2491,16 +2495,17 @@ function zeichnen(k) {
   const dateien = d.einstellungen.length > 1
     ? d.einstellungen.map((f, i) => `<button data-f="${i}" title="${f}" aria-pressed="${f === k.datei}">${kurz(f)}</button>`).join('') : '';
   const dz = $(k.mon, '.dateien');
-  if (dz.innerHTML !== dateien) dz.innerHTML = dateien;
-  graphZeichnen(k, an);
+  wennNeu(dz, dateien, () => { dz.innerHTML = dateien; });
+  k.vcpu = (k.vcpu || []).concat(an ? d.cpu || 0 : 0).slice(-120);
+  k.vram = (k.vram || []).concat(an ? d.ram || 0 : 0).slice(-120);
+  k.an = an;
+  graphZeichnen(k);
 }
 
 // @detail-js: Verlauf der letzten 2 Minuten (ein Wert pro Abruf, nur im Browser) für CPU und RAM des gewählten Projekts
-function graphZeichnen(k, an) {
-  const d = k.daten;
-  k.vcpu = (k.vcpu || []).concat(an ? d.cpu || 0 : 0).slice(-120);
-  k.vram = (k.vram || []).concat(an ? d.ram || 0 : 0).slice(-120);
-  if (k.el.hidden) return;   // nur das gewählte Projekt zeichnet
+function graphZeichnen(k) {
+  const d = k.daten, an = k.an;
+  if (k.el.hidden || !k.vcpu || document.getElementById('liste').hidden) return;   // nur das gewählte Projekt zeichnet, und nur wenn man es sieht
   let g = $(k.el, '.graphen');
   if (!g) {
     g = knoten('div', 'graphen');
@@ -2514,7 +2519,7 @@ function graphZeichnen(k, an) {
   }
   for (const [art, reihe, text] of [['cpu', k.vcpu, an ? prozent(d.cpu || 0) : '–'], ['ram', k.vram, an ? speicher(d.ram || 0) : '–']]) {
     const f = $(g, '.graph.' + art), svg = $(f, 'svg');
-    $(f, 'b').textContent = text;
+    setz($(f, 'b'), text);
     const hoch = Math.max(art === 'cpu' ? 1 : 64 * 2 ** 20, ...reihe) * 1.15, n = reihe.length;
     const pkt = reihe.map((v, i) => `${((i + 120 - n) * 100 / 119).toFixed(2)},${(40 - v / hoch * 38).toFixed(2)}`);
     svg.setAttribute('viewBox', '0 0 100 40'); svg.setAttribute('preserveAspectRatio', 'none');
@@ -2584,16 +2589,18 @@ function monitoringZeichnen(k, an) {
     + monZeile('Repo', maskieren(d.git ? d.git + (d.repo ? ' (' + d.repo + ')' : '') : 'keins gefunden'))
     + (/^[\w.-]+\/[\w.-]+$/.test(d.repo || '') ? monZeile('Diagramm', `<a href="https://gitdiagram.com/${d.repo}" target="_blank" rel="noopener">Aufbau als Diagramm (gitdiagram.com)</a>`) : '');   // gitdiagram zeichnet öffentliche GitHub-Repos
 
-  const html = kennzahlen + '<div class="mon-raster">' + monFlaeche('Prozesse', prozesse) + monFlaeche('Netz', netz)
-    + monFlaeche('Verlauf', verlauf) + monFlaeche('Planung', planung) + monFlaeche('Start und Updates', start) + monFlaeche('Dateien', dateien) + '</div>';
-  if (m.innerHTML !== html) m.innerHTML = html;
+  // jede Fläche für sich: die Prozesse ändern sich jede Sekunde, der Rest bleibt dabei stehen
+  const flaechen = [kennzahlen, monFlaeche('Prozesse', prozesse), monFlaeche('Netz', netz), monFlaeche('Verlauf', verlauf), monFlaeche('Planung', planung), monFlaeche('Start und Updates', start), monFlaeche('Dateien', dateien)];
+  if (!m.firstChild) m.innerHTML = '<div></div><div class="mon-raster">' + '<div></div>'.repeat(flaechen.length - 1) + '</div>';
+  const platz = [m.firstChild, ...m.lastChild.children];
+  flaechen.forEach((html, i) => { if (platz[i].gezeigt === html) return; const t = knoten('template'); t.innerHTML = html; const neu = t.content.firstChild; neu.gezeigt = html; platz[i].replaceWith(neu); });
 }
 
 // gewähltes Projekt der Übersicht; ohne Wahl das erste laufende, sonst das erste
 let gewaehlt = localStorage.getItem('gewaehlt');
 function waehlen(k) {
   gewaehlt = k.daten.name; localStorage.setItem('gewaehlt', gewaehlt);
-  filtern(); ortZeigen();
+  filtern(); ortZeigen(); graphZeichnen(k);   // gleich, nicht erst mit dem nächsten Takt: sonst springt der Inhalt nach
   if (!k.offen && k.daten.log && !OHNE_PC) zeigen(k, 'log', true);
 }
 
@@ -3200,6 +3207,7 @@ function ansehen(was) {
     return ansichtLaden();
   }
   ortZeigen();
+  if (karten[gewaehlt]) graphZeichnen(karten[gewaehlt]);
 }
 for (const g of document.querySelectorAll('.ansichten')) g.addEventListener('click', ev => {
   const b = ev.target.closest('[data-ansicht]');
@@ -3224,9 +3232,9 @@ async function ansichtLaden(neu) {
   try {
     if (ansicht === 'signale') await signaleLaden();
     else if (ansicht === 'programme') programmeZeigen(await (await fetch('/api/programme')).json());
-    else if (ansicht === 'ports') portsZeigen(await (await fetch('/api/ports')).json());
+    else if (ansicht === 'ports') { const l = await (await fetch('/api/ports')).json(); wennNeu(document.getElementById('a-ports'), JSON.stringify(l), () => portsZeigen(l)); }
     else if (ansicht === 'geheim') await geheimOeffnen();
-    else if (ansicht === 'verlauf') verlaufZeigen(await abrufen('/api/verlauf'));
+    else if (ansicht === 'verlauf') { const v = await abrufen('/api/verlauf'); wennNeu(document.getElementById('a-verlauf'), new Date().toDateString() + JSON.stringify(v), () => verlaufZeigen(v)); }
     else if (ansicht === 'stellwerk' && OHNE_PC) lkZeigen(sgKalender);
     else if (ansicht === 'stellwerk' && lkEl().dataset.an === undefined) { lkZeigen(sgKalender = await kalenderHolen()); stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst)); }
     else if (ansicht === 'stellwerk') stellwerkZeigen(Object.values(karten).find(x => x.daten.selbst));
@@ -4155,19 +4163,19 @@ function progZeile(p) {
     if (auf) for (const x of progZeilen.values()) if (x !== z && x.li.matches('.offen:not(.geht-zu)')) x.kopf.click();   // nur eines offen
     z.name.setAttribute('aria-expanded', String(auf)); aufklappen(z.li, auf, an => { z.li.classList.toggle('offen', an); z.innen.hidden = !an; });
   });
-  text.append(z.name, z.titel); z.kopf.append(bild, text, z.cpu, z.ram, z.tasten, pfeil); z.li.append(z.kopf, z.innen, z.meldung);
+  text.append(z.name, z.titel); z.kopf.append(bild, text, z.cpu, z.ram, z.tasten, pfeil); z.li.append(z.kopf, z.innen, z.meldung); z.li.dataset.prog = p.id;
   return z;
 }
 function progFuellen(z) {
   const p = z.p, f = p.fenster, haengt = f.some(x => x.haengt);
-  z.name.textContent = p.name;
-  z.titel.textContent = haengt ? 'Reagiert nicht' : !f.length ? (p.prozesse === 1 ? '1 Prozess' : p.prozesse + ' Prozesse') : f[0].titel + (f.length > 1 ? ' und ' + (f.length - 1) + (f.length === 2 ? ' weiteres' : ' weitere') : '');
+  setz(z.name, p.name);
+  setz(z.titel, haengt ? 'Reagiert nicht' : !f.length ? (p.prozesse === 1 ? '1 Prozess' : p.prozesse + ' Prozesse') : f[0].titel + (f.length > 1 ? ' und ' + (f.length - 1) + (f.length === 2 ? ' weiteres' : ' weitere') : ''));
   z.titel.classList.toggle('haengt', haengt); z.titel.title = f.map(x => x.titel).join('\n');
-  z.cpu.textContent = prozent(p.cpu); z.cpu.classList.toggle('hoch', p.cpu >= 25); z.cpu.title = 'CPU';
-  z.ram.textContent = speicher(p.ram); z.ram.title = 'RAM';
+  setz(z.cpu, prozent(p.cpu)); z.cpu.classList.toggle('hoch', p.cpu >= 25); z.cpu.title = 'CPU';
+  setz(z.ram, speicher(p.ram)); z.ram.title = 'RAM';
   // Knöpfe nur bei echter Änderung neu bauen, sonst verlieren sie alle 3 s den Fokus
   const stand = JSON.stringify([f, p.beendbar, p.prozesse, !!z.arbeitet]);
-  if (stand === z.stand) { z.lauf.textContent = progLauf(p); return; }
+  if (stand === z.stand) { setz(z.lauf, progLauf(p)); return; }
   z.stand = stand;
   z.tasten.replaceChildren(...(f.length ? [progKnopf(z, 'Nach vorn', 'vorn'), progKnopf(z, 'Schließen', 'schliessen')] : [progKnopf(z, 'Beenden', 'beenden')]));
   const liste = knoten('ul', 'prog-fenster'), fuss = knoten('div', 'prog-fuss');
@@ -4187,7 +4195,9 @@ function programmeZeigen(d, sofort) {
   const wie = { name: (a, b) => a.name.localeCompare(b.name, 'de'), cpu: (a, b) => b.cpu - a.cpu, ram: (a, b) => b.ram - a.ram }[progSort], nach = (a, b) => progUm ? wie(b, a) : wie(a, b);
   const da = new Set(d.programme.map(p => p.id)), offen = d.programme.filter(p => p.fenster.length), hinten = d.programme.filter(p => !p.fenster.length);
   for (const [id, z] of progZeilen) if (!da.has(id)) { z.li.remove(); progZeilen.delete(id); }
-  umziehen(progSicht, '.prog > li', () => {
+  // gemessen und bewegt wird nur, wenn sich die Reihenfolge ändert, nicht alle 3 s
+  const gleich = [['prog-offen', offen], ['prog-hinten', hinten]].every(([id, l]) => [...l].sort(nach).map(p => p.id).join('\n') === [...document.getElementById(id).children].map(li => li.dataset.prog).join('\n'));
+  (gleich ? (wo, was, tun) => tun() : umziehen)(progSicht, '.prog > li', () => {
   for (const [ul, liste] of [[document.getElementById('prog-offen'), offen], [document.getElementById('prog-hinten'), hinten]]) {
     const ruhig = !sofort && (ul.matches(':hover') || ul.contains(document.activeElement));   // beim Zielen springt nichts weg
     for (const p of [...liste].sort(nach)) {
@@ -5692,9 +5702,12 @@ document.addEventListener('keydown', ev => {
 });
 
 // Jede Sekunde, nie zwei Abfragen gleichzeitig; im Hintergrund-Tab Pause, dann ruht auch der Server
+let takte = 0;
 async function takt() {
   if (!document.hidden) {
-    await laden();
+    // In der App ist jeder Reiter eine eigene Seite: wo die Projekte nicht zu sehen sind, reichen sie alle 5 s
+    const ruhig = inApp && !['projekte', 'stellwerk'].includes(ansicht) && !leisteOffen() && !getrennt;
+    if (takte++ % (ruhig ? 5 : 1) === 0) await laden();
     if (['programme', 'ports', 'verlauf'].includes(ansicht) && ++tick % 3 === 0) await ansichtLaden();
     else if (!sgZug && ++sgTick % (ansicht === 'signale' ? 5 : 60) === 0) signaleLaden();   // sonst nur für die Zahl im Menü
     else if (ansicht === 'planung' && planung && ++tick % 3 === 0) {
@@ -6399,7 +6412,8 @@ function chRingeZeigen() {
     teile.push([f, a, `${name}: ${Math.round(a * 100)} %` + (l.reset && !vorbei ? `, frei ab ${zeitpunkt(l.reset * 1000, false)}` : '')]);
   }
   el.classList.toggle('leer', !teile.length);
-  const summe = $(el, 'summary'), texte = teile.map(t => t[2]);
+  const summe = $(el, 'summary'), texte = teile.map(t => t[2]), stand = JSON.stringify(teile);
+  if (el.gezeigt === stand) return; el.gezeigt = stand;
   summe.innerHTML = teile.map(([kurz, a]) => {
     a = Math.max(0, Math.min(1, a));
     const farbe = a >= .85 ? '#ff453a' : a >= .6 ? '#ff9f0a' : '#30d158';
@@ -6410,6 +6424,7 @@ function chRingeZeigen() {
   $(el, '.mehr-menue').replaceChildren(...texte.map(t => knoten('p', '', t)));
 }
 setInterval(chRingeZeigen, 60000);   // abgelaufene Fenster zurück auf 0
+let chZeilen = new Map();   // Zeilen des Verlaufs, die noch stimmen: sie bleiben stehen, statt bei jedem Ereignis alle neu zu entstehen
 function chZeigen() {
   const token = !!chToken, form = chEl('.ch-einrichten');
   if (!token) form.hidden = !!chApp;
@@ -6422,49 +6437,63 @@ function chZeigen() {
   chEl('.ch-rahmen').classList.toggle('drin', CH.drin);
   // Liste: oben alle Gruppen, dann die Bots
   const letzte = c => CH.nachrichten.findLast(m => m.chat === c && m.art !== 'system' && chSichtbar(m));
-  chEl('.ch-liste').replaceChildren(...chReihe().filter(c => chTitel(c).toLowerCase().includes(CH.suche)).map(c => {
+  const bots = JSON.stringify([CH.gruppen, CH.agenten.map(a => [a.id, a.name, a.farbe, a.rolle, a.aktiv, a.gruppe, a.bots])]);
+  const reihe = chReihe().filter(c => chTitel(c).toLowerCase().includes(CH.suche)), schreibt = c => [...CH.tippt].some(k => k.endsWith(':' + c));
+  const listenStand = bots + JSON.stringify([CH.offen, reihe.map(c => { const m = letzte(c); return [c, CH.ungelesen.has(c), schreibt(c), m && [chKurz(m.zeit), chAuszug(m)]]; })]);
+  wennNeu(chEl('.ch-liste'), listenStand, () => chEl('.ch-liste').replaceChildren(...reihe.map(c => {
     const li = knoten('li'), b = knoten('button', CH.ungelesen.has(c) ? 'neu' : ''), m = letzte(c), info = knoten('span', 'ch-info'), oben = knoten('span', 'oben');
     b.type = 'button'; b.dataset.chat = c; b.setAttribute('aria-current', c === CH.offen); if (CH.ungelesen.has(c)) b.setAttribute('aria-description', 'ungelesen');
     oben.append(knoten('b', '', chTitel(c)), knoten('span', 'zeit', m ? chKurz(m.zeit) : '')); oben.insertAdjacentHTML('beforeend', '<svg class="ico" aria-hidden="true"><use href="#i-zurueck"/></svg>');
-    const tippt = [...CH.tippt].some(k => k.endsWith(':' + c));
-    info.append(oben, knoten('span', 'vorschau', tippt ? 'schreibt …' : m ? chAuszug(m) : chRolle(c)));
+    info.append(oben, knoten('span', 'vorschau', schreibt(c) ? 'schreibt …' : m ? chAuszug(m) : chRolle(c)));
     b.append(chBild(c), info); li.append(b); return li;
-  }));
+  })));
   // Verlauf des offenen Chats
   const c = CH.offen, gruppe = chGruppe(c), g = gruppe ? ' gruppe' : '', aus = chAgent(c)?.aktiv === false, v = chEl('.ch-verlauf'), rolle = chEl('.ch-scroll');
-  const war = rolle.scrollTop, unten = CH.runter || CH.kleben || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
-  chBild(c, chEl('.ch-kopf .ch-bild')); chEl('.ch-titel').textContent = chTitel(c); chEl('.ch-wer').title = chRolle(c); chRingeZeigen();
+  const unten = CH.runter || CH.kleben || rolle.scrollHeight - rolle.scrollTop - rolle.clientHeight < 40;
+  const kopfBild = chEl('.ch-kopf .ch-bild'); wennNeu(kopfBild, c + bots, () => chBild(c, kopfBild)); setz(chEl('.ch-titel'), chTitel(c)); chEl('.ch-wer').title = chRolle(c); chRingeZeigen();
   const frist = CH.fristen[c] || 0;
   for (const b of rolle.querySelectorAll('[data-frist]')) { b.setAttribute('aria-checked', Number(b.dataset.frist) === frist); b.disabled = !CH.verbunden; }
   chEl('.p-drei').toggleAttribute('hidden', !!frist); chEl('.p-uhr').toggleAttribute('hidden', !frist);
   chEl('.ch-verdichten').textContent = gruppe ? 'Kontext aller Bots verdichten' : 'Kontext verdichten'; chEl('.ch-verdichten').disabled = !CH.verbunden || aus;
   const liste = [...CH.nachrichten.filter(m => m.chat === c && chSichtbar(m)), ...CH.aus.filter(a => a.chat === c).map(a => ({ ...a, anhaenge: [], von: 'ich', text: a.text || '📎 ' + a.anhaenge.map(x => x.name).join(', ') })), ...Object.values(CH.entwuerfe).filter(m => m.chat === c).sort((a, b) => a.zeit - b.zeit)];
-  const ende = liste.findLast(m => m.art !== 'system'), teile = frist ? [knoten('li', 'ch-hinweis', `⏱ Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus dieser Ansicht. Die Bots vergessen nichts.`)] : [];
+  const ende = liste.findLast(m => m.art !== 'system'), teile = [], neueZeilen = new Map();
+  const zeig = (id, stand, bauen) => {   // gleicher Stand: dieselbe Zeile wie eben
+    stand = bots + c + JSON.stringify(stand);
+    const alt = chZeilen.get(id), z = alt?.stand === stand ? alt : { stand, el: bauen() };
+    neueZeilen.set(id, z); teile.push(z.el);
+  };
+  const text = (id, klasse, t) => zeig(id, [klasse, t], () => knoten('li', klasse, t));
+  if (frist) text('frist', 'ch-hinweis', `⏱ Nachrichten verschwinden nach ${FRIST_TEXT[frist] || frist + ' Sekunden'} aus dieser Ansicht. Die Bots vergessen nichts.`);
   liste.forEach((m, i) => {
     const vor = liste[i - 1], d = new Date(m.zeit * 1000);
-    if (!vor || m.zeit - vor.zeit > 3600) { const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + chUhr(d)); teile.push(t); }
-    if (m.art === 'system') return teile.push(knoten('li', 'ch-system', (gruppe ? chTitel(m.von) + ': ' : '') + m.text));   // Stand, keine Nachricht
-    teile.push(chZeile(m, gruppe, !chNeben(vor, m), !chNeben(m, liste[i + 1])));
-    if (m.bekannt && m.versuche >= CH_VERSUCHE && !m.geschickt) {
-      const z = knoten('li', 'unter'), x = knoten('button', 'ch-nochmal', 'Nicht gesendet. Nochmal versuchen'); x.type = 'button'; x.dataset.nochmal = m.id; z.append(x); teile.push(z);
-    } else if (m.bekannt) teile.push(knoten('li', 'unter', 'Wird gesendet …'));
-    else if (m === ende && m.von === 'ich') teile.push(knoten('li', 'unter', 'Zugestellt'));
+    if (!vor || m.zeit - vor.zeit > 3600) zeig('tag ' + m.id, [chTag(d), m.zeit], () => { const t = knoten('li', 'tag'); t.append(knoten('b', '', chTag(d)), ' ' + chUhr(d)); return t; });
+    if (m.art === 'system') return text(m.id, 'ch-system', (gruppe ? chTitel(m.von) + ': ' : '') + m.text);   // Stand, keine Nachricht
+    const erste = !chNeben(vor, m), letzte = !chNeben(m, liste[i + 1]), o = m.antwort_auf && CH.nachrichten.find(x => x.id === m.antwort_auf && chSichtbar(x));
+    zeig(m.id, [m.von, m.text, m.reaktionen, m.anhaenge, m.antwort_auf, o && [o.von, chAuszug(o)], erste, letzte, !!CH.entwuerfe[m.id] || !!m.bekannt], () => chZeile(m, gruppe, erste, letzte));
+    if (m.bekannt && m.versuche >= CH_VERSUCHE && !m.geschickt) zeig('unter ' + m.id, 'nochmal', () => {
+      const z = knoten('li', 'unter'), x = knoten('button', 'ch-nochmal', 'Nicht gesendet. Nochmal versuchen'); x.type = 'button'; x.dataset.nochmal = m.id; z.append(x); return z;
+    }); else if (m.bekannt) text('unter ' + m.id, 'unter', 'Wird gesendet …');
+    else if (m === ende && m.von === 'ich') text('unter ' + m.id, 'unter', 'Zugestellt');
   });
   // Rückfrage eines Bots: die Antwort geht an den, der gefragt hat
   const frage = chFrage(liste);
-  if (frage) {
+  if (frage) zeig('knoepfe', [frage.id, frage.knoepfe], () => {
     const k = knoten('li', 'ch-knoepfe' + g);
     for (const w of frage.knoepfe) { const x = knoten('button', 'glas', w); x.type = 'button'; x.dataset.antwort = frage.id; k.append(x); }
-    teile.push(k);
-  }
-  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) { const z = knoten('li', 'ch-schritt' + g, chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); teile.push(z); } }
+    return k;
+  });
+  for (const k of CH.tippt) { const [a, ch] = k.split(':'); if (ch === c && CH.schritte[k]) zeig('schritt ' + a, CH.schritte[k], () => { const z = knoten('li', 'ch-schritt' + g, chTitel(a) + ' ' + CH.schritte[k]); z.setAttribute('role', 'status'); return z; }); }
   for (const k of CH.tippt) {
     const [a, ch] = k.split(':'); if (ch !== c || Object.values(CH.entwuerfe).some(m => m.von === a && m.chat === c)) continue;
-    const z = knoten('li', 'ch-tippt' + g), p = knoten('span', 'punkte'); p.append(knoten('i'), knoten('i'), knoten('i')); p.setAttribute('role', 'img'); p.setAttribute('aria-label', chTitel(a) + ' schreibt');
-    if (gruppe) z.append(chBild(a));
-    z.append(p); teile.push(z);
+    zeig('tippt ' + a, '', () => {
+      const z = knoten('li', 'ch-tippt' + g), p = knoten('span', 'punkte'); p.append(knoten('i'), knoten('i'), knoten('i')); p.setAttribute('role', 'img'); p.setAttribute('aria-label', chTitel(a) + ' schreibt');
+      if (gruppe) z.append(chBild(a));
+      z.append(p); return z;
+    });
   }
-  v.replaceChildren(...teile);
+  chZeilen = neueZeilen;
+  const bleibt = new Set(teile); for (const el of [...v.children]) if (!bleibt.has(el)) el.remove();
+  let stelle = v.firstChild; for (const el of teile) if (el === stelle) stelle = stelle.nextSibling; else v.insertBefore(el, stelle);
   // Eingabe
   chEl('.ch-eingabe').hidden = aus; chEl('.ch-aus').hidden = !aus;
   if (aus) { chEl('.ch-aus span').textContent = chTitel(c) + ' ist ausgeschaltet.'; chEl('.ch-aus button').disabled = !CH.verbunden; }
@@ -6476,7 +6505,7 @@ function chZeigen() {
   chEl('.ch-anruf').disabled = gruppe && !chDabei(c).length;
   if (chApp && !gruppe) chEl('.ch-wer').setAttribute('role', 'button'); else chEl('.ch-wer').removeAttribute('role');
   chGewaehltZeigen();
-  rolle.scrollTop = unten ? rolle.scrollHeight : war;   // replaceChildren leert die Liste kurz, sonst stünde sie danach ganz oben
+  if (unten) { CH.kleben = true; chUnten(); }   // sonst nicht anfassen: scrollTop setzen bricht am iPhone den Schwung ab
 }
 function chZeile(m, gruppe, erste, letzte) {
   const ich = m.von === 'ich', entwurf = !!CH.entwuerfe[m.id] || !!m.bekannt;
@@ -6558,9 +6587,19 @@ document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.ch-men
 chEl('.ch-scroll').addEventListener('scroll', () => { chMenue.hidden = true; });
 // Auto-Scroll: wer unten ist, bleibt unten, auch wenn Bilder nachladen, der Verlauf wächst oder der Chat erst sichtbar wird.
 // Wer hochgescrollt hat, bleibt, wo er ist. Versteckt (Höhe 0) zählt nicht, sonst ginge das Kleben beim Wechsel verloren
+// Ein Scrollen, bei dem sich zugleich die Höhe ändert, kommt von der Tastatur, nicht vom Finger: es löst das Kleben nicht
 CH.kleben = true;
-chEl('.ch-scroll').addEventListener('scroll', ev => { const r = ev.currentTarget; if (r.clientHeight) CH.kleben = r.scrollHeight - r.scrollTop - r.clientHeight < 40; });
-const chUnten = () => { const r = chEl('.ch-scroll'); if (CH.kleben && r.clientHeight) r.scrollTop = r.scrollHeight; };
+let chMass = '';
+const chMessen = r => r.clientHeight + '|' + r.scrollHeight;
+chEl('.ch-scroll').addEventListener('scroll', ev => {
+  const r = ev.currentTarget, m = chMessen(r), anders = m !== chMass; if (!r.clientHeight) return;
+  chMass = m; if (!(anders && CH.kleben)) CH.kleben = r.scrollHeight - r.scrollTop - r.clientHeight < 40;
+});
+function chUnten() {
+  const r = chEl('.ch-scroll'); if (!r.clientHeight) return;
+  if (CH.kleben && r.scrollHeight - r.scrollTop - r.clientHeight > 1) r.scrollTop = r.scrollHeight;
+  chMass = chMessen(r);
+}
 if (window.ResizeObserver) { const ro = new ResizeObserver(chUnten); ro.observe(chEl('.ch-scroll')); ro.observe(chEl('.ch-verlauf')); }
 chEl('.ch-verlauf').addEventListener('load', chUnten, true);   // Bilder: load steigt nicht auf, darum im Capture
 document.getElementById('a-chats').addEventListener('keydown', ev => {
@@ -6618,7 +6657,7 @@ function chAnhang(a) {
   if (CH_BILD.test(a.typ)) {
     const img = knoten('img'); img.alt = a.name; el.append(img);
     if (chApp) img.addEventListener('click', () => chDatei(a));
-    chHolen(a).then(u => img.src = u, e => el.replaceChildren(a.name + ': ' + e.message));
+    if (CH.urls[a.id]) img.src = CH.urls[a.id]; else chHolen(a).then(u => img.src = u, e => el.replaceChildren(a.name + ': ' + e.message));
   } else {
     const l = knoten('a', '', '📎 ' + a.name + ' (' + Math.ceil(a.groesse / 1024) + ' KB)'); l.href = '#';
     l.addEventListener('click', async ev => {
