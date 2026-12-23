@@ -6174,8 +6174,9 @@ function teileAufklappen(row, z) {
   const ul = knoten('ul', 'p-teile'), zeilen = (z.notiz || '').split('\n');
   zeilen.forEach((t, i) => {
     if (!TEIL.test(t)) return;
-    const lab = knoten('label'), cb = knoten('input'); cb.type = 'checkbox'; cb.checked = TEIL_DA.test(t);
-    cb.addEventListener('change', () => { zeilen[i] = t.replace(/\[[ xX]?\]/, cb.checked ? '[x]' : '[ ]'); z.notiz = zeilen.join('\n'); sichtAendern(z); });
+    const nr = ul.children.length, lab = knoten('label'), cb = knoten('input'); cb.type = 'checkbox'; cb.checked = TEIL_DA.test(t);
+    cb.addEventListener('change', () => { zeilen[i] = t.replace(/\[[ xX]?\]/, cb.checked ? '[x]' : '[ ]'); z.notiz = zeilen.join('\n'); sichtAendern(z);
+      const neu = sichtEl.liste.querySelector(`[data-id="${CSS.escape(z.id)}"]`); if (neu) { teileAufklappen(neu, z); neu.querySelectorAll('.p-teile input')[nr]?.focus({ preventScroll: true }); } });
     lab.append(cb, ' ' + t.replace(TEIL, '').replace(/^\s*[-*]?\s*\[[ xX]?\]\s*/, '')); ul.append(knoten('li', '', '')); ul.lastChild.append(lab);
   });
   ul.addEventListener('click', ev => ev.stopPropagation()); ul.addEventListener('dblclick', ev => ev.stopPropagation());
