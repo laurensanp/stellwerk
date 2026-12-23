@@ -1164,7 +1164,7 @@
     .ablesung::after { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) .ansicht:not(#a-planung), html:not(.app) main#liste, html:not(.app) main#liste > .feld, .monitor { animation: auftauchen .24s cubic-bezier(.2, .8, .2, 1); }
     html:not(.app) #a-planung, #a-planung .rueck-angebot, html:not(.app).tafel-offen .tafel { animation: einblenden .2s ease-out; }
-    .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
+    #sprung, .mehr-menue, .profil-menue, .etikett-pop, .tasten-hilfe, .dran { animation: aufploppen .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; } .profil-menue { transform-origin: bottom; }
     .terminal { animation: hochfahren .28s cubic-bezier(.2, .8, .2, 1); }
     dialog[open] { animation: fenster-auf .2s cubic-bezier(.2, .8, .2, 1); } dialog[open]::backdrop { animation: einblenden .2s; }
     dialog, .etikett-pop, .tasten-hilfe, .dran { transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; } dialog:not([open]), :is(.etikett-pop, .tasten-hilfe, .dran)[hidden] { opacity: 0; pointer-events: none; }
@@ -2661,7 +2661,9 @@ async function laden() {
       lager.schreiben('vorrat', Date.now()); lager.schreiben('/api/projekte', { projekte: liste });
       for (const p of ['/api/verlauf', '/api/autostart', '/api/archiv']) abrufen(p).catch(() => {});
     }
+    const erste = !Object.keys(karten).length;
     projekteZeigen(liste);
+    if (erste) einblenden(document.getElementById('tafel-liste'));
     const selbst = Object.values(karten).find(k => k.daten.selbst);
     for (const b of document.querySelectorAll('[aria-labelledby="t-stellwerk"] button')) b.disabled = !selbst;
     if (selbst && ansicht === 'stellwerk') stellwerkZeigen(selbst);
@@ -4291,7 +4293,7 @@ function verlaufStand() {
 }
 function verlaufZeigen(d) {
   verlaufDaten = d; verlaufStand();
-  const ol = $(document.getElementById('a-verlauf'), '.chronik');
+  const ol = $(document.getElementById('a-verlauf'), '.chronik'), war = new Set([...ol.children].map(li => li.dataset.k));
   ol.replaceChildren();
   if (!d.ereignisse.length) ol.append(knoten('li', 'leer-text', 'Noch nichts passiert. Hier erscheint, was gestartet, gestoppt oder gespeichert wird.'));
   let tag = '', kopf = null, zahl = 0;
@@ -4313,8 +4315,8 @@ function verlaufZeigen(d) {
     was.append(knoten('b', '', e.p), e.text);
     if (e.n > 1) was.append(knoten('span', 'anzahl', e.n + '×'));
     if (e.dauer != null) was.append(knoten('span', 'dauer', 'nach ' + (e.dauer < 60 ? Math.round(e.dauer) + ' s' : Math.round(e.dauer / 60) + ' min')));
-    li.append(zeit, knoten('span', 'art'), was);
-    ol.append(li);
+    li.append(zeit, knoten('span', 'art'), was); li.dataset.k = [e.p, e.text, e.von].join('\n');
+    ol.append(li); if (war.size && !war.has(li.dataset.k)) einblenden(li);
   }
   const logs = $(document.getElementById('a-verlauf'), '.logs');
   logs.replaceChildren();
@@ -5829,6 +5831,10 @@ const LEISTE = (() => {
 })();
 for (const b of tafel.querySelectorAll('[data-ansicht]')) b.classList.toggle('in-leiste', LEISTE.includes(b.dataset.ansicht));
 $(tafel, 'nav').classList.toggle('in-leiste', LEISTE.includes('projekte'));
+for (const el of tafel.querySelectorAll('[id^="n-"]')) {   // die Zahl im Menü macht kurz auf sich aufmerksam, wenn sie sich ändert
+  let alt = el.textContent;
+  new MutationObserver(() => { const neu = el.textContent; if (neu !== alt && !wenigBewegung.matches) el.animate([{ opacity: .2, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], WEICH); alt = neu; }).observe(el, { childList: true });
+}
 const leisteMelden = window.webkit?.messageHandlers?.leiste, leisteAnpassen = document.getElementById('leiste-anpassen');
 if (inApp && leisteMelden) { leisteAnpassen.hidden = false; leisteAnpassen.addEventListener('click', () => leisteMelden.postMessage('')); }
 const reiterVon = a => LEISTE.includes(a) ? a : 'mehr';
