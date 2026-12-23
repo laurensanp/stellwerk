@@ -3997,7 +3997,7 @@ function sgEnde(ablegen) {
   if (z.offen) { z.offen.remove(); sgMass = z.mass; }
   z.geist.remove(); z.woche?.remove(); z.marke?.remove(); z.ziel?.classList.remove('ziel'); z.el.classList.remove('sg-quelle'); document.documentElement.classList.remove('sg-zieht');
   klickSchlucken();
-  if (ablegen && z.ziel) { sgTagWahl = +z.ziel.dataset.tag; terminOeffnen(z.karte, tagIso(sgTagWahl), z.ziel.dataset.uhr); }
+  if (ablegen && z.ziel) { const tag = +z.ziel.dataset.tag; if (sgSchmal.matches) sgTagWahl = tag; terminOeffnen(z.karte, tagIso(tag), z.ziel.dataset.uhr); }
   sgMarkieren(sgTagWahl);
 }
 addEventListener('pointermove', ev => {
