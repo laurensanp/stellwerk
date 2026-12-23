@@ -6160,7 +6160,7 @@ sichtZeigen(sicht);
 // @sicht-bearbeiten: Liste und Zeitleiste bearbeiten wie die Karte. Klick wählt, Doppelklick/Enter bearbeitet,
 // Ziehen verschiebt (Liste: Spalte und Reihenfolge, Zeitleiste: Fälligkeit), Tasten wie auf dem Zettel.
 let sichtWahl = null;   // id der gewählten Zeile, überlebt das Neuzeichnen
-function sichtAendern(z, text) { sichtWahl = z?.id ?? sichtWahl; brettZeichnen(); planungSpeichern(); if (text) pMeldung(text); }
+function sichtAendern(z, text) { sichtWahl = z?.id ?? sichtWahl; brettZeichnen(); planungSpeichern(); planA.querySelector('.plan-sicht:not([hidden]) [data-id]:focus')?.scrollIntoView({ block: 'nearest' }); if (text) pMeldung(text); }
 function zeileBearbeiten(row, z) {
   formulareZu();
   if (!row.isConnected) row = sichtEl[sicht].querySelector(`[data-id="${CSS.escape(z.id)}"]`);
@@ -6304,7 +6304,7 @@ function zeitBedienbar(dauerMs) {
 planA.addEventListener('karte-neu', () => {
   if (sicht === 'karte' || !sichtWahl) return;
   const el = sichtEl[sicht]?.querySelector(`[data-id="${CSS.escape(sichtWahl)}"]`);
-  if (el && !planA.querySelector('.plan-sicht .zettel-form')) el.focus({ preventScroll: false });
+  if (el && !planA.querySelector('.plan-sicht .zettel-form') && !document.activeElement?.matches('input, textarea, select')) el.focus({ preventScroll: true });
 });
 document.addEventListener('keydown', ev => {   // N in Liste/Zeitleiste: neue Karte im offenen Projekt
   if (ansicht !== 'planung' || sicht === 'karte' || ev.ctrlKey || ev.altKey || ev.metaKey || ev.key.toLowerCase() !== 'n') return;
