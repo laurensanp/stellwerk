@@ -3612,8 +3612,8 @@ const sgArt = x => x.frist ? ' frist' : x.karte ? ' eigen' : '';
 const sgMitZeit = x => x.zeit > 1 && !x.ganz;
 // Ein Gleisabschnitt ist ein Tag von 6 bis 24 Uhr; belegt leuchtet er an der Stelle, an der etwas liegt
 function sgGleis(dinge, i) {
-  const g = knoten('span', 'sg-gleis'), null_ = new Date(), ohne = dinge.filter(x => !sgMitZeit(x)); null_.setHours(0, 0, 0, 0); null_.setDate(null_.getDate() + i);
-  const ort = t => Math.max(0, Math.min(100, ((t - null_) / 36e5 - 6) / 18 * 100)), teil = (klasse, a, b, farbe) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; if (farbe) t.style.background = farbe; g.append(t); };
+  const g = knoten('span', 'sg-gleis'), ohne = dinge.filter(x => !sgMitZeit(x));
+  const ort = t => Math.max(0, Math.min(100, (sgStunde(t, i) - 6) / 18 * 100)), teil = (klasse, a, b, farbe) => { const t = knoten('i', klasse); t.style.left = a + '%'; t.style.width = b - a + '%'; if (farbe) t.style.background = farbe; g.append(t); };
   g.setAttribute('aria-hidden', 'true');
   ohne.forEach((x, n) => teil('ganz' + sgArt(x), n / ohne.length * 100, (n + 1) / ohne.length * 100, sgFarbe(x, 'right')));
   for (const x of dinge.filter(sgMitZeit)) teil(sgArt(x).trim(), Math.min(97, ort(x.zeit)), Math.max(ort(x.bis || x.zeit), Math.min(97, ort(x.zeit)) + 3), sgFarbe(x, 'right'));
