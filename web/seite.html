@@ -278,7 +278,7 @@
     font: 500 12px/1.4 var(--schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dran-liste .faellig { margin: 0 0 0 4px; }
   .bis-zeile { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; }
-  .zettel-form input[type="time"] { font: inherit; flex: none; width: 84px; min-width: 0; -webkit-appearance: none; appearance: none; }
+  .zettel-form input[type="time"] { font: inherit; flex: none; width: 104px; min-width: 0; -webkit-appearance: none; appearance: none; }
   .zettel-form input[type="date"] { font: inherit; flex: 1; width: 0; min-width: 0; -webkit-appearance: none; appearance: none; }   /* sonst ist das Feld auf iOS breiter als das Formular */
   .p-zeile:has(> .zettel-form) { background: none !important; box-shadow: none !important; }
 
@@ -308,7 +308,7 @@
   .p-liste { list-style: none; margin: 0; padding: 0; background: #ffffff; border: 1px solid #f3f5f9; border-radius: 6px; }
   .p-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-top: 1px solid #f3f5f9; cursor: pointer; }
   .p-liste .p-zeile:first-child { border-top: 0; }
-  .p-zeile .titel { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; margin: 0; }
+  .p-zeile .titel { flex: 1 1 min(240px, 100% - 42px); min-width: 0; overflow-wrap: anywhere; margin: 0; }
   .p-zeile .projekt { font-size: 12px; }
   .p-zeile .etiketten { margin: 0; }
   .teil-zahl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
@@ -342,7 +342,6 @@
   .leer-text { padding: 28px 0; color: var(--grau); }
 
   /* Stellwerk-Seite: oben ein Typenschild wie an einer Maschine, darunter das Einstellpult */
-    margin-bottom: 30px; padding: 20px 22px; }
   .ts-daten { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; margin: 4px 0 0;
     padding-top: 14px; border-top: 1px solid #dde3ec; font-size: 14px; }
   .ts-daten dt { font-size: 12px; margin-bottom: 3px; }
@@ -381,7 +380,7 @@
   .ls-kalender { max-width: 980px; margin-top: 34px; } .lk-zeile { display: flex; flex-wrap: wrap; gap: 8px; } .lk-zeile input { flex: 1; min-width: 0; max-width: 520px; }
   .lk-liste { max-width: 620px; margin: 0 0 12px; padding: 0; list-style: none; } .lk-liste:empty { display: none; }
   .lk-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rand); } .lk-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lk-liste small { display: block; color: var(--gelb); } .lk-liste select { display: block; max-width: 100%; min-height: 36px; margin: 4px 0 8px; } .lk-liste li:has(select) { padding-top: 8px; }
-  .lk-liste li { flex-wrap: wrap; } .lk-liste .lk-farbe { flex: none; width: 20px; height: 20px; min-height: 0; margin: 12px; padding: 0; border: 0; border-radius: 5px; cursor: pointer; box-shadow: none; }
+  .lk-liste li { flex-wrap: wrap; } .lk-liste .lk-farbe { flex: none; width: 20px; height: 20px; min-height: 0 !important; margin: 12px; padding: 0; border: 0; border-radius: 5px; cursor: pointer; box-shadow: none; position: relative; } .lk-farbe::after { content: ""; position: absolute; inset: -12px; }
   .lk-palette { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; padding: 0 0 12px 44px; }
   .lk-palette button { width: 32px; height: 32px; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 50%; box-shadow: none; cursor: pointer; } .lk-palette button[aria-pressed="true"] { border-color: var(--text); }
   .ls-form input, .ls-kalender input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
@@ -425,8 +424,8 @@
   .pn-haken input { width: 16px; height: 16px; margin: 0; }
   .pn-fuss { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; padding: 14px 22px 18px; border-top: 1px solid #dde3ec; }
   .logs { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; }
-  .logblock header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
-  .logblock header b { font-weight: 600; }
+  .logblock header { display: flex; align-items: baseline; gap: 2px 12px; margin-bottom: 6px; }
+  .logblock header b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; } .logblock header :not(b) { flex: none; }
   .logblock header button { margin-left: auto; padding: 5px 9px; font-size: 13px; }
   .logblock pre { min-height: 0; max-height: none; flex: none; font-size: 12.5px; }
   .tafel button:disabled { background: none; }
@@ -593,7 +592,7 @@
   button:hover:not(:disabled) { background: var(--flaeche-3); border-color: var(--rand-stark); }
   button:active:not(:disabled), button[aria-pressed="true"] { top: 0; box-shadow: none; background: var(--flaeche-3); border-color: var(--rand-stark); color: var(--text); }
   button:disabled { background: transparent; border-color: var(--rand); color: var(--text-3); opacity: .7; }
-  button.halt:not(:disabled) { background: transparent; border-color: var(--rand); color: #ff7a7e; }   /* hellere Schrift: --rot allein liegt knapp unter 4,5:1 */
+  button.halt:not(:disabled) { box-shadow: none; background: transparent; border-color: var(--rand); color: #ff7a7e; }   /* hellere Schrift: --rot allein liegt knapp unter 4,5:1 */
   button.halt:hover:not(:disabled) { background: var(--rot); border-color: var(--rot); color: #fff; }
   button.pn-los:not(:disabled), button.pn-los:hover:not(:disabled), .ls-leiste button[type="submit"]:not(:disabled) {
     background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
@@ -827,7 +826,8 @@
   .p-gruppe summary { color: var(--text); }
   .p-zeile { border-top-color: var(--rand); }
   .p-zeile:hover, .p-zeile:focus-visible { background: var(--flaeche-3); }
-  .p-zeile.dringend { box-shadow: none; background: color-mix(in oklab, var(--rot) 10%, var(--flaeche-2)); }
+  .p-zeile.dringend { --rosa: color-mix(in oklab, var(--rot) 10%, var(--flaeche-2)); box-shadow: none; background: var(--rosa); }
+  .zl .p-zeile.dringend { border-radius: 0; box-shadow: -8px 0 var(--rosa), 8px 0 var(--rosa); }   /* der Text steht an der Kante, die Farbe braucht Luft */
   .p-zeile .projekt, .teil-zahl { color: var(--text-3); }
   .ring { background: conic-gradient(var(--gruen) var(--p), var(--rand-stark) 0); }
   .zettel.such-aktuell { outline-color: var(--gelb); }
@@ -1084,7 +1084,7 @@
   .info > summary:hover .ico, .info[open] .ico { color: var(--text); }
   button.klapp, button.klapp:hover:not(:disabled), button.klapp:active:not(:disabled) { width: 100%; margin: 0 !important; border: 0; background: none; box-shadow: none; text-align: left; font: 600 14px/1.5 var(--text-schrift); color: var(--text-2); }
   button.klapp:hover:not(:disabled) { background: var(--flaeche); color: var(--text); } .klapp[aria-expanded="true"] .ico { transform: rotate(90deg); }
-  .tabelle .trenner td { padding: 14px 0 0; border: 0; } .tabelle tbody:empty { display: none; }
+  .tabelle .trenner td { padding: 14px 0 0; border: 0; } .tabelle tbody:empty, .tabelle:not(:has(tbody tr)) thead { display: none; }
   .ts-daten { margin: 0 0 28px; padding: 16px 0; border: solid var(--rand); border-width: 1px 0; }
   main#liste { margin: 28px 32px 40px; }
   main#liste > .feld, main#liste > .feld:hover { border: 0; border-radius: 0; background: none; } main#liste > .feld > .pult { padding: 0; } main#liste .feld .tasten { top: 0; right: 0; }
@@ -1113,7 +1113,7 @@
   .p-gruppe h4, .plan-sicht .p-gruppe > summary { margin: 0; padding: 4px 0; font: 500 13px/1.5 var(--text-schrift); color: var(--text-3); }
   .p-neu { margin-bottom: 14px; } .p-projekt > .p-plus { display: block; width: auto; margin-bottom: 6px; padding: 8px 0; }
   @media (max-width: 860px) {
-    #plan-liste { display: grid; align-content: start; } #plan-liste[hidden] { display: none; }
+    #plan-liste { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; } #plan-liste[hidden] { display: none; }
     .p-projekt, .p-rest, .p-rest > .p-projekt:last-child { border: 0; background: var(--flaeche); border-radius: 20px; margin: 0 0 8px; padding: 0 14px; } .p-projekt[open] { padding-bottom: 10px; }
     .p-rest, .p-rest > .p-projekt { background: none; padding: 0; margin-left: 0; } .p-rest > summary { padding: 0 14px; } .p-rest > .p-projekt { padding: 0 14px; background: var(--flaeche); }
     .plan-sicht :is(.p-projekt, .p-rest) > summary { min-height: 52px; } .p-projekt > :not(summary) { margin-left: 0; } .p-projekt > summary .name { font-size: 16px; }
@@ -1231,7 +1231,7 @@
     .ansicht:has(> .info) > * { grid-column: 1 / -1; min-width: 0; }
     .ansicht > .info { grid-area: 1 / 1; margin: 0 0 8px; } .info > summary { min-height: 44px; } .ansicht:has(> .info) > .ansicht-kopf { grid-area: 1 / 2; align-self: start; margin: 0; }
     .ansicht:has(> .info) > .ansicht-kopf:has(.sicht-wahl) { grid-area: 1 / 1 / auto / -1; } .ansicht-kopf:has(.sicht-wahl) + .info { grid-area: 2 / 1 / auto / -1; margin-top: 4px; }
-    .ansicht:not(#a-planung) button:not(.prog-name, .schalter, .klapp) { border-radius: 22px; } .klapp { padding: 0 14px; }
+    .ansicht:not(#a-planung) button:not(.prog-name, .schalter, .klapp, .ls-nav button) { border-radius: 22px; } .klapp { padding: 0 14px; }
 
     /* Listen: eine Gruppe wie in iOS, Trennlinien ab dem Text */
     .prog, .tabelle tbody:not(.klapp-kopf), .tafel .tasten-leiste, #tafel-liste, .ts-daten { border: 0; border-radius: 20px; background: var(--flaeche); overflow: hidden; }
@@ -1394,7 +1394,7 @@
   .terminal .monitor-kopf h3 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 860px) {
     :is(#projekt-neu, #geheim-neu, #termin, #paar) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
-    .zl-ohne button, .logblock button { min-height: 44px; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
+    .zl-ohne button, .logblock button { min-height: 44px; } .logblock header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .logblock header button { grid-area: 1 / 2 / 3; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
     .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
   /* @wischen */
@@ -1517,6 +1517,7 @@
     & .entwurf .ch-blase { opacity: .85; }
     & .ch-blase a { color: inherit; }
     & .ch-blase code { padding: 0 2px; border-radius: 3px; background: rgba(255,255,255,.1); font: 15px/1 Consolas, "Cascadia Mono", monospace; }
+    & .ch-blase pre { min-height: 0; max-height: none; border: 0; color: inherit; margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.28); font: 14px/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; } & .ch-blase pre:last-child { margin-bottom: 2px; }
     & .ch-at { display: inline; padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, var(--akzent) 18%, transparent); color: var(--akzent); font-weight: 600; }
     & .ich .ch-at { background: rgba(255,255,255,.22); color: #fff; }
     & button.ch-at { cursor: pointer; }
@@ -1544,7 +1545,7 @@
     & .ch-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 0 4px; }
     & .ch-knoepfe.gruppe { padding-left: 38px; }
     & .ch-knoepfe button, & .ch-erwaehnen button, & .ch-gewaehlt button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
-    & .ch-gewaehlt button { max-width: 240px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+    & .ch-gewaehlt button { display: flex; align-items: center; gap: 6px; max-width: 240px; font-weight: 400; } & .ch-gewaehlt span { overflow: hidden; text-overflow: ellipsis; }
     & :is(.ch-knoepfe, .ch-erwaehnen, .ch-gewaehlt) button:hover:not(:disabled), & .ch-zurueck:hover { background: var(--flaeche-3); }
     & .ch-schritt { padding-left: 6px; font-size: 12px; line-height: 16px; color: var(--zwei); }
     & .ch-schritt.gruppe { padding-left: 40px; }
@@ -6418,9 +6419,14 @@ function chEmpfangen(e) {
   chZeigen();
 }
 // Fett, kursiv, Code und Links aus dem Markdown der Agenten; alles andere bleibt Text
-function chInhalt(text) {
-  const esc = text.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
-  return esc.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+const chEsc = t => t.replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[z]);
+function chInhalt(text) {   // ``` in eigener Zeile umschließt einen Block; beim Schreiben fehlt das Ende noch
+  return text.split(/^```.*\n([^]*?)(?:^```[ \t]*(?:\n|(?![^]))|(?![^]))/m).map((t, i, alle) => i % 2 ? `<pre>${chEsc(t.trimEnd())}</pre>`
+    : chZeilenInhalt(t.slice(i ? t.search(/[^\n]|$/) : 0).replace(i < alle.length - 1 ? /\n+$/ : /(?!)/, ''))).join('');
+}
+function chZeilenInhalt(text) {
+  const code = [];   // was in `…` steht, bleibt, wie es ist
+  return chEsc(text.replaceAll('\0', '')).replace(/`([^`\n]+)`/g, (g, c) => `\0${code.push(c) - 1}\0`).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
     .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
     // @Name: ein Bot öffnet seinen Chat, @Laurens und @alle sind nur hervorgehoben
     .replace(/<a .*?<\/a>|(^|[\s(„"'>])@([A-Za-zÄÖÜäöüß]+)( [A-Za-zÄÖÜäöüß]+)?/g, (g, vor, n, zwei = '') => {   // „@Bruno Banani“ und kurz „@Bruno“; ein @ in einer Adresse gehört ihr
@@ -6429,7 +6435,7 @@ function chInhalt(text) {
       const ganz = a && a.name.toLowerCase() === klein + zwei.toLowerCase();
       return a ? `${vor}<button type="button" class="ch-at" data-zu="${a.id}">@${n}${ganz ? zwei : ''}</button>${ganz ? '' : zwei}`
         : /^(laurens|alle)$/i.test(n) ? `${vor}<span class="ch-at">@${n}</span>${zwei}` : g;
-    });
+    }).replace(/\0(\d+)\0/g, (g, i) => `<code>${code[i]}</code>`);
 }
 const chTag = d => { const h = new Date(), g = new Date(); g.setDate(g.getDate() - 1); const gleich = (a, b) => a.toDateString() === b.toDateString();
   return gleich(d, h) ? 'Heute' : gleich(d, g) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
@@ -6731,7 +6737,7 @@ function chAnhang(a) {
       el.replaceChildren(a.name + ': ' + e.message);
     });
   } else {
-    const l = knoten('a', '', '📎 ' + a.name + ' (' + Math.ceil(a.groesse / 1024) + ' KB)'); l.href = '#';
+    const l = knoten('a', '', '📎\u00a0' + a.name + ' (' + Math.ceil(a.groesse / 1024) + ' KB)'); l.href = '#';
     l.addEventListener('click', async ev => {
       ev.preventDefault();
       if (chApp) return chDatei(a);   // WebKit in der App lädt nichts herunter
@@ -6744,7 +6750,7 @@ function chAnhang(a) {
 function chGewaehltZeigen() {
   const wahl = chEl('.ch-gewaehlt'), waren = wahl.children.length;
   wennNeu(wahl, JSON.stringify(CH.gewaehlt.map(f => f.name)), () => {
-    wahl.replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas', f.name + ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
+    wahl.replaceChildren(...CH.gewaehlt.map((f, i) => { const b = knoten('button', 'glas'); b.append(knoten('span', '', f.name), ' ×'); b.type = 'button'; b.dataset.i = i; b.title = 'Entfernen'; return b; }));
     for (const b of [...wahl.children].slice(waren)) hereingleiten(b, 0, 8);
   });
   chEl('.ch-eingabe button[type=submit]').disabled = !(chTa.value.trim() || CH.gewaehlt.length);
