@@ -138,7 +138,8 @@ Ein Projekt taucht von selbst auf, wenn eins davon zutrifft:
 - ein Autostart-Eintrag (`.lnk`, `.vbs`, `.cmd` im Startup-Ordner) zeigt in einen Ordner unter `%LOCALAPPDATA%`
 - eine geplante Aufgabe zeigt nach `%ProgramFiles%` oder `%LOCALAPPDATA%` und es gibt ein passendes Repo unter `~\git`
 
-Alles andere fügt man über das „+“ neben PROJEKTE hinzu (Fenster „Projekt hinzufügen“: Ordner wählen oder neu anlegen, optional `git init`, Baum und erste Karte in der Planung). Das schreibt den Ordner in `einstellungen.json` im Installordner des Stellwerks; dort entfernt man ihn auch wieder (Einstellungen → „Datei direkt bearbeiten“). Umgebungsvariablen gehen:
+Alles andere fügt man über das „+“ neben PROJEKTE hinzu (Fenster „Projekt hinzufügen“: Ordner wählen oder neu anlegen, optional `git init`, Baum und erste Karte in der Planung). Das schreibt den Ordner in `einstellungen.json` im Installordner des Stellwerks. Umgebungsvariablen gehen.
+„−“ daneben löscht ein oder mehrere so hinzugefügte Projekte, „Löschen“ am Projekt nur dieses: ab Werk nur aus der Liste, mit Haken wandern am PC auch die Ordner in den Papierkorb.
 
 ```json
 { "port": 8090, "projekte": ["%USERPROFILE%\\tools\\mein-projekt", "D:\\server"] }

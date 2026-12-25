@@ -6,14 +6,17 @@ use crate::projekte::{AUFGABE, hat_endung, klein, liste, name, text, variablen, 
 use regex::Regex;
 use serde_json::{Value, json};
 use std::io::Read;
-use std::os::windows::process::CommandExt;
+use std::os::windows::{ffi::OsStrExt, process::CommandExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::Shell::{FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{HSTRING, PCWSTR};
+
+/// einstellungen.json lesen, ändern und schreiben immer nur einer
+static EINTRAGEN: Mutex<()> = Mutex::new(());
 
 pub const KEIN_FENSTER: u32 = 0x0800_0000; // CREATE_NO_WINDOW
 
@@ -232,8 +235,7 @@ pub fn speichern(l: &Stellwerk, projekt: &str, datei: &str, inhalt: &str, lokal:
 /// wenn die Suche ihn nicht von selbst findet. Der Projektname ist der Ordnername. Übers Netz nur direkt unter ~\git.
 pub fn projekt_neu(l: &Stellwerk, d: &Value, lokal: bool) -> Result<Value, String> {
     static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w.\- ]{1,60}$").unwrap());
-    static SPERRE: Mutex<()> = Mutex::new(());
-    let _g = SPERRE.lock().unwrap();
+    let _g = EINTRAGEN.lock().unwrap();
     let roh = variablen(text(d, "ordner").trim());
     let roh = match roh.strip_prefix('~') {
         Some(r) if r.is_empty() || r.starts_with(['\\', '/']) => std::env::var("USERPROFILE").unwrap_or_default() + r,
@@ -276,29 +278,90 @@ pub fn projekt_neu(l: &Stellwerk, d: &Value, lokal: bool) -> Result<Value, Strin
     Ok(json!({"name": n, "ordner": p.to_string_lossy(), "angelegt": neu, "ok": true}))
 }
 
-fn eintragen(l: &Stellwerk, p: &Path) -> Result<(), String> {
-    let datei = l.ordner.join("einstellungen.json");
-    // strenger als `einst()`: was nicht lesbar ist, wird auch nicht überschrieben
-    let mut einst = match std::fs::read_to_string(&datei) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
-        r => match r.ok().and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()) {
-            Some(Value::Object(m)) => m,
-            _ => return Err("einstellungen.json ist kaputt oder nicht lesbar.".into()),
-        },
-    };
-    let echt = p.canonicalize().ok();
-    if l.projekte.zusatz_ordner(&einst).iter().any(|o| o.canonicalize().ok() == echt) {
-        return Ok(());
-    }
+/// "projekte" in einstellungen.json ändern; was nicht lesbar ist, wird auch nicht überschrieben
+fn eintraege_aendern(l: &Stellwerk, tun: impl FnOnce(&mut Vec<Value>)) -> Result<(), String> {
+    let mut einst = l.einst().ok_or("einstellungen.json ist kaputt oder nicht lesbar.")?;
     let e = einst.entry("projekte").or_insert(Value::Null);
     if e.is_null() {
         *e = json!([]);
     }
-    e.as_array_mut().ok_or("\"projekte\" in einstellungen.json ist keine Liste.")?.push(json!(p.to_string_lossy()));
+    tun(e.as_array_mut().ok_or("\"projekte\" in einstellungen.json ist keine Liste.")?);
     serde_json::to_vec_pretty(&einst)
         .map_err(Into::into)
-        .and_then(|t| crate::pruefen::ersetzen(&datei, &t))
+        .and_then(|t| crate::pruefen::ersetzen(&l.ordner.join("einstellungen.json"), &t))
         .map_err(|_| "einstellungen.json ist nicht schreibbar.".into())
+}
+
+fn eintragen(l: &Stellwerk, p: &Path) -> Result<(), String> {
+    let einst = l.einst().ok_or("einstellungen.json ist kaputt oder nicht lesbar.")?;
+    let echt = p.canonicalize().ok();
+    if l.projekte.zusatz_ordner(&einst).iter().any(|o| o.canonicalize().ok() == echt) {
+        return Ok(());
+    }
+    eintraege_aendern(l, |e| e.push(json!(p.to_string_lossy())))
+}
+
+/// `/api/projekt-weg`: Projekte austragen, mit `papierkorb` wandert auch ihr Ordner dorthin (nur am PC).
+/// Eins, das nicht geht, hält die anderen nicht auf. Karten der Planung bleiben.
+pub fn projekt_weg(l: &Stellwerk, d: &Value, lokal: bool) -> Result<Value, String> {
+    let papierkorb = d["papierkorb"] == true;
+    if papierkorb && !lokal {
+        return Err("Ordner löschen geht nur direkt am PC. Aus dem Stellwerk entfernen geht auch von hier.".into());
+    }
+    let _g = EINTRAGEN.lock().unwrap();
+    l.projekte.verwerfen(); // ob etwas läuft, muss frisch sein
+    let einst = l.einst().ok_or("einstellungen.json ist kaputt oder nicht lesbar.")?;
+    let projekte = l.projekte.liste(&einst).map_err(|_| "Projekte nicht lesbar.")?;
+    let (mut weg, mut fehler) = (vec![], vec![]);
+    for o in liste(d, "ordner").iter().filter_map(Value::as_str) {
+        match austragen(l, &projekte, o, papierkorb) {
+            Ok(()) => weg.push(o),
+            Err(e) => fehler.push(json!({"ordner": o, "fehler": e})),
+        }
+    }
+    l.projekte.verwerfen();
+    Ok(json!({"weg": weg, "fehler": fehler}))
+}
+
+fn austragen(l: &Stellwerk, projekte: &[Value], ordner: &str, papierkorb: bool) -> Result<(), String> {
+    let p = projekte.iter().find(|p| text(p, "ordner") == ordner).ok_or("Gibt es nicht mehr.")?;
+    if p["zusatz"] != true || p["selbst"] == true {
+        return Err("Findet das Stellwerk von selbst, bitte über den eigenen Installer entfernen.".into());
+    }
+    let pfad = Path::new(ordner);
+    if papierkorb {
+        if !liste(p, "prozesse").is_empty() {
+            return Err("Läuft noch, bitte erst stoppen.".into());
+        }
+        if p["autostart"] == true {
+            return Err("Startet noch mit Windows, bitte erst den Autostart ausschalten.".into());
+        }
+        let darin = projekte.iter().find(|q| text(q, "ordner") != ordner && Path::new(&text(q, "ordner").to_lowercase()).starts_with(klein(pfad)));
+        if let Some(q) = darin {
+            return Err(format!("Darin liegt auch das Projekt {}.", text(q, "name")));
+        }
+        in_papierkorb(pfad)?;
+    }
+    let gleich = |e: &Value| e.as_str().is_some_and(|e| klein(&Path::new(&variablen(e)).components().collect::<PathBuf>()) == klein(pfad));
+    eintraege_aendern(l, |e| e.retain(|e| !gleich(e)))?;
+    l.projekte.ereignis(text(p, "name"), if papierkorb { "Projekt entfernt, Ordner im Papierkorb" } else { "Projekt entfernt" }, "info");
+    Ok(())
+}
+
+/// Passt etwas nicht in den Papierkorb, fragt Windows am PC nach, statt es endgültig zu löschen (FOF_WANTNUKEWARNING).
+fn in_papierkorb(p: &Path) -> Result<(), String> {
+    let von: Vec<u16> = p.as_os_str().encode_wide().chain([0, 0]).collect(); // die Liste endet mit zwei Nullen
+    let mut op = SHFILEOPSTRUCTW {
+        wFunc: FO_DELETE,
+        pFrom: PCWSTR(von.as_ptr()),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING).0 as u16,
+        ..Default::default()
+    };
+    let r = unsafe { SHFileOperationW(&mut op) };
+    if r != 0 || op.fAnyOperationsAborted.as_bool() || p.exists() {
+        return Err("Ließ sich nicht ganz in den Papierkorb legen. Ist noch eine Datei daraus offen?".into());
+    }
+    Ok(())
 }
 
 /// `/api/oeffnen`
@@ -459,6 +522,36 @@ mod tests {
         std::fs::write(&eigene, "{}").unwrap();
         let s = |t: &str| speichern(&l, "stellwerk", eigene.to_str().unwrap(), t, true);
         assert!(s("[]").unwrap_err().contains("{ }") && s("{\"port\": 8090}").is_ok());
+        let _ = std::fs::remove_dir_all(&basis);
+    }
+
+    #[test]
+    fn projekte_entfernen() {
+        let (basis, l) = stellwerk("weg");
+        let einst = l.ordner.join("einstellungen.json");
+        let (a, b, c) = (basis.join(r"w\a, [1]"), basis.join(r"w\b"), basis.join(r"w\b\c"));
+        for p in [&a, &b, &c] {
+            std::fs::create_dir_all(p).unwrap();
+            std::fs::write(p.join("x.txt"), "x").unwrap();
+        }
+        std::fs::write(&einst, json!({"port": 1, "projekte": [format!("{}\\", a.display()), b, c]}).to_string()).unwrap();
+        let weg = |o: &[&Path], papierkorb: bool, lokal| projekt_weg(&l, &json!({"ordner": o, "papierkorb": papierkorb}), lokal);
+        let lesen = || serde_json::from_slice::<Value>(&std::fs::read(&einst).unwrap()).unwrap();
+        // selbst gefundene, das Stellwerk und Fremdes bleiben, auch wenn der Rest geht
+        let (app, fremd) = (basis.join(r"local\app"), basis.join("roaming"));
+        let r = weg(&[&app, &l.ordner, &fremd, &a], false, false).unwrap();
+        assert_eq!((&r["weg"], r["fehler"].as_array().unwrap().len()), (&json!([a]), 3), "{r}");
+        assert!(a.join("x.txt").exists() && app.exists() && l.ordner.exists() && fremd.exists());
+        assert_eq!(lesen(), json!({"port": 1, "projekte": [b, c]}));
+        // Papierkorb: nicht übers Netz, nicht mit einem anderen Projekt darin
+        assert!(weg(&[&c], true, false).is_err() && c.exists());
+        assert!(weg(&[&b], true, true).unwrap()["fehler"][0]["fehler"].as_str().unwrap().contains("Projekt c") && c.exists());
+        assert_eq!(weg(&[&c], true, true).unwrap()["weg"], json!([c]));
+        assert!(!c.exists() && b.join("x.txt").exists());
+        assert_eq!(lesen(), json!({"port": 1, "projekte": [b]}));
+        std::fs::write(&einst, "{kaputt").unwrap();
+        assert!(weg(&[&b], true, true).is_err() && b.exists());
+        assert_eq!(std::fs::read_to_string(&einst).unwrap(), "{kaputt");
         let _ = std::fs::remove_dir_all(&basis);
     }
 

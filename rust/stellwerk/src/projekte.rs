@@ -492,6 +492,7 @@ impl Projekte {
                 "name": n,
                 "ordner": ordner.to_string_lossy(),
                 "selbst": *schluessel == klein(&selbst),
+                "zusatz": zusatz.iter().any(|z| klein(z) == *schluessel), // nur die lassen sich hier entfernen
                 "daten": daten.iter().map(|d| d.to_string_lossy()).collect::<Vec<_>>(),
                 "aufgaben": meine.iter().map(|a| json!({"name": a["name"], "zustand": a["zustand"], "zuletzt": a["zuletzt"],
                                                         "ergebnis": a["ergebnis"]})).collect::<Vec<_>>(),

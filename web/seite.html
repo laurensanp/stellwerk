@@ -39,6 +39,7 @@
   .tafel > :first-child { border-top: 0; }
   .tafel-kopf { display: flex; align-items: center; justify-content: space-between; padding-right: 6px; }
   .tafel .proj-neu { flex: none; width: auto; justify-content: center; top: 0; margin: -4px 0 2px auto; padding: 0 7px; height: 22px; box-shadow: none; }
+  .tafel .proj-weg { margin-left: 0; }
   .tafel h2 { margin: 0 0 6px; padding: 0 10px; }
   .tafel ol, .tasten-leiste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
   .tafel button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 7px 10px; text-align: left; border-radius: 5px; box-shadow: none; }
@@ -61,7 +62,7 @@
   /* Meldeleuchte mit Beschriftung statt Pille: dieselbe Sprache wie die Lampen auf den Feldern */
   .marke { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
   #a-geheim code { font: 13px Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
-  #a-geheim .befehl { max-width: min(30ch, 20vw); } :is(#geheim-neu, #termin, #paar) .pn-kopf p { overflow-wrap: anywhere; }
+  #a-geheim .befehl { max-width: min(30ch, 20vw); } :is(#geheim-neu, #termin, #paar, #projekt-weg) .pn-kopf p { overflow-wrap: anywhere; }
   #a-geheim td:last-child { white-space: nowrap; }
   #a-geheim td:last-child button + button { margin-left: 8px; }
   .marke::before { content: ""; flex: none; border-radius: 50%; }
@@ -404,7 +405,7 @@
   .ls-text { min-height: 200px; flex: none; }
 
   /* Fenster „Projekt hinzufügen“: Schild oben wie der Seitenkopf, darunter Pultfläche wie die Formulare */
-  #projekt-neu, :is(#geheim-neu, #termin, #paar) { width: min(560px, calc(100% - 32px)); padding: 0; }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar, #projekt-weg) { width: min(560px, calc(100% - 32px)); padding: 0; }
   .pn-kopf h2 { margin: 0; }
   .pn-kopf p { margin: 4px 0 0; font-size: 14px; }
   .pn-inhalt { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 6px; }
@@ -415,14 +416,16 @@
   .pn-zeile input { flex: 1; min-width: 0; }
   .pn-klein { margin: 0; font-size: 13px; }
   .pn-klein code, .pn-haken code { font: 12.5px Consolas, "Cascadia Mono", monospace; }
-  #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar) input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
+  #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar, #projekt-weg) input { font: 15px/1.2 var(--schrift); padding: 9px 11px; }
   #projekt-neu .pn-zeile input { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; }
-  #projekt-neu input:focus-visible, :is(#geheim-neu, #termin, #paar) input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+  #projekt-neu input:focus-visible, :is(#geheim-neu, #termin, #paar, #projekt-weg) input:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
   #projekt-neu input[aria-invalid="true"] { border-color: var(--rot); }
   .pn-haken { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 12px 14px; border-radius: 5px; }
   .pn-haken legend { float: left; margin-bottom: 2px; padding: 0; }
   .pn-haken label { display: flex; gap: 9px; align-items: center; font-size: 14px; cursor: pointer; }
-  .pn-haken input { width: 16px; height: 16px; margin: 0; }
+  .pn-haken input { flex: none; width: 16px; height: 16px; margin: 0; }
+  #projekt-weg .pw-liste { max-height: min(46vh, 420px); overflow-y: auto; }
+  #projekt-weg .pw-liste label { overflow-wrap: anywhere; }
   .pn-fuss { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; padding: 14px 22px 18px; border-top: 1px solid #dde3ec; }
   .logs { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; }
   .logblock header { display: flex; align-items: baseline; gap: 2px 12px; margin-bottom: 6px; }
@@ -585,7 +588,7 @@
   * { scrollbar-color: var(--rand-stark) transparent; }
   :focus-visible { outline: 2px solid var(--akzent) !important; outline-offset: 2px; }
   a, .ts-daten a { color: var(--akzent-text); }
-  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar) input, .schnell input, .baum-neu select, .suche {
+  input, select, textarea, .zettel-form input, .zettel-form select, .zettel-form textarea, .ls-form input, #projekt-neu input:not([type]), :is(#geheim-neu, #termin, #paar, #projekt-weg) input, .schnell input, .baum-neu select, .suche {
     background: var(--grund); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 6px; box-shadow: none; accent-color: var(--akzent); caret-color: var(--akzent); }
   ::placeholder, .suche::placeholder, .terminal-eingabe input::placeholder { color: var(--text-3); }
 
@@ -748,8 +751,8 @@
   .chronik .an .art { background: var(--gruen); } .chronik .aus .art { background: var(--rand-stark); } .chronik .fehler .art { background: var(--rot); }
   .chronik time, .chronik .tag small, .chronik .dauer { color: var(--text-3); }
   .chronik .anzahl { background: var(--flaeche-2); color: var(--text-2); }
-  #projekt-neu, :is(#geheim-neu, #termin, #paar) { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
-  #projekt-neu::backdrop, :is(#geheim-neu, #termin, #paar)::backdrop { background: rgba(0,0,0,.6); }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar, #projekt-weg) { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand-stark); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+  #projekt-neu::backdrop, :is(#geheim-neu, #termin, #paar, #projekt-weg)::backdrop { background: rgba(0,0,0,.6); }
   .pn-kopf { background: none; color: var(--text); padding: 22px 24px 4px; }
   .pn-kopf h2 { font: 600 20px/1.2 var(--schrift); }
   .pn-kopf p, .pn-klein { color: var(--text-2); }
@@ -974,7 +977,8 @@
     .tafel button:is([aria-current], [aria-pressed="true"]) .ico { color: var(--text-3); }
     .tafel > nav { display: flex; flex-direction: column; } .tafel[data-teil="projekte"] .tafel-kopf { order: 1; } .tafel-kopf h2 { display: none; }
     .tafel .proj-neu, .tafel .proj-neu:hover { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; margin: 0; padding: 0 12px; gap: 14px; font-size: 16px; color: var(--text-3); }
-    .proj-neu::after { content: "Projekt hinzufügen"; }
+    .proj-neu::after { content: "Projekt hinzufügen"; } .proj-weg::after { content: "Projekte löschen"; }
+    .tafel[data-teil="projekte"] .tafel-kopf { flex-wrap: wrap; }
     .profil { position: relative; background: var(--grund); padding: 8px 4px; }
 
     .inhalt { scrollbar-gutter: auto; }
@@ -1198,11 +1202,11 @@
   :root { --glas: color-mix(in srgb, #34353b 58%, transparent); --glas-dicht: color-mix(in srgb, #222327 78%, transparent);
     --glas-filter: blur(22px) saturate(180%);
     --glas-kante: inset 0 0 0 .5px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.12); }
-  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin, #paar) {
+  .profil-menue, #a-planung :is(.mehr-menue, .planung-meldung, .rueck-angebot, .tasten-hilfe, .dran), #projekt-neu, :is(#geheim-neu, #termin, #paar, #projekt-weg) {
     background: var(--glas-dicht); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
     border-color: transparent; box-shadow: var(--glas-kante), 0 12px 36px rgba(0,0,0,.4); }
   .profil-menue, #a-planung :is(.mehr-menue, .tasten-hilfe, .dran) { border-radius: 14px; } .profil-menue button, .mehr-menue button { border-radius: 9px; }
-  #projekt-neu, :is(#geheim-neu, #termin, #paar) { border-radius: 20px; } :is(#projekt-neu, #geheim-neu, #termin, #paar)::backdrop { background: rgba(0,0,0,.45); }
+  #projekt-neu, :is(#geheim-neu, #termin, #paar, #projekt-weg) { border-radius: 20px; } :is(#projekt-neu, #geheim-neu, #termin, #paar, #projekt-weg)::backdrop { background: rgba(0,0,0,.45); }
   @media (max-width: 860px) {
     /* Der Inhalt läuft unter Kopf und Leiste durch; --kopf misst das Skript */
     :root { --leiste: calc(76px + env(safe-area-inset-bottom)); }
@@ -1397,7 +1401,7 @@
   #a-planung .rueck-angebot { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); } #a-planung .rueck-angebot > span:first-child { min-width: 0; overflow-wrap: anywhere; } #a-planung .rueck-angebot button { flex: none; }
   .terminal .monitor-kopf h3 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 860px) {
-    :is(#projekt-neu, #geheim-neu, #termin, #paar) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
+    :is(#projekt-neu, #geheim-neu, #termin, #paar, #projekt-weg) :is(button, input:not([type=checkbox], [type=radio])), .terminal-eingabe input, #a-planung .rueck-angebot button, .ls-form .ls-port, .sg .sg-tun button, .sg .sg-quer > button { min-height: 44px; }
     .zl-ohne button, .logblock button { min-height: 44px; } .logblock header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .logblock header button { grid-area: 1 / 2 / 3; } .p-zeile .etikett { position: relative; } .p-zeile .etikett::after { content: ""; position: absolute; inset: -11px -4px; }   /* kleines Schild, große Tippfläche */
     .sg .sg-karte { padding: 9px 0; } .sg-next h3 { margin: 0 10px 2px 0; }
   }
@@ -1485,7 +1489,7 @@
     </div>
   </section>
   <nav aria-labelledby="t-projekte">
-    <div class="tafel-kopf"><h2 id="t-projekte">Projekte</h2><button type="button" class="proj-neu" title="Projektordner hinzufügen, den das Stellwerk nicht von selbst findet" aria-label="Projektordner hinzufügen">+</button></div>
+    <div class="tafel-kopf"><h2 id="t-projekte">Projekte</h2><button type="button" class="proj-neu" title="Projektordner hinzufügen, den das Stellwerk nicht von selbst findet" aria-label="Projektordner hinzufügen">+</button><button type="button" class="proj-neu proj-weg" title="Projekte löschen, auch mehrere auf einmal" aria-label="Projekte löschen">−</button></div>
     <ol id="tafel-liste"></ol>
   </nav>
   <section class="nur-breit">
@@ -1718,6 +1722,7 @@
         <button data-x="einst" aria-pressed="false">Einstellungen</button>
         <button data-a="ordner">Ordner</button>
         <button data-a="repo">Repo</button>
+        <button data-x="weg" class="halt">Löschen</button>
       </div>
     </div>
     <p class="meldung" role="status"></p>
@@ -1825,6 +1830,19 @@
       <button type="button" data-pn="zu">Abbrechen</button>
       <button value="ok" class="pn-los">Projekt hinzufügen</button>
     </footer>
+  </form>
+</dialog>
+<dialog id="projekt-weg" aria-labelledby="pw-titel">
+  <form method="dialog" class="pn-form">
+    <header class="pn-kopf"><h2 id="pw-titel">Projekte löschen</h2><p>Nur Projekte, die über „+“ dazukamen. Installierte Programme entfernt ihr eigener Installer.</p></header>
+    <div class="pn-inhalt">
+      <fieldset class="pn-haken"><label><input type="checkbox" name="alle"> Alle auswählen</label></fieldset>
+      <fieldset class="pn-haken pw-liste" aria-label="Projekte"></fieldset>
+      <fieldset class="pn-haken"><label><input type="checkbox" name="papierkorb"> Ordner mit allen Dateien in den Papierkorb legen</label></fieldset>
+      <p class="pn-klein">Ohne diesen Haken bleiben die Dateien auf dem PC. Karten in der Planung bleiben immer.</p>
+      <p class="ls-fehler" role="alert" style="white-space: pre-line"></p>
+    </div>
+    <footer class="pn-fuss"><button type="button" data-pw="zu">Abbrechen</button><button type="submit" class="halt"></button></footer>
   </form>
 </dialog>
 <script>
@@ -2171,6 +2189,8 @@ function neueKarte(name) {
       zeigen(k, k.offen === b.dataset.x ? null : b.dataset.x);
     } else if (b.dataset.x === 'zu') {
       zeigen(k, null);
+    } else if (b.dataset.x === 'weg') {
+      pwOeffnen(name);
     } else if (b.dataset.f) {
       const f = k.daten.einstellungen[+b.dataset.f];
       if (f !== k.datei && (!k.geaendert || confirm(kurz(k.datei) + ' ist nicht gespeichert. Änderungen verwerfen?'))) dateiLaden(k, f);
@@ -2261,6 +2281,7 @@ function zeichnen(k) {
   const fest = d.selbst;   // sich selbst steuert das Stellwerk nicht
   // Was das Stellwerk für ein Projekt nicht gefunden hat, bleibt ausgegraut; der Tooltip sagt, was fehlt.
   const sperren = (s, fehlt, grund, sonst) => { knopf(s).disabled = !!fehlt; knopf(s).title = fehlt ? grund : (sonst || ''); };
+  sperren('weg', !d.zusatz, 'Findet das Stellwerk von selbst, bitte über den eigenen Installer entfernen');
   const betrieb = d.selbst ? 'Das Stellwerk startet und stoppt sich nicht selbst.'
     : !d.starter ? 'Weder Autostart-Eintrag noch Startdatei (start*.vbs) gefunden.' : '';
   sperren('start', betrieb || an, betrieb || 'Läuft schon.');
@@ -4195,6 +4216,49 @@ pnForm.addEventListener('submit', async ev => {
     }
   } catch (e) { pnMelden(e.message, /Ordner|Pfad|gibt es nicht|Datei/.test(e.message) ? pnF.ordner : null); }
   los.disabled = false; los.textContent = 'Projekt hinzufügen';
+});
+
+// „−“ neben PROJEKTE und „Löschen“ am Projekt: dasselbe Fenster, einmal ohne und einmal mit Vorauswahl
+const pwDialog = document.getElementById('projekt-weg'), pwForm = $(pwDialog, 'form'), pwListe = $(pwDialog, '.pw-liste'), pwLos = $(pwDialog, '[type="submit"]');
+const pwKaesten = () => [...pwListe.querySelectorAll('input')], pwWahl = () => pwKaesten().filter(i => i.checked).map(i => i.value);
+function pwStand() {
+  const n = pwWahl().length, alle = pwForm.elements.alle;
+  alle.checked = n > 0 && n === pwKaesten().length; alle.indeterminate = n > 0 && !alle.checked;
+  pwLos.disabled = !n;
+  pwLos.textContent = !n ? 'Nichts ausgewählt' : anzahl(n, 'Projekt', 'Projekte') + (pwForm.elements.papierkorb.checked ? ' in den Papierkorb' : ' aus dem Stellwerk entfernen');
+}
+function pwZeichnen(gewaehlt) {
+  pwListe.replaceChildren(...Object.values(karten).map(k => k.daten).filter(d => d.zusatz && !d.selbst).map(d => {
+    const l = knoten('label'), i = knoten('input');
+    i.type = 'checkbox'; i.value = d.ordner; i.checked = gewaehlt.includes(d.ordner);
+    l.title = d.ordner; l.append(i, d.name);
+    return l;
+  }));
+  if (!pwKaesten().length) pwListe.append('Keine Projekte da, die sich hier löschen lassen.');
+  pwStand();
+}
+function pwOeffnen(name) {
+  pwForm.reset(); $(pwDialog, '.ls-fehler').textContent = '';
+  pwZeichnen(name ? [karten[name].daten.ordner] : []);
+  pwDialog.showModal(); pwListe.querySelector(':checked')?.scrollIntoView({ block: 'nearest' });
+}
+document.querySelector('.proj-weg').addEventListener('click', () => pwOeffnen());
+$(pwDialog, '[data-pw="zu"]').addEventListener('click', () => pwDialog.close());
+pwForm.addEventListener('change', ev => {
+  if (ev.target.name === 'alle') for (const i of pwKaesten()) i.checked = ev.target.checked;
+  pwStand();
+});
+pwForm.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const fehler = $(pwDialog, '.ls-fehler'); fehler.textContent = '';
+  pwLos.disabled = true; pwLos.textContent = 'Wird gelöscht …';
+  try {
+    const r = await post('/api/projekt-weg', { ordner: pwWahl(), papierkorb: pwForm.elements.papierkorb.checked });
+    await laden();
+    if (!r.fehler.length) return pwDialog.close();
+    fehler.textContent = r.fehler.map(f => f.ordner.split('\\').pop() + ': ' + f.fehler).join('\n');
+    pwZeichnen(r.fehler.map(f => f.ordner));
+  } catch (e) { fehler.textContent = e.message; pwStand(); }
 });
 
 // Ordner-Gruppe der Leiste: feste Ziele, das Stellwerk öffnet sie im Explorer

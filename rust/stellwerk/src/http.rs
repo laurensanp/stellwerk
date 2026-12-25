@@ -685,7 +685,7 @@ impl Anfrage<'_> {
         let d = if b.is_empty() { Ok(json!({})) } else { serde_json::from_slice(&b) };
         let Some(d) = d.ok().filter(Value::is_object) else { return self.json(400, json!({"fehler": "Kein gültiges JSON."})) };
         // Eine geklaute Sitzung allein soll hier nicht reichen. Die Anmeldeseite fragt immer nach Passwort oder GitHub.
-        let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu", "/api/geheimnis"].contains(&pfad)
+        let heikel = ["/api/terminal", "/api/datei", "/api/projekt-neu", "/api/projekt-weg", "/api/geheimnis"].contains(&pfad)
             || pfad == "/api/aktion" && d["was"] == "update";
         if heikel && !self.frisch() {
             return self.nicht_frisch();
@@ -750,6 +750,7 @@ fn ausfuehren(l: &Arc<Stellwerk>, pfad: &str, d: &Value, lokal: bool) -> Result<
             _ => crate::geheim::aendern(l, s("id")?, Some(s("wert")?)).map(ok),
         },
         "/api/projekt-neu" => aktionen::projekt_neu(l, d, lokal),
+        "/api/projekt-weg" => aktionen::projekt_weg(l, d, lokal),
         "/api/github" => crate::signale::erledigen(l, d),
         "/api/signale" => crate::signale::ausblenden(l, s("weg")?).map(ok),
         "/api/oeffnen" => aktionen::schnellordner(l, s("was")?).map(ok),
@@ -1043,7 +1044,7 @@ pub mod tests {
         let n = l.anm.registrieren("n", "", "langes-passwort").unwrap();
         let id = n["id"].as_str().unwrap();
         let heikel = [("terminal", r#"{"p": "fehlt"}"#), ("aktion", r#"{"p": "fehlt", "was": "update"}"#),
-            ("datei", r#"{"p": "fehlt", "f": "x", "inhalt": "{}"}"#), ("projekt-neu", r#"{"ordner": "x"}"#), ("geheimnis", r#"{"id": "x"}"#)];
+            ("datei", r#"{"p": "fehlt", "f": "x", "inhalt": "{}"}"#), ("projekt-neu", r#"{"ordner": "x"}"#), ("projekt-weg", r#"{"ordner": ["x"], "papierkorb": true}"#), ("geheimnis", r#"{"id": "x"}"#)];
         let (alt, s) = l.anm.sitzung_neu(id, "passwort", true, anm::jetzt() - FRISCH - 5.0);
         let csrf = s["csrf"].as_str().unwrap();
         for (p, body) in heikel {
