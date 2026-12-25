@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1a1918">
+<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="same-origin">
 <title>Stellwerk · {{titel}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff6a1f' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='7' y='2' width='10' height='14' rx='5'/%3E%3Cpath d='M12 16v6M8 22h8M12 7v.01M12 11.5v.01'/%3E%3C/svg%3E">
@@ -11,23 +12,19 @@
   @font-face { font-family: Newsreader; src: url(/schrift/newsreader.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
   /* Knöpfe und Felder erben die Schrift, sonst nimmt der Browser die Systemschrift */
   button, input, select, textarea { font-family: inherit; }
-  /* Gleicher Look wie seite.html (@dunkel): Grund, eine ruhige Fläche, Akzent nur am Hauptknopf, Fokus und Haken */
-  :root { color-scheme: dark;
-    --akzent: #ff6a1f; --auf-akzent: #1a0d05;
-    --grund: color-mix(in oklab, #141517 96%, var(--akzent));
-    --flaeche: color-mix(in oklab, #1a1b1e 96%, var(--akzent));
-    --rand: #2c2d31; --rand-stark: #3b3d43;
-    --text: #ececee; --text-2: #a6a8ae; --text-3: #8a8d94; --rot-text: #ff7a7e;
-    --schrift: Newsreader, Georgia, serif;
-    --text-schrift: Newsreader, Georgia, serif; }
+  /* Gleicher Look wie seite.html (@linien): ein Grund, Haarlinien, Akzent nur am Hauptknopf, Fokus und Haken */
+  :root { color-scheme: light dark;
+    --akzent: #ff6a1f; --auf-akzent: #1a0d05; --grund: light-dark(#fcfbf9, #161616);
+    --rand: light-dark(#e2ded7, #2d2d30); --rand-stark: light-dark(#c4beb4, #45454a);
+    --text: light-dark(#1d1b19, #ececee); --text-2: light-dark(#55514c, #a6a8ae); --text-3: light-dark(#69645e, #8f9299); --rot-text: light-dark(#b3242a, #ff8a8d);
+    --schrift: Newsreader, Georgia, serif; --text-schrift: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   * { box-sizing: border-box; }
   html { background: var(--grund); }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
     color: var(--text); font: 400 14px/1.5 var(--text-schrift); }
-  form { width: 100%; max-width: 360px; display: grid; gap: 16px; padding: 28px; background: var(--flaeche);
-    border: 1px solid var(--rand); border-radius: 12px; }
+  form { width: 100%; max-width: 360px; display: grid; gap: 16px; padding: 28px 0; border: solid var(--rand); border-width: 1px 0; }
   .marke { margin: 0; font: 600 15px/1 var(--schrift); color: var(--text-2); }
-  h1 { margin: 0 0 4px; font: 650 26px/1.15 var(--schrift); letter-spacing: -.015em; color: var(--text); }
+  h1 { margin: 0 0 4px; font: 500 30px/1.15 var(--schrift); letter-spacing: -.015em; color: var(--text); }
   label { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); }
   input[type=text], input[type=email], input[type=password] { min-height: 44px; padding: 0 12px; font: 400 16px/1 var(--text-schrift);
     color: var(--text); background: var(--grund); border: 1px solid var(--rand-stark); border-radius: 6px; caret-color: var(--akzent); }
@@ -43,7 +40,7 @@
   .github:hover { border-color: var(--text-3); }
   .fehler { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--rot-text) 35%, var(--rand)); border-radius: 6px;
     color: var(--rot-text); font-size: 13.5px; }
-  @media (max-width: 420px) { form { padding: 22px 18px; } }
+  @media (max-width: 420px) { form { padding: 22px 0; } }
   [hidden] { display: none !important; }
 </style>
 </head>
